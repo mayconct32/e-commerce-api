@@ -24,7 +24,8 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[UserRole] = mapped_column(
-        SAEnum(UserRole, name="user_role", native_enum=False, validate_strings=True),
+        SAEnum(UserRole, name="user_role", native_enum=False, validate_strings=True,
+               values_callable=lambda enum: [item.value for item in enum]),
         nullable=False,
         default=UserRole.USER,
     )
