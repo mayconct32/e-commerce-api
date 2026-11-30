@@ -10,8 +10,11 @@ import os
 
 # Variáveis definidas antes de importar a aplicação: Settings usa
 # cache, portanto a configuração dos testes precisa existir primeiro.
+os.environ.setdefault("APP_ENV", "dev")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-tests-only-32-bytes-long")
 os.environ.setdefault("BASE_URL", "http://testserver")
+os.environ.setdefault("DATABASE_URL", "sqlite://")
+os.environ.setdefault("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
 
 import pytest
 from fastapi.testclient import TestClient
