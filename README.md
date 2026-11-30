@@ -14,10 +14,13 @@ E-commerce em **FastAPI + SQLAlchemy** com pedidos e pagamentos via **Stripe Che
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate
-pip install fastapi uvicorn sqlalchemy pydantic pydantic-settings stripe razorpay pyjwt bcrypt email-validator python-multipart
 
-cp .env.example .env   # preencha com suas credenciais reais (não comitar .env)
+source .venv/bin/activate
+
+pip install fastapi uvicorn sqlalchemy pydantic pydantic-settings stripe razorpay pyjwt bcrypt email-validator python-multipart razorpay stripe
+
+cp .env.example .env   
+
 uvicorn main:app --reload
 ```
 
@@ -25,16 +28,19 @@ Documentação interativa: `http://localhost:8000/docs`.
 
 ## Variáveis de ambiente
 
-| Variável | Descrição |
-| --- | --- |
-| `SECRET_KEY` | Chave JWT (gere com `openssl rand -hex 32`) |
-| `DATABASE_URL` | Padrão `sqlite:///./dev.db`; compatível com PostgreSQL/MySQL via SQLAlchemy |
-| `BASE_URL` | URL pública base, usada nas URLs de retorno dos gateways |
-| `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | Credenciais Stripe (opcionais: só habilita se presente) |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Credenciais Razorpay |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Validade do token (padrão 30) |
+As configurações vêm do ambiente do processo e, em desenvolvimento, do arquivo `.env` na raiz do projeto (carregado independentemente do diretório de onde a aplicação é iniciada). Copie `.env.example` para `.env` e preencha os valores; o `.env` não é versionado.
 
-Atenção: sem `SECRET_KEY` forte em produção os tokens são forjáveis.
+| Variável | Obrigatória | Descrição |
+| --- | --- | --- |
+| `APP_ENV` | sim | `dev` ou `prod`. |
+| `BASE_URL` | sim | URL pública base, usada nas URLs de retorno dos gateways. |
+| `DATABASE_URL` | sim | Compatível com SQLite, PostgreSQL e MySQL via SQLAlchemy. |
+| `SECRET_KEY` | sim | Chave JWT com pelo menos 32 caracteres (gere com `openssl rand -hex 32`). |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | sim | Validade do token em minutos. |
+| `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | não | Credenciais Stripe (o provedor só é habilitado se a API key estiver presente). |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | não | Credenciais Razorpay. |
+
+A aplicação falha na inicialização se qualquer variável obrigatória estiver ausente ou vazia. `SECRET_KEY` também precisa ter pelo menos 32 caracteres.
 
 ## Banco de dados
 
