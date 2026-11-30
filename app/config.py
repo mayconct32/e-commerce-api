@@ -1,36 +1,34 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings(BaseSettings):
-    """Centraliza as configurações e credenciais da aplicação.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-    Nenhum segredo é definido no código: os valores sensíveis são
-    sempre lidos de variáveis de ambiente (ou arquivo .env), que não
-    deve ser versionado. Use .env.example como referência.
-    """
+
+class Settings(BaseSettings):
+    """Configurações tipadas da aplicação."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        case_sensitive=False,
         extra="ignore",
     )
 
-    app_env: Literal["dev", "prod"] = "dev"
-    base_url: str = "http://localhost:8000"
-    database_url: str = "sqlite:///./dev.db"
+    app_env: Literal["dev", "prod"]
+    base_url: str
+    database_url: str
+    secret_key: str
+    access_token_expire_minutes: float
 
-    # Usado para assinar/verificar tokens JWT. Precisa ter ~32+ caracteres.
-    secret_key: str = "change-me-in-production"
-    access_token_expire_minutes: float = 30.0
-
-    # Stripe
     stripe_api_key: str | None = None
     stripe_webhook_secret: str | None = None
 
-    # Razorpay
     razorpay_key_id: str | None = None
     razorpay_key_secret: str | None = None
     razorpay_webhook_secret: str | None = None
