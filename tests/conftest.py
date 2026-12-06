@@ -155,7 +155,7 @@ def user(client):
 
 def _login(client: TestClient, email: str, password: str) -> str:
     response = client.post(
-        "/api/v1/auth/token",
+        "/api/v1/users/auth/token",
         data={"username": email, "password": password},
     )
     assert response.status_code == 200, response.text
@@ -176,6 +176,32 @@ def another_user(client):
     assert response.status_code == 201, response.text
     token = _login(client, "jose@example.com", "s3cret-p4ss")
     return {"headers": {"Authorization": f"Bearer {token}"}, "id": response.json()["id"]}
+
+
+@pytest.fixture()
+def ghost_user(client, db_engine):
+    """Usuário removido do banco, mas com um token de acesso ainda válido."""
+    from app.models.user import User
+
+    response = client.post(
+        "/api/v1/users",
+        json={
+            "full_name": "Usuário Fantasma",
+            "email": "ghost-user@example.com",
+            "password": "s3cret-p4ss",
+        },
+    )
+
+    assert response.status_code == 201, response.text
+    user_id = response.json()["id"]
+    token = _login(client, "ghost-user@example.com", "s3cret-p4ss")
+    with Session(db_engine) as db:
+        ghost = db.get(User, user_id)
+        assert ghost is not None
+        db.delete(ghost)
+        db.commit()
+
+    return {"headers": {"Authorization": f"Bearer {token}"}, "id": user_id}
 
 
 @pytest.fixture()

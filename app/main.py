@@ -39,6 +39,7 @@ def create_app() -> FastAPI:
     )
     register_exception_handlers(app)
     app.include_router(users.router)
+    app.include_router(users.legacy_auth_router)
     app.include_router(products.router)
     app.include_router(orders.router)
     app.include_router(payments.router)

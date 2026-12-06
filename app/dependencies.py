@@ -21,8 +21,8 @@ from app.services.products import ProductService
 from app.services.users import UserService
 
 # O token chega como Bearer no header Authorization; o endpoint de
-# login correspondente é o /api/v1/auth/token (OAuth2PasswordBearer).
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token")
+# login correspondente é o /api/v1/users/auth/token (OAuth2PasswordBearer).
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/users/auth/token")
 
 
 def get_user_service(db: Session = Depends(get_db)) -> UserService:

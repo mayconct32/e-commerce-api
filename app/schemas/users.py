@@ -26,3 +26,8 @@ class UserUpdate(BaseModel):
 
     full_name: str | None = Field(default=None, min_length=3, max_length=100)
     email: EmailStr | None = None
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: str

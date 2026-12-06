@@ -57,7 +57,7 @@ def test_register_short_password(client):
 
 def test_login_success(client, user):
     response = client.post(
-        "/api/v1/auth/token",
+        "/api/v1/users/auth/token",
         data={"username": "maria@example.com", "password": "s3cret-p4ss"},
     )
     assert response.status_code == 200
@@ -67,7 +67,7 @@ def test_login_success(client, user):
 
 def test_login_wrong_password(client, user):
     response = client.post(
-        "/api/v1/auth/token",
+        "/api/v1/users/auth/token",
         data={"username": "maria@example.com", "password": "wrongpass123"},
     )
     assert response.status_code == 401
@@ -75,20 +75,52 @@ def test_login_wrong_password(client, user):
 
 def test_login_unknown_email(client):
     response = client.post(
-        "/api/v1/auth/token",
+        "/api/v1/users/auth/token",
         data={"username": "ghost@example.com", "password": "s3cret-p4ss"},
     )
     assert response.status_code == 401
 
 
 def test_me_requires_token(client):
-    assert client.get("/api/v1/users/me").status_code == 401
+    response = client.get("/api/v1/users/me")
+    assert response.status_code == 401
+
+
+def test_refresh_token(client, user):
+    response = client.post(
+        "/api/v1/users/auth/refresh-token",
+        headers=user["headers"]
+    )
+    assert response.status_code == 200
+    assert response.json()["token_type"] == "bearer"
+    assert response.json()["access_token"]
+
+
+def test_refresh_token_authorization_error(client):
+    response = client.post(
+        "/api/v1/users/auth/refresh-token"
+    )
+    assert response.status_code == 401
+
+
+def test_refresh_token_credentials_error(client, ghost_user):
+    response = client.post(
+        "/api/v1/users/auth/refresh-token",
+        headers=ghost_user["headers"]
+    )
+    assert response.status_code == 401
 
 
 def test_me_returns_current_user(client, user):
     response = client.get("/api/v1/users/me", headers=user["headers"])
     assert response.status_code == 200
     assert response.json()["email"] == "maria@example.com"
+
+
+def test_me_rejects_token_for_deleted_user(client, ghost_user):
+    response = client.get("/api/v1/users/me", headers=ghost_user["headers"])
+    assert response.status_code == 401
+    assert response.json() == {"detail": "invalid or expired token"}
 
 
 def test_get_other_user_forbidden_for_common_user(client, user, another_user):

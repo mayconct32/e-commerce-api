@@ -9,7 +9,12 @@ from app.exceptions import (
 from app.models.user import User, UserRole
 from app.repositories import interfaces
 from app.repositories.users import UserRepository
-from app.security import create_access_token, decode_access_token, hash_password, verify_password
+from app.security import (
+    create_access_token,
+    decode_access_token,
+    hash_password,
+    verify_password,
+)
 from app.schemas.users import UserCreate, UserRead, UserUpdate
 
 
@@ -44,6 +49,9 @@ class UserService:
             raise generic_error
         if not verify_password(password, user.hashed_password):
             raise generic_error
+        return create_access_token(str(user.id))
+
+    def refresh_token(self, user: User) -> str:
         return create_access_token(str(user.id))
 
     def require_user(self, token: str) -> User:
