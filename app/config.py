@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     database_url: str
     secret_key: str
     access_token_expire_minutes: float
+    origins: list[str]
 
     stripe_api_key: str | None = None
     stripe_webhook_secret: str | None = None

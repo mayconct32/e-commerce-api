@@ -2,10 +2,12 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import engine
 from app.error_handlers import register_exception_handlers
 from app.routers import orders, payments, products, users, webhooks
+from app.config import get_settings
 
 
 @asynccontextmanager
@@ -31,6 +33,18 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     register_exception_handlers(app)
+
+    settings = get_settings()
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.origins,
+        allow_credentials=True,
+        allow_methods=["PUT", "GET", "POST", "DELETE", "PATCH"],
+        allow_headers=["Authorization", "Content-Type"],
+        expose_headers=["X-Total-Count"],
+    )
+
     app.include_router(users.router)
     app.include_router(users.legacy_auth_router)
     app.include_router(products.router)
