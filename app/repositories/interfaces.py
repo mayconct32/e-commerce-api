@@ -1,11 +1,3 @@
-"""Contratos da camada de repositórios.
-
-Define as interfaces estruturais (Protocol) que os repositórios
-concretos devem satisfazer. Os serviços dependem apenas destes
-contratos, nunca das implementações SQLAlchemy — trocar o mecanismo de
-persistência ou usar fakes nos testes não exige mudança nos serviços.
-"""
-
 from typing import Protocol
 
 from app.models.order import Order

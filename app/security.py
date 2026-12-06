@@ -1,5 +1,3 @@
-"""Utilitários de hash de senha e geração/verificação de tokens JWT."""
-
 from datetime import UTC, datetime, timedelta
 
 import bcrypt

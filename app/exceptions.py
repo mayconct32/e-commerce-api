@@ -1,14 +1,3 @@
-"""Exceções de domínio da aplicação.
-
-Os serviços devem sinalizar falhas de regra de negócio, autorização,
-recursos e dependências externas através destas exceções — nunca de
-exceções HTTP. A tradução para respostas HTTP (status code e payload)
-acontece na borda da aplicação: app/error_handlers.py registra os
-handlers no FastAPI, mantendo a camada de negócio agnóstica de
-framework.
-"""
-
-
 class DomainError(Exception):
     """Base para todas as exceções de domínio.
 

@@ -1,13 +1,3 @@
-"""Integração com o Razorpay (Payment Link).
-
-Histórico do projeto: o código original usava rúpias/INR e paisa.
-Ajustado para o contexto brasileiro: valores em centavos e moeda BRL
-(1 real = 100 centavos, mesma regra de unidades menores usada pelo
-Razorpay para paisa). O SDK é importado como cliente declarado: o
-método client.payment_link.create cria o link e client.payment_link.fetch
-verifica o estado do pagamento sem depender do callback.
-"""
-
 import logging
 from typing import Any
 
@@ -46,6 +36,7 @@ class RazorpayPaymentLink:
 
         base_url = get_settings().base_url.rstrip("/")
         create_request = {
+            # 1 real = 100 centavos
             "amount": amount_cents,
             "currency": "BRL",
             "accept_partial": False,

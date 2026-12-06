@@ -1,6 +1,3 @@
-"""Criação e consulta de pedidos, com cálculo server-side dos totais."""
-
-
 def test_create_order_computes_total_from_db(client, user, product):
     # Produto custa R$ 10,00; cliente não envia preço algum.
     response = client.post(

@@ -1,15 +1,7 @@
-"""Fixtures de teste.
-
-Banco SQLite em memória por teste e provedores de pagamento fakes
-injetados via dependency_overrides: nenhum teste chama a API real dos
-gateways e nenhum dado toca disco.
-"""
-
 import json
 import os
 
-# Variáveis definidas antes de importar a aplicação: Settings usa
-# cache, portanto a configuração dos testes precisa existir primeiro.
+
 os.environ.setdefault("APP_ENV", "dev")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-tests-only-32-bytes-long")
 os.environ.setdefault("BASE_URL", "http://testserver")

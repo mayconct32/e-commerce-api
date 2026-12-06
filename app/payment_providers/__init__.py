@@ -1,10 +1,3 @@
-"""Fabrica e define o contrato dos provedores de pagamento.
-
-Stripe e Razorpay têm APIs muito diferentes, mas expostas através de
-uma interface estrutural (Protocol) única: o serviço de pagamento
-consome apenas esta interface, sem conhecer detalhes de cada gateway.
-"""
-
 from typing import Any, Protocol, TypedDict
 
 from app.config import Settings

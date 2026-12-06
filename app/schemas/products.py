@@ -2,10 +2,6 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# Conversão entre reais e centavos fica explícita nos schemas de entrada
-# e saída: a API aceita preços em reais (float), o banco e os gateways
-# trabalham com centavos (int). Formato BRL.
-
 
 def brl_to_cents(price: float) -> int:
     """Converte reais em centavos, protegendo de erros de ponto flutuante."""

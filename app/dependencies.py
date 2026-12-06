@@ -1,11 +1,3 @@
-"""Dependências do FastAPI (composition root da aplicação).
-
-Este módulo concentra o acoplamento declarado ao framework: unicidade
-de sessão por request, construção dos serviços e resolução do usuário
-autenticado. As regras de negócio ficam em app/services sem conhecer
-FastAPI; os routers apenas declaram o que precisam via Depends.
-"""
-
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
@@ -19,6 +11,7 @@ from app.services.orders import OrderService
 from app.services.payments import PaymentService
 from app.services.products import ProductService
 from app.services.users import UserService
+
 
 # O token chega como Bearer no header Authorization; o endpoint de
 # login correspondente é o /api/v1/users/auth/token (OAuth2PasswordBearer).

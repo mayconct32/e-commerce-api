@@ -1,10 +1,3 @@
-"""Integração com o Stripe (Checkout Session / Payment Link).
-
-Stripe espera valores em unidades menores (centavos no Brasil) e moeda
-"BRL" minúscula. Todos os eventos de retorno são verificados pela
-assinatura do webhook, nunca pela confiança no corpo do request.
-"""
-
 import logging
 from typing import Any
 
@@ -52,6 +45,7 @@ class StripePaymentLink:
                                 "name": f"Order #{order_id}",
                                 "description": f"payment for order #{order_id} by {user_name}",
                             },
+                            # 1 real = 100 centavos
                             "unit_amount": amount_cents,
                         },
                         "quantity": 1,

@@ -1,10 +1,3 @@
-"""Fluxo completo de pagamentos: link, idempotência, verificação e webhooks.
-
-Os provedores são fakes (conftest), mas as regras do serviço —
-idempotência, validação de valor, transições de estado, assinatura do
-webhook — são as mesmas do código de produção.
-"""
-
 import json
 
 

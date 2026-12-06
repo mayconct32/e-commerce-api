@@ -6,6 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.config import get_settings
 
+
 _settings = get_settings()
 
 # SQLite abre arquivos locais: desabilita o pool de threads e permite

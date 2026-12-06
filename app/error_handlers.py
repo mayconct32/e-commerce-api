@@ -1,11 +1,3 @@
-"""Tradução de exceções de domínio para respostas HTTP.
-
-Único ponto da aplicação que conhece, de um lado, as exceções de
-negócio (app/exceptions.py) e, do outro, o formato de erro da API.
-Adicionar um domínio de exceção novo exige apenas um mapa abaixo; os
-serviços permanecem livres de conceitos HTTP.
-"""
-
 from collections.abc import Callable
 
 from fastapi import FastAPI, Request
@@ -20,6 +12,7 @@ from app.exceptions import (
     NotFoundError,
     PaymentProviderUnavailableError,
 )
+
 
 # Cada exceção de domínio tem um status HTTP e, opcionalmente, headers
 # de resposta associados (ex.: WWW-Authenticate para erros de autenticação).

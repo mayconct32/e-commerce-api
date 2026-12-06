@@ -1,10 +1,3 @@
-"""Regras de negócio de pagamentos (links, verificação e webhooks).
-
-Integridade financeira: valores usados na cobrança vêm do pedido no
-banco, nunca do cliente. A confirmação usa apenas dados verificados no
-gateway (consulta direta ou webhook com assinatura validada).
-"""
-
 import logging
 from typing import Any
 

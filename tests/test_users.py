@@ -1,6 +1,3 @@
-"""Fluxos de usuário: cadastro, autenticação, consulta e autorização."""
-
-
 def test_register_user(client):
     response = client.post(
         "/api/v1/users",

@@ -1,6 +1,3 @@
-"""CRUD de produtos com restrição administrativa."""
-
-
 def test_create_product_requires_admin(client, user):
     response = client.post(
         "/api/v1/products",

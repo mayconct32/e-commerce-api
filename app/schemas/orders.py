@@ -2,10 +2,6 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-# Os pedidos aceitam apenas (product_id, quantity): nome e preço do item
-# são sempre resolvidos no servidor a partir do banco de produtos (o
-# cliente nunca envia valores).
-
 
 class OrderItemCreate(BaseModel):
     """Item aceito na criação de um pedido: apenas referência e quantidade."""
