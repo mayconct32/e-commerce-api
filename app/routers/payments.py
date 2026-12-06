@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
 from app.dependencies import build_payment_service, get_current_user
 from app.models.user import User
+from app.rate_limit import rate_limit
 from app.services.payments import PaymentService
 from app.schemas.payments import (
     CreatePaymentLinkRequest,
@@ -15,7 +16,9 @@ router = APIRouter(prefix="/api/v1/payments", tags=["payments"])
 
 
 @router.post("/create-link", response_model=PaymentLinkResponse)
+@rate_limit
 def create_payment(
+    request: Request,
     payload: CreatePaymentLinkRequest,
     current_user: User = Depends(get_current_user),
     service: PaymentService = Depends(build_payment_service),
@@ -29,7 +32,9 @@ def create_payment(
 
 
 @router.post("/verify", response_model=PaymentVerifyResponse)
+@rate_limit
 def verify_payment(
+    request: Request,
     payload: VerifyPaymentRequest,
     current_user: User = Depends(get_current_user),
     service: PaymentService = Depends(build_payment_service),
@@ -44,7 +49,8 @@ def verify_payment(
 
 
 @router.get("/success")
-def payment_success() -> dict[str, str]:
+@rate_limit
+def payment_success(request: Request) -> dict[str, str]:
     """Callback de sucesso da URL do gateway.
 
     Endpoint informativo: a confirmação oficial do pagamento acontece
@@ -54,6 +60,7 @@ def payment_success() -> dict[str, str]:
 
 
 @router.get("/failed")
-def payment_failed() -> dict[str, str]:
+@rate_limit
+def payment_failed(request: Request) -> dict[str, str]:
     """Callback de falha/cancelamento da URL do gateway."""
     return {"message": "payment was not completed"}

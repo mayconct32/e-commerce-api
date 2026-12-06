@@ -1,10 +1,3 @@
-"""Aplicação FastAPI do e-commerce.
-
-Monta os routers de usuários, produtos, pedidos e pagamentos e
-inicializa o schema do banco na inicialização (contexto dev; para
-produção, use migrações — ver README).
-"""
-
 from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 

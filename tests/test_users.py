@@ -166,3 +166,21 @@ def test_update_other_user_forbidden(client, user, another_user):
         headers=user["headers"],
     )
     assert response.status_code == 403
+
+
+def test_get_user_ratelimit(client, user, rate_limit):
+    response = client.get(
+        f"/api/v1/users/{user["id"]}",
+        headers=user["headers"]
+    )
+
+    assert response.status_code == 200
+
+    for y in range(7):
+        response = client.get(
+            f"/api/v1/users/{user["id"]}",
+            headers=user["headers"]
+        )
+
+    assert response.status_code == 429
+    assert response.json() == {"detail":"6 per 1 minute"}

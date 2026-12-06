@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.dependencies import get_current_admin, get_product_service
 from app.models.user import User
+from app.rate_limit import rate_limit
 from app.schemas.products import ProductCreate, ProductRead, ProductUpdate
 from app.services.products import ProductService
 
@@ -9,7 +10,9 @@ router = APIRouter(prefix="/api/v1/products", tags=["products"])
 
 
 @router.post("", response_model=ProductRead, status_code=status.HTTP_201_CREATED)
+@rate_limit
 def create_product(
+    request: Request,
     payload: ProductCreate,
     admin: User = Depends(get_current_admin),
     service: ProductService = Depends(get_product_service),
@@ -19,7 +22,9 @@ def create_product(
 
 
 @router.get("", response_model=list[ProductRead])
+@rate_limit
 def list_products(
+    request: Request,
     response: Response,
     skip: int = 0,
     limit: int = 50,
@@ -36,7 +41,9 @@ def list_products(
 
 
 @router.get("/{product_id}", response_model=ProductRead)
+@rate_limit
 def read_product(
+    request: Request,
     product_id: int,
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
@@ -45,7 +52,9 @@ def read_product(
 
 
 @router.patch("/{product_id}", response_model=ProductRead)
+@rate_limit
 def update_product(
+    request: Request,
     product_id: int,
     payload: ProductUpdate,
     admin: User = Depends(get_current_admin),
@@ -56,7 +65,9 @@ def update_product(
 
 
 @router.delete("/{product_id}", response_model=ProductRead)
+@rate_limit
 def delete_product(
+    request: Request,
     product_id: int,
     admin: User = Depends(get_current_admin),
     service: ProductService = Depends(get_product_service),

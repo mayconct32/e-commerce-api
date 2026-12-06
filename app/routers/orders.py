@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 
 from app.dependencies import get_current_user, get_order_service
 from app.models.user import User
+from app.rate_limit import rate_limit
 from app.schemas.orders import OrderCreate, OrderRead
 from app.services.orders import OrderService
 
@@ -9,7 +10,9 @@ router = APIRouter(prefix="/api/v1/orders", tags=["orders"])
 
 
 @router.post("", response_model=OrderRead, status_code=status.HTTP_201_CREATED)
+@rate_limit
 def create_order(
+    request: Request,
     payload: OrderCreate,
     current_user: User = Depends(get_current_user),
     service: OrderService = Depends(get_order_service),
@@ -23,7 +26,9 @@ def create_order(
 
 
 @router.get("", response_model=list[OrderRead])
+@rate_limit
 def list_my_orders(
+    request: Request,
     skip: int = 0,
     limit: int = 50,
     current_user: User = Depends(get_current_user),
@@ -34,7 +39,9 @@ def list_my_orders(
 
 
 @router.get("/{order_id}", response_model=OrderRead)
+@rate_limit
 def read_order(
+    request: Request,
     order_id: int,
     current_user: User = Depends(get_current_user),
     service: OrderService = Depends(get_order_service),

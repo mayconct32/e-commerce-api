@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from app.dependencies import build_payment_service, get_providers
 from app.enums import PaymentProviderEnum
 from app.payment_providers import PaymentLinkProvider
+from app.rate_limit import rate_limit
 from app.services.payments import PaymentService
 
 
@@ -17,6 +18,7 @@ SIGNATURE_HEADERS = {
 
 
 @router.post("/{provider}")
+@rate_limit
 async def payment_webhook(
     provider: PaymentProviderEnum,
     request: Request,

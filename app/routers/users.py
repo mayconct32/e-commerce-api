@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.dependencies import get_current_user, get_user_service
 from app.models.user import User
-from app.services.users import UserService
+from app.rate_limit import rate_limit
 from app.schemas.users import AuthResponse, UserCreate, UserRead, UserUpdate
+from app.services.users import UserService
 
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
@@ -12,7 +13,9 @@ legacy_auth_router = APIRouter(prefix="/api/v1/auth", tags=["users"])
 
 
 @router.post("", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+@rate_limit
 def register_user(
+    request: Request,
     payload: UserCreate,
     service: UserService = Depends(get_user_service),
 ) -> UserRead:
@@ -21,7 +24,9 @@ def register_user(
 
 
 @router.post("/auth/token", response_model=AuthResponse)
+@rate_limit
 def login_for_access_token(
+    request: Request,
     form: OAuth2PasswordRequestForm = Depends(),
     service: UserService = Depends(get_user_service),
 ) -> AuthResponse:
@@ -33,21 +38,29 @@ def login_for_access_token(
 
 
 @legacy_auth_router.post("/token", response_model=AuthResponse, include_in_schema=False)
+@rate_limit
 def login_for_access_token_legacy(
+    request: Request,
     form: OAuth2PasswordRequestForm = Depends(),
     service: UserService = Depends(get_user_service),
 ) -> AuthResponse:
-    return login_for_access_token(form, service)
+    return login_for_access_token(form=form, service=service)
 
 
 @router.get("/me", response_model=UserRead)
-def read_me(current_user=Depends(get_current_user)) -> UserRead:
+@rate_limit
+def read_me(
+    request: Request,
+    current_user=Depends(get_current_user),
+) -> UserRead:
     """Dados do usuário autenticado."""
     return UserRead.model_validate(current_user)
 
 
 @router.get("/{user_id}", response_model=UserRead)
+@rate_limit
 def read_user(
+    request: Request,
     user_id: int,
     current_user: User = Depends(get_current_user),
     service: UserService = Depends(get_user_service),
@@ -57,7 +70,9 @@ def read_user(
 
 
 @router.patch("/{user_id}", response_model=UserRead)
+@rate_limit
 def update_user(
+    request: Request,
     user_id: int,
     payload: UserUpdate,
     current_user: User = Depends(get_current_user),
@@ -68,7 +83,9 @@ def update_user(
 
 
 @router.get("", response_model=list[UserRead])
+@rate_limit
 def list_users(
+    request: Request,
     skip: int = 0,
     limit: int = 50,
     current_user: User = Depends(get_current_user),
@@ -80,7 +97,9 @@ def list_users(
 
 
 @router.post("/auth/refresh-token", response_model=AuthResponse)
+@rate_limit
 def refresh_token(
+    request: Request,
     current_user: User = Depends(get_current_user),
     service: UserService = Depends(get_user_service),
 ) -> AuthResponse:

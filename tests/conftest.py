@@ -235,3 +235,21 @@ def product(client, admin):
     )
     assert response.status_code == 201, response.text
     return response.json()
+
+
+@pytest.fixture(autouse=True)
+def rate_limit_off_by_default(monkeypatch):
+    from app.rate_limit import limiter
+
+    limiter.reset()
+    monkeypatch.setattr(limiter, "enabled", False)
+
+
+@pytest.fixture
+def rate_limit(client, monkeypatch):
+    from app.rate_limit import limiter
+
+    limiter.reset()
+    monkeypatch.setattr(limiter, "enabled", True)
+    yield client
+    limiter.reset()

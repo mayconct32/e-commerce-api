@@ -9,6 +9,7 @@ E-commerce em **FastAPI + SQLAlchemy** com pedidos e pagamentos via **Stripe Che
 - **Pedidos**: criados apenas com `product_id` + `quantity`; nomes, preços unitários e total são resolvidos no banco (`OrderItem` congela o preço da compra). Consulta restrita ao dono (ou ADMIN).
 - **Pagamentos**: link por (pedido, provedor) com idempotência — pedir novamente reutiliza o link pendente em vez de gerar cobrança nova. Verificação sempre contra o gateway (consulta direta ou webhook assinado), com comparação de valor e moeda BRL. Estados: pedido `PENDING → CONFIRMED`, pagamento `PENDING → PAID`.
 - **Webhooks**: `POST /api/v1/payments/webhooks/{stripe|razorpay}` verificam assinatura (HMAC) antes de processar; eventos repetidos são ignorados.
+- **Rate limit**: cada endpoint da API permite até 6 requisições por minuto, por endereço IP; excesso retorna HTTP 429.
 
 ## Como executar
 
@@ -17,7 +18,7 @@ python -m venv .venv
 
 source .venv/bin/activate
 
-pip install fastapi uvicorn sqlalchemy pydantic pydantic-settings stripe razorpay pyjwt bcrypt email-validator python-multipart razorpay stripe
+pip install fastapi uvicorn sqlalchemy pydantic pydantic-settings stripe razorpay pyjwt bcrypt email-validator python-multipart razorpay stripe slowapi
 
 cp .env.example .env   
 

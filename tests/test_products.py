@@ -58,6 +58,15 @@ def test_get_product(client, product):
     assert response.json()["id"] == product["id"]
 
 
+def test_product_route_rate_limit(client, rate_limit):
+    for _ in range(6):
+        response = client.get("/api/v1/products")
+        assert response.status_code == 200
+
+    response = client.get("/api/v1/products")
+    assert response.status_code == 429
+
+
 def test_get_missing_product_404(client):
     assert client.get("/api/v1/products/9999").status_code == 404
 
