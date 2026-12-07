@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.orm import Session
 
 from app.exceptions import NotFoundError
@@ -11,6 +13,9 @@ from app.schemas.products import (
     brl_to_cents,
     cents_to_brl,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class ProductService:
@@ -41,6 +46,7 @@ class ProductService:
                 is_active=True,
             )
         )
+        logger.info("product_created product_id=%s", product.id)
         return self._to_read(product)
 
     def get(self, product_id: int) -> ProductRead:
@@ -69,6 +75,7 @@ class ProductService:
         if payload.is_active is not None:
             product.is_active = payload.is_active
         self.repository.update(product)
+        logger.info("product_updated product_id=%s", product.id)
         return self._to_read(product)
 
     def deactivate(self, product_id: int) -> ProductRead:
@@ -78,4 +85,5 @@ class ProductService:
             raise NotFoundError("product not found")
         product.is_active = False
         self.repository.update(product)
+        logger.info("product_deactivated product_id=%s", product.id)
         return self._to_read(product)

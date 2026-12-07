@@ -43,6 +43,12 @@ As configurações vêm do ambiente do processo e, em desenvolvimento, do arquiv
 
 A aplicação falha na inicialização se qualquer variável obrigatória estiver ausente ou vazia. `SECRET_KEY` também precisa ter pelo menos 32 caracteres.
 
+## Logs
+
+A aplicação usa o módulo padrão `logging` do Python para registrar eventos relevantes de negócio, como cadastro de usuário, alterações de produtos, criação de pedidos e confirmação de pagamentos. O Uvicorn continua responsável pelos logs de acesso HTTP. As mensagens da aplicação são enviadas ao console (por padrão, `stderr`); os novos eventos de negócio incluem apenas informações de referência, como IDs, sem registrar senhas, tokens ou links de pagamento.
+
+Em produção, o container ou serviço que executa a API deve encaminhar `stdout` e `stderr` ao sistema de logs da infraestrutura.
+
 ## Banco de dados
 
 SQLite por padrão; o schema é criado idempotentemente na inicialização (`Base.metadata.create_all`). Para evolução de schema em produção, adote migrações versionadas (ex.: Alembic).

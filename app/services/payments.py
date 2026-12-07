@@ -87,6 +87,11 @@ class PaymentService:
             order.id, payload.provider.value
         )
         if existing_payment is not None:
+            logger.info(
+                "payment_link_reused order_id=%s provider=%s",
+                order.id,
+                payload.provider.value,
+            )
             return PaymentLinkResponse(
                 order_id=order.id,
                 provider=payload.provider,
@@ -119,6 +124,12 @@ class PaymentService:
             provider_payment_link_id=provider_response["provider_payment_link_id"],
         )
         db_payment = self.payment_repository.create(payment)
+        logger.info(
+            "payment_link_created order_id=%s payment_id=%s provider=%s",
+            order.id,
+            db_payment.id,
+            payload.provider.value,
+        )
 
         return PaymentLinkResponse(
             order_id=order.id,
@@ -147,6 +158,12 @@ class PaymentService:
             order.payment_status = PaymentStatus.PAID.value
             order.status = OrderStatus.CONFIRMED.value
             self.db.commit()
+            logger.info(
+                "payment_confirmed order_id=%s payment_id=%s provider=%s",
+                order.id,
+                payment.id,
+                payment.provider,
+            )
 
     def verify_payment(
         self, current_user: User, payload: VerifyPaymentRequest

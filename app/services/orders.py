@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.orm import Session
 
 from app.enums import OrderStatus
@@ -9,6 +11,9 @@ from app.repositories.orders import OrderRepository
 from app.repositories.products import ProductRepository
 from app.schemas.orders import OrderCreate, OrderRead
 from app.schemas.products import cents_to_brl
+
+
+logger = logging.getLogger(__name__)
 
 
 class OrderService:
@@ -83,6 +88,11 @@ class OrderService:
         order.total_cents = total_cents
 
         created = self.order_repository.add(order)
+        logger.info(
+            "order_created order_id=%s user_id=%s",
+            created.id,
+            current_user.id,
+        )
         return self._to_read(created)
 
     def get_owned_order(self, order_id: int, current_user: User) -> Order:

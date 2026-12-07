@@ -1,3 +1,4 @@
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -16,6 +17,8 @@ SIGNATURE_HEADERS = {
     PaymentProviderEnum.RAZORPAY: "x-razorpay-signature",
 }
 
+logger = logging.getLogger(__name__)
+
 
 @router.post("/{provider}")
 @rate_limit
@@ -33,6 +36,7 @@ async def payment_webhook(
     """
     provider_instance = providers.get(provider)
     if provider_instance is None:
+        logger.error("payment_provider_unavailable provider=%s", provider.value)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="payment provider is not available",
@@ -46,6 +50,7 @@ async def payment_webhook(
     try:
         event: dict[str, Any] = provider_instance.verify_webhook_signature(payload, signature)
     except Exception:
+        logger.warning("webhook_signature_rejected provider=%s", provider.value)
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="invalid webhook signature",

@@ -1,3 +1,5 @@
+import logging
+
 from sqlalchemy.orm import Session
 
 from app.exceptions import (
@@ -18,6 +20,9 @@ from app.security import (
 from app.schemas.users import UserCreate, UserRead, UserUpdate
 
 
+logger = logging.getLogger(__name__)
+
+
 class UserService:
     """Regras de negócio de usuários e credenciais."""
 
@@ -35,6 +40,7 @@ class UserService:
                 hashed_password=hash_password(payload.password),
             )
         )
+        logger.info("user_registered user_id=%s", user.id)
         return UserRead.model_validate(user)
 
     def authenticate(self, email: str, password: str) -> str:
@@ -49,6 +55,7 @@ class UserService:
             raise generic_error
         if not verify_password(password, user.hashed_password):
             raise generic_error
+        logger.info("user_login_succeeded user_id=%s", user.id)
         return create_access_token(str(user.id))
 
     def refresh_token(self, user: User) -> str:
@@ -97,4 +104,5 @@ class UserService:
                 raise ConflictError("email already registered")
             user.email = payload.email
         self.repository.update(user)
+        logger.info("user_updated user_id=%s", user.id)
         return UserRead.model_validate(user)

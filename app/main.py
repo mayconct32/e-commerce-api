@@ -1,5 +1,6 @@
-from contextlib import asynccontextmanager
+import logging
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,6 +9,12 @@ from app.database import engine
 from app.error_handlers import register_exception_handlers
 from app.routers import orders, payments, products, users, webhooks
 from app.config import get_settings
+
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
 
 
 @asynccontextmanager
