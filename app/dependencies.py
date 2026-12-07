@@ -1,7 +1,10 @@
+import logging
+
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
+from app.audit import log_audit
 from app.database import get_db
 from app.enums import PaymentProviderEnum
 from app.exceptions import AccessDeniedError
@@ -12,6 +15,8 @@ from app.services.payments import PaymentService
 from app.services.products import ProductService
 from app.services.users import UserService
 
+
+logger = logging.getLogger(__name__)
 
 # O token chega como Bearer no header Authorization; o endpoint de
 # login correspondente é o /api/v1/users/auth/token (OAuth2PasswordBearer).
@@ -44,6 +49,8 @@ def get_current_user(
 def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
     """Exige papel ADMIN; recusa usuários comuns nas rotas administrativas."""
     if current_user.role != UserRole.ADMIN:
+        logger.warning("admin_access_denied user_id=%s", current_user.id)
+        log_audit("admin.access_denied", current_user.id)
         raise AccessDeniedError("admin access required")
     return current_user
 

@@ -2,6 +2,7 @@ import logging
 
 from sqlalchemy.orm import Session
 
+from app.audit import log_audit
 from app.exceptions import NotFoundError
 from app.models.product import Product
 from app.repositories import interfaces
@@ -36,7 +37,7 @@ class ProductService:
         }
         return ProductRead.model_validate(data)
 
-    def create(self, payload: ProductCreate) -> ProductRead:
+    def create(self, payload: ProductCreate, actor_id: int) -> ProductRead:
         """Cadastra um produto ativo com preço convertido para centavos."""
         product = self.repository.create(
             Product(
@@ -47,6 +48,7 @@ class ProductService:
             )
         )
         logger.info("product_created product_id=%s", product.id)
+        log_audit("product.created", actor_id, product_id=product.id)
         return self._to_read(product)
 
     def get(self, product_id: int) -> ProductRead:
@@ -61,7 +63,9 @@ class ProductService:
         products, total = self.repository.list(offset, limit)
         return [self._to_read(p) for p in products], total
 
-    def update(self, product_id: int, payload: ProductUpdate) -> ProductRead:
+    def update(
+        self, product_id: int, payload: ProductUpdate, actor_id: int
+    ) -> ProductRead:
         """Atualiza parcialmente um produto existente."""
         product = self.repository.get_by_id(product_id)
         if product is None:
@@ -76,9 +80,10 @@ class ProductService:
             product.is_active = payload.is_active
         self.repository.update(product)
         logger.info("product_updated product_id=%s", product.id)
+        log_audit("product.updated", actor_id, product_id=product.id)
         return self._to_read(product)
 
-    def deactivate(self, product_id: int) -> ProductRead:
+    def deactivate(self, product_id: int, actor_id: int) -> ProductRead:
         """Exclusão lógica: mantém histórico de pedidos consistente."""
         product = self.repository.get_by_id(product_id)
         if product is None:
@@ -86,4 +91,5 @@ class ProductService:
         product.is_active = False
         self.repository.update(product)
         logger.info("product_deactivated product_id=%s", product.id)
+        log_audit("product.deactivated", actor_id, product_id=product.id)
         return self._to_read(product)

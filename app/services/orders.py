@@ -2,6 +2,7 @@ import logging
 
 from sqlalchemy.orm import Session
 
+from app.audit import log_audit
 from app.enums import OrderStatus
 from app.exceptions import AccessDeniedError, InvalidOperationError, NotFoundError
 from app.models.order import Order, OrderItem
@@ -93,23 +94,70 @@ class OrderService:
             created.id,
             current_user.id,
         )
+        log_audit(
+            "order.created",
+            current_user.id,
+            order_id=created.id,
+        )
         return self._to_read(created)
 
     def get_owned_order(self, order_id: int, current_user: User) -> Order:
         """Pedidos pertencem ao dono; ADMIN pode consultar qualquer pedido."""
         order = self.order_repository.get_by_id(order_id)
         if order is None:
+            logger.warning(
+                "order_read_not_found actor_id=%s order_id=%s",
+                current_user.id,
+                order_id,
+            )
+            log_audit(
+                "order.read_not_found",
+                current_user.id,
+                order_id=order_id,
+            )
             raise NotFoundError("order not found")
         if order.user_id != current_user.id and current_user.role != UserRole.ADMIN:
+            logger.warning(
+                "order_read_denied actor_id=%s order_id=%s",
+                current_user.id,
+                order.id,
+            )
+            log_audit(
+                "order.read_denied",
+                current_user.id,
+                order_id=order.id,
+            )
             raise AccessDeniedError("access denied")
         return order
 
     def get(self, order_id: int, current_user: User) -> OrderRead:
         """Consulta um pedido (dono ou ADMIN)."""
         order = self.get_owned_order(order_id, current_user)
+        logger.info(
+            "order_read actor_id=%s order_id=%s",
+            current_user.id,
+            order.id,
+        )
+        log_audit(
+            "order.read",
+            current_user.id,
+            order_id=order.id,
+        )
         return self._to_read(order)
 
     def list_mine(self, current_user: User, offset: int, limit: int) -> list[OrderRead]:
         """Histórico do usuário autenticado (não há listing de todos)."""
         orders = self.order_repository.list_by_user(current_user.id, offset, limit)
+        logger.info(
+            "orders_listed actor_id=%s count=%s",
+            current_user.id,
+            len(orders),
+        )
+        log_audit(
+            "orders.listed",
+            current_user.id,
+            count=len(orders),
+            offset=offset,
+            limit=limit,
+        )
         return [self._to_read(order) for order in orders]

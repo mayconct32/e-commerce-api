@@ -1,12 +1,17 @@
+import logging
+
 from fastapi import APIRouter, Depends, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 
+from app.audit import log_audit
 from app.dependencies import get_current_user, get_user_service
 from app.models.user import User
 from app.rate_limit import rate_limit
 from app.schemas.users import AuthResponse, UserCreate, UserRead, UserUpdate
 from app.services.users import UserService
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/users", tags=["users"])
 legacy_auth_router = APIRouter(prefix="/api/v1/auth", tags=["users"])
@@ -54,6 +59,8 @@ def read_me(
     current_user=Depends(get_current_user),
 ) -> UserRead:
     """Dados do usuário autenticado."""
+    logger.info("user_profile_read user_id=%s", current_user.id)
+    log_audit("user.profile_read", current_user.id)
     return UserRead.model_validate(current_user)
 
 
@@ -93,7 +100,20 @@ def list_users(
 ) -> list[UserRead]:
     """Listagem de usuários (ADMIN); paginação skip/limit."""
     service.require_admin(current_user)
-    return service.list(skip, limit)
+    users = service.list(skip, limit)
+    logger.info(
+        "user_listed actor_id=%s count=%s",
+        current_user.id,
+        len(users),
+    )
+    log_audit(
+        "user.listed",
+        current_user.id,
+        count=len(users),
+        offset=skip,
+        limit=limit,
+    )
+    return users
 
 
 @router.post("/auth/refresh-token", response_model=AuthResponse)

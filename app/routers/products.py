@@ -18,7 +18,7 @@ def create_product(
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
     """Cadastro de produto (ADMIN); clientes não podem criar produtos."""
-    return service.create(payload)
+    return service.create(payload, admin.id)
 
 
 @router.get("", response_model=list[ProductRead])
@@ -61,7 +61,7 @@ def update_product(
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
     """Atualização de produto (ADMIN)."""
-    return service.update(product_id, payload)
+    return service.update(product_id, payload, admin.id)
 
 
 @router.delete("/{product_id}", response_model=ProductRead)
@@ -77,4 +77,4 @@ def delete_product(
     Histórico de pedidos mantém referência ao produto, então a
     exclusão física é evitada de propósito (integridade referencial).
     """
-    return service.deactivate(product_id)
+    return service.deactivate(product_id, admin.id)

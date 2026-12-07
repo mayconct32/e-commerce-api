@@ -3,6 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 
+from app.audit import log_audit
 from app.dependencies import build_payment_service, get_providers
 from app.enums import PaymentProviderEnum
 from app.payment_providers import PaymentLinkProvider
@@ -37,6 +38,12 @@ async def payment_webhook(
     provider_instance = providers.get(provider)
     if provider_instance is None:
         logger.error("payment_provider_unavailable provider=%s", provider.value)
+        log_audit(
+            "payment.webhook_unavailable",
+            "external",
+            provider=provider.value,
+            reason="provider_unavailable",
+        )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="payment provider is not available",
@@ -51,6 +58,11 @@ async def payment_webhook(
         event: dict[str, Any] = provider_instance.verify_webhook_signature(payload, signature)
     except Exception:
         logger.warning("webhook_signature_rejected provider=%s", provider.value)
+        log_audit(
+            "payment.webhook_signature_rejected",
+            "external",
+            provider=provider.value,
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="invalid webhook signature",

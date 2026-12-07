@@ -45,7 +45,7 @@ A aplicação falha na inicialização se qualquer variável obrigatória estive
 
 ## Logs
 
-A aplicação usa o módulo padrão `logging` do Python para registrar eventos relevantes de negócio, como cadastro de usuário, alterações de produtos, criação de pedidos e confirmação de pagamentos. O Uvicorn continua responsável pelos logs de acesso HTTP. As mensagens da aplicação são enviadas ao console (por padrão, `stderr`); os novos eventos de negócio incluem apenas informações de referência, como IDs, sem registrar senhas, tokens ou links de pagamento.
+A aplicação envia os logs operacionais ao console (por padrão, `stderr`) e mantém a auditoria separada em `logs/audit.log`, na raiz do projeto. A auditoria registra ações relevantes de autenticação, usuários, produtos, pedidos, pagamentos e webhooks, incluindo leituras de dados de usuário e pedidos; consultas públicas de produtos não são auditadas. Os eventos incluem IDs e motivos controlados, nunca senhas, tokens, links ou payloads de pagamento. Cada arquivo é limitado a 10 MB, com até 10 arquivos arquivados (aproximadamente 110 MB no total); os mais antigos são descartados. A pasta `logs/` é ignorada pelo Git. O Uvicorn continua responsável pelos logs de acesso HTTP.
 
 Em produção, o container ou serviço que executa a API deve encaminhar `stdout` e `stderr` ao sistema de logs da infraestrutura.
 

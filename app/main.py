@@ -1,6 +1,8 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,6 +17,25 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
 )
+
+audit_log_path = Path(__file__).resolve().parent.parent / "logs" / "audit.log"
+audit_log_path.parent.mkdir(parents=True, exist_ok=True) # cria diretório
+
+audit_logger = logging.getLogger("app.audit")
+if not audit_logger.handlers: # verifica se tem um destino configurado
+    audit_handler = RotatingFileHandler(
+        audit_log_path,
+        maxBytes=10 * 1024 * 1024, # 10 mb o máximo
+        backupCount=10, # quando atinigr 10 mb, começa um novo arquivo. backupCount 
+        #armazena até 10 arquivos antigos 
+        encoding="utf-8",
+    )
+    audit_handler.setFormatter(
+        logging.Formatter("%(asctime)s %(levelname)s %(name)s %(message)s")
+    )
+    audit_logger.addHandler(audit_handler)
+audit_logger.setLevel(logging.INFO)
+audit_logger.propagate = False
 
 
 @asynccontextmanager
