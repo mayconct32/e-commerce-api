@@ -1,6 +1,6 @@
 import logging
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import log_audit
 from app.exceptions import NotFoundError
@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 class ProductService:
     """CRUD de produtos; valores monetários sempre normalizados em centavos."""
 
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: AsyncSession) -> None:
         self.repository: interfaces.ProductRepository = ProductRepository(db)
 
     def _to_read(self, product: Product) -> ProductRead:
@@ -37,9 +37,9 @@ class ProductService:
         }
         return ProductRead.model_validate(data)
 
-    def create(self, payload: ProductCreate, actor_id: int) -> ProductRead:
+    async def create(self, payload: ProductCreate, actor_id: int) -> ProductRead:
         """Cadastra um produto ativo com preço convertido para centavos."""
-        product = self.repository.create(
+        product = await self.repository.create(
             Product(
                 name=payload.name,
                 description=payload.description,
@@ -51,23 +51,23 @@ class ProductService:
         log_audit("product.created", actor_id, product_id=product.id)
         return self._to_read(product)
 
-    def get(self, product_id: int) -> ProductRead:
+    async def get(self, product_id: int) -> ProductRead:
         """Consulta um produto ativo pelo id."""
-        product = self.repository.get_by_id(product_id)
+        product = await self.repository.get_by_id(product_id)
         if product is None:
             raise NotFoundError("product not found")
         return self._to_read(product)
 
-    def list(self, offset: int, limit: int) -> tuple[list[ProductRead], int]:
+    async def list(self, offset: int, limit: int) -> tuple[list[ProductRead], int]:
         """Lista paginada de produtos ativos, com o total."""
-        products, total = self.repository.list(offset, limit)
+        products, total = await self.repository.list(offset, limit)
         return [self._to_read(p) for p in products], total
 
-    def update(
+    async def update(
         self, product_id: int, payload: ProductUpdate, actor_id: int
     ) -> ProductRead:
         """Atualiza parcialmente um produto existente."""
-        product = self.repository.get_by_id(product_id)
+        product = await self.repository.get_by_id(product_id)
         if product is None:
             raise NotFoundError("product not found")
         if payload.name is not None:
@@ -78,18 +78,18 @@ class ProductService:
             product.price_cents = brl_to_cents(payload.price)
         if payload.is_active is not None:
             product.is_active = payload.is_active
-        self.repository.update(product)
+        await self.repository.update(product)
         logger.info("product_updated product_id=%s", product.id)
         log_audit("product.updated", actor_id, product_id=product.id)
         return self._to_read(product)
 
-    def deactivate(self, product_id: int, actor_id: int) -> ProductRead:
+    async def deactivate(self, product_id: int, actor_id: int) -> ProductRead:
         """Exclusão lógica: mantém histórico de pedidos consistente."""
-        product = self.repository.get_by_id(product_id)
+        product = await self.repository.get_by_id(product_id)
         if product is None:
             raise NotFoundError("product not found")
         product.is_active = False
-        self.repository.update(product)
+        await self.repository.update(product)
         logger.info("product_deactivated product_id=%s", product.id)
         log_audit("product.deactivated", actor_id, product_id=product.id)
         return self._to_read(product)

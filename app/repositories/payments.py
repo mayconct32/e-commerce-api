@@ -1,5 +1,5 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.enums import PaymentStatus
 from app.models.payment import Payment
@@ -9,23 +9,23 @@ from app.repositories.interfaces import PaymentRepository as PaymentRepositoryPr
 class PaymentRepository(PaymentRepositoryProtocol):
     """Implementação SQLAlchemy de persistência de pagamentos."""
 
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    def create(self, payment: Payment) -> Payment:
+    async def create(self, payment: Payment) -> Payment:
         """Persiste um novo payment e devolve a instância recarregada."""
         self.db.add(payment)
-        self.db.commit()
-        self.db.refresh(payment)
+        await self.db.commit()
+        await self.db.refresh(payment)
         return payment
 
-    def update(self, payment: Payment) -> Payment:
+    async def update(self, payment: Payment) -> Payment:
         """Efetiva alterações pendentes e devolve a instância recarregada."""
-        self.db.commit()
-        self.db.refresh(payment)
+        await self.db.commit()
+        await self.db.refresh(payment)
         return payment
 
-    def get_pending_by_order_and_provider(
+    async def get_pending_by_order_and_provider(
         self, order_id: int, provider: str
     ) -> Payment | None:
         """Payment link ainda pendente deste pedido/provedor, se existir.
@@ -43,9 +43,9 @@ class PaymentRepository(PaymentRepositoryProtocol):
             )
             .order_by(Payment.id.desc())
         )
-        return self.db.scalars(statement).first()
+        return (await self.db.scalars(statement)).first()
 
-    def get_by_order_and_provider(
+    async def get_by_order_and_provider(
         self, order_id: int, provider: str
     ) -> Payment | None:
         """Último payment registrado para o pedido/provedor."""
@@ -57,11 +57,11 @@ class PaymentRepository(PaymentRepositoryProtocol):
             )
             .order_by(Payment.id.desc())
         )
-        return self.db.scalars(statement).first()
+        return (await self.db.scalars(statement)).first()
 
-    def get_by_provider_payment_link_id(self, link_id: str) -> Payment | None:
+    async def get_by_provider_payment_link_id(self, link_id: str) -> Payment | None:
         """Localiza o Payment pelo id do link no gateway (webhooks)."""
         statement = select(Payment).where(
             Payment.provider_payment_link_id == link_id
         )
-        return self.db.scalars(statement).first()
+        return (await self.db.scalars(statement)).first()

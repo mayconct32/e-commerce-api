@@ -1,7 +1,8 @@
 import logging
 from typing import Any
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.concurrency import run_in_threadpool
 
 from app.audit import log_audit
 from app.enums import OrderStatus, PaymentProviderEnum, PaymentStatus
@@ -37,7 +38,7 @@ class PaymentService:
 
     def __init__(
         self,
-        db: Session,
+        db: AsyncSession,
         providers: dict[PaymentProviderEnum, PaymentLinkProvider],
     ) -> None:
         self.db = db
@@ -62,9 +63,9 @@ class PaymentService:
             raise PaymentProviderUnavailableError("payment provider is not available")
         return provider_instance
 
-    def _get_owned_order(self, order_id: int, current_user: User) -> Order:
+    async def _get_owned_order(self, order_id: int, current_user: User) -> Order:
         """Pedido pelo id, garantindo que só o dono (ou ADMIN) acesse."""
-        order = self.order_repository.get_by_id(order_id)
+        order = await self.order_repository.get_by_id(order_id)
         if order is None:
             logger.warning(
                 "payment_order_not_found actor_id=%s order_id=%s",
@@ -98,7 +99,7 @@ class PaymentService:
         if order.payment_status == PaymentStatus.PAID.value:
             raise InvalidOperationError("order is already paid")
 
-    def create_payment(
+    async def create_payment(
         self, current_user: User, payload: CreatePaymentLinkRequest
     ) -> PaymentLinkResponse:
         """Cria (ou reutiliza) o link de pagamento de um pedido.
@@ -107,7 +108,12 @@ class PaymentService:
         reutilizado quando o usuário pedir o pagamento novamente,
         evitando cobranças duplicadas no gateway.
         """
-        order = self._get_owned_order(payload.order_id, current_user)
+        order = await self._get_owned_order(payload.order_id, current_user)
+        await self.db.commit()
+        order = await self.order_repository.lock_for_payment(order.id)
+        if order is None:
+            raise NotFoundError("order not found")
+
         try:
             self._validate_order_for_payment(order)
         except InvalidOperationError:
@@ -125,7 +131,7 @@ class PaymentService:
             )
             raise
 
-        existing_payment = self.payment_repository.get_pending_by_order_and_provider(
+        existing_payment = await self.payment_repository.get_pending_by_order_and_provider(
             order.id, payload.provider.value
         )
         if existing_payment is not None:
@@ -151,7 +157,9 @@ class PaymentService:
 
         provider = self._provider_for(payload.provider)
         try:
-            provider_response = provider.create_payment_link(
+            await self.db.commit()
+            provider_response = await run_in_threadpool(
+                provider.create_payment_link,
                 order_id=order.id,
                 amount_cents=order.total_cents,
                 user_name=current_user.full_name,
@@ -178,7 +186,7 @@ class PaymentService:
             payment_link_uri=provider_response["payment_link"],
             provider_payment_link_id=provider_response["provider_payment_link_id"],
         )
-        db_payment = self.payment_repository.create(payment)
+        db_payment = await self.payment_repository.create(payment)
         logger.info(
             "payment_link_created order_id=%s payment_id=%s provider=%s",
             order.id,
@@ -202,14 +210,14 @@ class PaymentService:
             provider_payment_link_id=db_payment.provider_payment_link_id,
         )
 
-    def _mark_order_paid(self, payment: Payment) -> None:
+    async def _mark_order_paid(self, payment: Payment) -> None:
         """Marca pagamento e pedido como pagos em uma única transação.
 
         Estado anterior ainda PENDING garante idempotência: eventos
         repetidos de webhook ou verificações duplicadas não reprocessam
         a mesma atualização.
         """
-        order = self.order_repository.get_by_id(payment.order_id)
+        order = await self.order_repository.get_by_id(payment.order_id)
         if order is None:  # pragma: no cover - FK garante o pedido
             raise NotFoundError("order not found")
 
@@ -219,7 +227,7 @@ class PaymentService:
             payment.status = PaymentStatus.PAID.value
             order.payment_status = PaymentStatus.PAID.value
             order.status = OrderStatus.CONFIRMED.value
-            self.db.commit()
+            await self.db.commit()
             logger.info(
                 "payment_confirmed order_id=%s payment_id=%s provider=%s",
                 order.id,
@@ -227,7 +235,7 @@ class PaymentService:
                 payment.provider,
             )
 
-    def verify_payment(
+    async def verify_payment(
         self, current_user: User, payload: VerifyPaymentRequest
     ) -> PaymentVerifyResponse:
         """Confirmação solicitada pelo cliente (URL de retorno).
@@ -237,9 +245,9 @@ class PaymentService:
         para o pedido, e valor e moeda devem coincidir com o registrado
         no servidor. Nunca se confia em estados enviados pelo cliente.
         """
-        order = self._get_owned_order(payload.order_id, current_user)
+        order = await self._get_owned_order(payload.order_id, current_user)
         provider = self._provider_for(payload.provider)
-        payment = self.payment_repository.get_by_order_and_provider(
+        payment = await self.payment_repository.get_by_order_and_provider(
             order.id, payload.provider.value
         )
         if payment is None:
@@ -281,7 +289,10 @@ class PaymentService:
             )
 
         try:
-            provider_payment = provider.get_payment_details(payload.payment_id)
+            await self.db.commit()
+            provider_payment = await run_in_threadpool(
+                provider.get_payment_details, payload.payment_id
+            )
         except PaymentGatewayError as exc:
             logger.exception("payment verification failed for order %s", order.id)
             log_audit(
@@ -299,7 +310,7 @@ class PaymentService:
         # sessão alheia (403); se é do próprio usuário em outro pedido, é
         # uso indevido do recurso (400).
         if provider_payment["payment_id"] != payment.provider_payment_link_id:
-            other_payment = self.payment_repository.get_by_provider_payment_link_id(
+            other_payment = await self.payment_repository.get_by_provider_payment_link_id(
                 provider_payment["payment_id"]
             )
             if other_payment is not None and other_payment.user_id != current_user.id:
@@ -372,7 +383,7 @@ class PaymentService:
         payment.provider_payment_id = (
             provider_payment["raw_payment_id"] or provider_payment["payment_id"]
         )
-        self._mark_order_paid(payment)
+        await self._mark_order_paid(payment)
         logger.info(
             "payment_verified actor_id=%s order_id=%s payment_id=%s",
             current_user.id,
@@ -395,7 +406,7 @@ class PaymentService:
             payment_id=payment.provider_payment_id or "",
         )
 
-    def handle_webhook(
+    async def handle_webhook(
         self,
         provider: PaymentProviderEnum,
         event: dict[str, Any],
@@ -443,7 +454,7 @@ class PaymentService:
             )
             return {"status": "ignored"}
 
-        payment = self.payment_repository.get_by_provider_payment_link_id(link_id)
+        payment = await self.payment_repository.get_by_provider_payment_link_id(link_id)
         if payment is None:
             # Evento de um link que não é desta aplicação (outro ambiente,
             # outra integração ou registro removido). Responde 200 para o
@@ -532,7 +543,7 @@ class PaymentService:
             return {"status": "currency_mismatch"}
 
         payment.provider_payment_id = str(raw_payment_id or link_id)
-        self._mark_order_paid(payment)
+        await self._mark_order_paid(payment)
         logger.info(
             "payment_webhook_processed provider=%s order_id=%s payment_id=%s",
             provider.value,

@@ -18,7 +18,7 @@ python -m venv .venv
 
 source .venv/bin/activate
 
-pip install fastapi uvicorn sqlalchemy pydantic pydantic-settings stripe razorpay pyjwt bcrypt email-validator python-multipart razorpay stripe slowapi
+pip install fastapi uvicorn "sqlalchemy[asyncio]" aiosqlite asyncpg aiomysql pydantic pydantic-settings stripe razorpay pyjwt bcrypt email-validator python-multipart slowapi
 
 cp .env.example .env   
 
@@ -35,7 +35,7 @@ As configurações vêm do ambiente do processo e, em desenvolvimento, do arquiv
 | --- | --- | --- |
 | `APP_ENV` | sim | `dev` ou `prod`. |
 | `BASE_URL` | sim | URL pública base, usada nas URLs de retorno dos gateways. |
-| `DATABASE_URL` | sim | Compatível com SQLite, PostgreSQL e MySQL via SQLAlchemy. |
+| `DATABASE_URL` | sim | SQLite, PostgreSQL ou MySQL. A aplicação usa os drivers assíncronos `aiosqlite`, `asyncpg` ou `aiomysql`, respectivamente; URLs sem o sufixo do driver são convertidas automaticamente. |
 | `SECRET_KEY` | sim | Chave JWT com pelo menos 32 caracteres (gere com `openssl rand -hex 32`). |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | sim | Validade do token em minutos. |
 | `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | não | Credenciais Stripe (o provedor só é habilitado se a API key estiver presente). |
@@ -51,12 +51,12 @@ Em produção, o container ou serviço que executa a API deve encaminhar `stdout
 
 ## Banco de dados
 
-SQLite por padrão; o schema é criado idempotentemente na inicialização (`Base.metadata.create_all`). Para evolução de schema em produção, adote migrações versionadas (ex.: Alembic).
+O acesso ao banco usa `AsyncEngine`, `async_sessionmaker` e uma `AsyncSession` por requisição. SQLite é o padrão; PostgreSQL e MySQL também usam seus drivers assíncronos. O schema é criado idempotentemente na inicialização (`Base.metadata.create_all` via `run_sync`); para evolução de schema em produção, adote migrações versionadas (ex.: Alembic).
 
 ## Testes
 
 ```bash
-pip install pytest
+pip install pytest httpx
 python -m pytest -q
 ```
 

@@ -2,7 +2,7 @@ import logging
 
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import log_audit
 from app.database import get_db
@@ -23,30 +23,30 @@ logger = logging.getLogger(__name__)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/users/auth/token")
 
 
-def get_user_service(db: Session = Depends(get_db)) -> UserService:
+async def get_user_service(db: AsyncSession = Depends(get_db)) -> UserService:
     """Constrói o UserService com a sessão do request."""
     return UserService(db)
 
 
-def get_product_service(db: Session = Depends(get_db)) -> ProductService:
+async def get_product_service(db: AsyncSession = Depends(get_db)) -> ProductService:
     """Constrói o ProductService com a sessão do request."""
     return ProductService(db)
 
 
-def get_order_service(db: Session = Depends(get_db)) -> OrderService:
+async def get_order_service(db: AsyncSession = Depends(get_db)) -> OrderService:
     """Constrói o OrderService com a sessão do request."""
     return OrderService(db)
 
 
-def get_current_user(
+async def get_current_user(
     token: str = Depends(oauth2_scheme),
-    db: Session = Depends(get_db),
+    db: AsyncSession = Depends(get_db),
 ) -> User:
     """Usuário autenticado a partir do token Bearer do request."""
-    return UserService(db).require_user(token)
+    return await UserService(db).require_user(token)
 
 
-def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
+async def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
     """Exige papel ADMIN; recusa usuários comuns nas rotas administrativas."""
     if current_user.role != UserRole.ADMIN:
         logger.warning("admin_access_denied user_id=%s", current_user.id)
@@ -67,8 +67,8 @@ def get_providers() -> dict[PaymentProviderEnum, PaymentLinkProvider]:
     return build_payment_providers(get_settings())
 
 
-def build_payment_service(
-    db: Session = Depends(get_db),
+async def build_payment_service(
+    db: AsyncSession = Depends(get_db),
     providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
 ) -> PaymentService:
     """Constrói o PaymentService com a sessão e os provedores do request."""

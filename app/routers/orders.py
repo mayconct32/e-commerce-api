@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api/v1/orders", tags=["orders"])
 
 @router.post("", response_model=OrderRead, status_code=status.HTTP_201_CREATED)
 @rate_limit
-def create_order(
+async def create_order(
     request: Request,
     payload: OrderCreate,
     current_user: User = Depends(get_current_user),
@@ -22,12 +22,12 @@ def create_order(
     Somente product_id e quantity vêm do cliente: valores e totais são
     sempre calculados no servidor a partir dos preços do banco.
     """
-    return service.create(payload, current_user)
+    return await service.create(payload, current_user)
 
 
 @router.get("", response_model=list[OrderRead])
 @rate_limit
-def list_my_orders(
+async def list_my_orders(
     request: Request,
     skip: int = 0,
     limit: int = 50,
@@ -35,16 +35,16 @@ def list_my_orders(
     service: OrderService = Depends(get_order_service),
 ) -> list[OrderRead]:
     """Histórico de pedidos do usuário autenticado."""
-    return service.list_mine(current_user, skip, limit)
+    return await service.list_mine(current_user, skip, limit)
 
 
 @router.get("/{order_id}", response_model=OrderRead)
 @rate_limit
-def read_order(
+async def read_order(
     request: Request,
     order_id: int,
     current_user: User = Depends(get_current_user),
     service: OrderService = Depends(get_order_service),
 ) -> OrderRead:
     """Consulta de pedido; apenas o dono (ou ADMIN) tem acesso."""
-    return service.get(order_id, current_user)
+    return await service.get(order_id, current_user)

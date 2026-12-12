@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 
@@ -10,13 +11,11 @@ os.environ.setdefault("ACCESS_TOKEN_EXPIRE_MINUTES", "30")
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 from app.database import get_db
 from app.main import create_app
-from app.models import Base
 from app.enums import PaymentProviderEnum
 from app.payment_providers import PaymentGatewayError
 from app.dependencies import get_providers
@@ -89,15 +88,13 @@ class FakeProvider:
 
 
 @pytest.fixture()
-def db_engine():
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
+def db_engine(tmp_path):
+    engine = create_async_engine(
+        f"sqlite+aiosqlite:///{tmp_path / 'test.db'}",
+        poolclass=NullPool,
     )
-    Base.metadata.create_all(engine)
     yield engine
-    engine.dispose()
+    asyncio.run(engine.dispose())
 
 
 @pytest.fixture()
@@ -106,15 +103,19 @@ def fake_provider():
 
 
 @pytest.fixture()
-def client(db_engine, fake_provider):
-    TestingSession = sessionmaker(bind=db_engine, autoflush=False, expire_on_commit=False)
+def client(db_engine, fake_provider, monkeypatch):
+    import app.main as main
 
-    def override_get_db():
-        db = TestingSession()
-        try:
+    monkeypatch.setattr(main, "engine", db_engine)
+    TestingSession = async_sessionmaker(
+        bind=db_engine,
+        autoflush=False,
+        expire_on_commit=False,
+    )
+
+    async def override_get_db():
+        async with TestingSession() as db:
             yield db
-        finally:
-            db.close()
 
     app = create_app()
     app.dependency_overrides[get_db] = override_get_db
@@ -124,9 +125,11 @@ def client(db_engine, fake_provider):
         PaymentProviderEnum.STRIPE: fake_provider,
         PaymentProviderEnum.RAZORPAY: fake_provider,
     }
-    with TestClient(app) as test_client:
-        yield test_client
-    app.dependency_overrides.clear()
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
 
 
 @pytest.fixture()
@@ -187,11 +190,15 @@ def ghost_user(client, db_engine):
     assert response.status_code == 201, response.text
     user_id = response.json()["id"]
     token = _login(client, "ghost-user@example.com", "s3cret-p4ss")
-    with Session(db_engine) as db:
-        ghost = db.get(User, user_id)
-        assert ghost is not None
-        db.delete(ghost)
-        db.commit()
+
+    async def delete_ghost():
+        async with AsyncSession(db_engine) as db:
+            ghost = await db.get(User, user_id)
+            assert ghost is not None
+            await db.delete(ghost)
+            await db.commit()
+
+    asyncio.run(delete_ghost())
 
     return {"headers": {"Authorization": f"Bearer {token}"}, "id": user_id}
 
@@ -202,16 +209,20 @@ def admin(client, db_engine):
     from app.models.user import User, UserRole
     from app.security import hash_password
 
-    with Session(db_engine) as db:
-        admin_user = User(
-            full_name="Admin",
-            email="admin@example.com",
-            hashed_password=hash_password("s3cret-p4ss"),
-            role=UserRole.ADMIN,
-        )
-        db.add(admin_user)
-        db.commit()
-        admin_id = admin_user.id
+    async def create_admin():
+        async with AsyncSession(db_engine) as db:
+            admin_user = User(
+                full_name="Admin",
+                email="admin@example.com",
+                hashed_password=hash_password("s3cret-p4ss"),
+                role=UserRole.ADMIN,
+            )
+            db.add(admin_user)
+            await db.commit()
+            await db.refresh(admin_user)
+            return admin_user.id
+
+    admin_id = asyncio.run(create_admin())
 
     token = _login(client, "admin@example.com", "s3cret-p4ss")
     return {"headers": {"Authorization": f"Bearer {token}"}, "id": admin_id}

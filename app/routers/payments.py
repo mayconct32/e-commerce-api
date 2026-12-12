@@ -17,7 +17,7 @@ router = APIRouter(prefix="/api/v1/payments", tags=["payments"])
 
 @router.post("/create-link", response_model=PaymentLinkResponse)
 @rate_limit
-def create_payment(
+async def create_payment(
     request: Request,
     payload: CreatePaymentLinkRequest,
     current_user: User = Depends(get_current_user),
@@ -28,12 +28,12 @@ def create_payment(
     Idempotente por (pedido, provedor): pedir o mesmo pagamento
     novamente devolve o link já existente, sem nova cobrança.
     """
-    return service.create_payment(current_user, payload)
+    return await service.create_payment(current_user, payload)
 
 
 @router.post("/verify", response_model=PaymentVerifyResponse)
 @rate_limit
-def verify_payment(
+async def verify_payment(
     request: Request,
     payload: VerifyPaymentRequest,
     current_user: User = Depends(get_current_user),
@@ -45,12 +45,12 @@ def verify_payment(
     valores são comparados com o registrado no servidor. O webhook
     também pode confirmar o pagamento, de forma independente.
     """
-    return service.verify_payment(current_user, payload)
+    return await service.verify_payment(current_user, payload)
 
 
 @router.get("/success")
 @rate_limit
-def payment_success(request: Request) -> dict[str, str]:
+async def payment_success(request: Request) -> dict[str, str]:
     """Callback de sucesso da URL do gateway.
 
     Endpoint informativo: a confirmação oficial do pagamento acontece
@@ -61,6 +61,6 @@ def payment_success(request: Request) -> dict[str, str]:
 
 @router.get("/failed")
 @rate_limit
-def payment_failed(request: Request) -> dict[str, str]:
+async def payment_failed(request: Request) -> dict[str, str]:
     """Callback de falha/cancelamento da URL do gateway."""
     return {"message": "payment was not completed"}

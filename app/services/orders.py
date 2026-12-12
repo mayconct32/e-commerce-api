@@ -1,11 +1,12 @@
 import logging
 
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import log_audit
 from app.enums import OrderStatus
 from app.exceptions import AccessDeniedError, InvalidOperationError, NotFoundError
 from app.models.order import Order, OrderItem
+from app.models.product import Product
 from app.models.user import User, UserRole
 from app.repositories import interfaces
 from app.repositories.orders import OrderRepository
@@ -24,7 +25,7 @@ class OrderService:
     cliente; são calculados no servidor a partir dos produtos no banco.
     """
 
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: AsyncSession) -> None:
         self.order_repository: interfaces.OrderRepository = OrderRepository(db)
         self.product_repository: interfaces.ProductRepository = ProductRepository(db)
 
@@ -51,16 +52,16 @@ class OrderService:
             }
         )
 
-    def create(self, payload: OrderCreate, current_user: User) -> OrderRead:
+    async def create(self, payload: OrderCreate, current_user: User) -> OrderRead:
         """Cria o pedido do usuário com preços e total resolvidos no servidor."""
         # Tentar resolver todos os produtos primeiro: se algum faltar,
         # nada é gravado (transação única, sem pedido parcial).
         product_ids = [item.product_id for item in payload.items]
-        products = {
-            product.id: product
-            for product in (self.product_repository.get_by_id(pid) for pid in product_ids)
-            if product is not None
-        }
+        products: dict[int, Product] = {}
+        for product_id in dict.fromkeys(product_ids):
+            product = await self.product_repository.get_by_id(product_id)
+            if product is not None:
+                products[product.id] = product
 
         quantities: dict[int, int] = {}
         for item in payload.items:
@@ -88,7 +89,7 @@ class OrderService:
             )
         order.total_cents = total_cents
 
-        created = self.order_repository.add(order)
+        created = await self.order_repository.add(order)
         logger.info(
             "order_created order_id=%s user_id=%s",
             created.id,
@@ -101,9 +102,9 @@ class OrderService:
         )
         return self._to_read(created)
 
-    def get_owned_order(self, order_id: int, current_user: User) -> Order:
+    async def get_owned_order(self, order_id: int, current_user: User) -> Order:
         """Pedidos pertencem ao dono; ADMIN pode consultar qualquer pedido."""
-        order = self.order_repository.get_by_id(order_id)
+        order = await self.order_repository.get_by_id(order_id)
         if order is None:
             logger.warning(
                 "order_read_not_found actor_id=%s order_id=%s",
@@ -130,9 +131,9 @@ class OrderService:
             raise AccessDeniedError("access denied")
         return order
 
-    def get(self, order_id: int, current_user: User) -> OrderRead:
+    async def get(self, order_id: int, current_user: User) -> OrderRead:
         """Consulta um pedido (dono ou ADMIN)."""
-        order = self.get_owned_order(order_id, current_user)
+        order = await self.get_owned_order(order_id, current_user)
         logger.info(
             "order_read actor_id=%s order_id=%s",
             current_user.id,
@@ -145,9 +146,9 @@ class OrderService:
         )
         return self._to_read(order)
 
-    def list_mine(self, current_user: User, offset: int, limit: int) -> list[OrderRead]:
+    async def list_mine(self, current_user: User, offset: int, limit: int) -> list[OrderRead]:
         """Histórico do usuário autenticado (não há listing de todos)."""
-        orders = self.order_repository.list_by_user(current_user.id, offset, limit)
+        orders = await self.order_repository.list_by_user(current_user.id, offset, limit)
         logger.info(
             "orders_listed actor_id=%s count=%s",
             current_user.id,

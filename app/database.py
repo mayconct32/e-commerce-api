@@ -1,30 +1,51 @@
-from collections.abc import Generator
+from collections.abc import AsyncIterator
 
-from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.engine import URL, make_url
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.config import get_settings
 
 
 _settings = get_settings()
 
-# SQLite abre arquivos locais: desabilita o pool de threads e permite
-# que a mesma conexão seja compartilhada entre threads do FastAPI.
-if _settings.database_url.startswith("sqlite"):
-    _engine_args = {"poolclass": StaticPool, "connect_args": {"check_same_thread": False}}
-else:
-    _engine_args = {}
+_ASYNC_DRIVERS = {
+    "sqlite": "sqlite+aiosqlite",
+    "sqlite+pysqlite": "sqlite+aiosqlite",
+    "postgresql": "postgresql+asyncpg",
+    "postgresql+psycopg": "postgresql+asyncpg",
+    "postgresql+psycopg2": "postgresql+asyncpg",
+    "postgresql+pg8000": "postgresql+asyncpg",
+    "mysql": "mysql+aiomysql",
+    "mysql+pymysql": "mysql+aiomysql",
+    "mysql+mysqldb": "mysql+aiomysql",
+}
+_SUPPORTED_ASYNC_DRIVERS = {
+    "sqlite+aiosqlite",
+    "postgresql+asyncpg",
+    "mysql+aiomysql",
+}
 
-engine = create_engine(_settings.database_url, **_engine_args)
 
-SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+def _async_database_url(database_url: str) -> URL:
+    url = make_url(database_url)
+    if url.drivername in _ASYNC_DRIVERS:
+        return url.set(drivername=_ASYNC_DRIVERS[url.drivername])
+    if url.drivername not in _SUPPORTED_ASYNC_DRIVERS:
+        supported = ", ".join(sorted(_SUPPORTED_ASYNC_DRIVERS))
+        raise ValueError(f"DATABASE_URL must use an async driver ({supported})")
+    return url
 
 
-def get_db() -> Generator[Session, None, None]:
+engine = create_async_engine(_async_database_url(_settings.database_url), pool_pre_ping=True)
+
+SessionLocal = async_sessionmaker(
+    bind=engine,
+    autoflush=False,
+    expire_on_commit=False,
+)
+
+
+async def get_db() -> AsyncIterator[AsyncSession]:
     """Fornece uma sessão por request, fechando-a ao final."""
-    db = SessionLocal()
-    try:
+    async with SessionLocal() as db:
         yield db
-    finally:
-        db.close()

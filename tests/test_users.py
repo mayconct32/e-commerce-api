@@ -1,3 +1,6 @@
+from sqlalchemy.exc import IntegrityError
+
+
 def test_register_user(client):
     response = client.post(
         "/api/v1/users",
@@ -154,6 +157,38 @@ def test_update_own_name(client, user):
     )
     assert response.status_code == 200
     assert response.json()["full_name"] == "Maria S. Silva"
+
+
+def test_update_email_race_returns_conflict(client, user, monkeypatch):
+    from app.repositories.users import UserRepository
+
+    target_email = "raced@example.com"
+    original_get_by_email = UserRepository.get_by_email
+    lookup_count = 0
+
+    async def get_by_email(self, email):
+        nonlocal lookup_count
+        if email == target_email:
+            lookup_count += 1
+            if lookup_count == 1:
+                return None
+            return object()
+        return await original_get_by_email(self, email)
+
+    async def conflicting_update(self, user):
+        raise IntegrityError("update users", {}, Exception("duplicate email"))
+
+    monkeypatch.setattr(UserRepository, "get_by_email", get_by_email)
+    monkeypatch.setattr(UserRepository, "update", conflicting_update)
+
+    response = client.patch(
+        f"/api/v1/users/{user['id']}",
+        json={"email": target_email},
+        headers=user["headers"],
+    )
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "email already registered"}
 
 
 def test_update_other_user_forbidden(client, user, another_user):

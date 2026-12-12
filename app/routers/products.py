@@ -11,19 +11,19 @@ router = APIRouter(prefix="/api/v1/products", tags=["products"])
 
 @router.post("", response_model=ProductRead, status_code=status.HTTP_201_CREATED)
 @rate_limit
-def create_product(
+async def create_product(
     request: Request,
     payload: ProductCreate,
     admin: User = Depends(get_current_admin),
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
     """Cadastro de produto (ADMIN); clientes não podem criar produtos."""
-    return service.create(payload, admin.id)
+    return await service.create(payload, admin.id)
 
 
 @router.get("", response_model=list[ProductRead])
 @rate_limit
-def list_products(
+async def list_products(
     request: Request,
     response: Response,
     skip: int = 0,
@@ -35,25 +35,25 @@ def list_products(
     O total de itens volta no header X-Total-Count, que permite ao
     cliente paginar sem expor estruturas internas da API.
     """
-    products, total = service.list(skip, limit)
+    products, total = await service.list(skip, limit)
     response.headers["X-Total-Count"] = str(total)
     return products
 
 
 @router.get("/{product_id}", response_model=ProductRead)
 @rate_limit
-def read_product(
+async def read_product(
     request: Request,
     product_id: int,
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
     """Consulta pública de um produto ativo."""
-    return service.get(product_id)
+    return await service.get(product_id)
 
 
 @router.patch("/{product_id}", response_model=ProductRead)
 @rate_limit
-def update_product(
+async def update_product(
     request: Request,
     product_id: int,
     payload: ProductUpdate,
@@ -61,12 +61,12 @@ def update_product(
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
     """Atualização de produto (ADMIN)."""
-    return service.update(product_id, payload, admin.id)
+    return await service.update(product_id, payload, admin.id)
 
 
 @router.delete("/{product_id}", response_model=ProductRead)
 @rate_limit
-def delete_product(
+async def delete_product(
     request: Request,
     product_id: int,
     admin: User = Depends(get_current_admin),
@@ -77,4 +77,4 @@ def delete_product(
     Histórico de pedidos mantém referência ao produto, então a
     exclusão física é evitada de propósito (integridade referencial).
     """
-    return service.deactivate(product_id, admin.id)
+    return await service.deactivate(product_id, admin.id)

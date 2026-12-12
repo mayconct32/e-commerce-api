@@ -1,5 +1,5 @@
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -39,14 +39,16 @@ audit_logger.propagate = False
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
     """Prepara o schema do banco na inicialização (contexto dev)."""
-    # create_all é idempotente: cria as tabelas apenas se não existirem.
-    # Em produção, prefira migrações versionadas (ex.: Alembic).
     from app.models import Base
 
-    Base.metadata.create_all(bind=engine)
-    yield
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(Base.metadata.create_all)
+        yield
+    finally:
+        await engine.dispose()
 
 
 def create_app() -> FastAPI:

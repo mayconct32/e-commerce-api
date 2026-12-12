@@ -2,6 +2,7 @@ import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from starlette.concurrency import run_in_threadpool
 
 from app.audit import log_audit
 from app.dependencies import build_payment_service, get_providers
@@ -55,7 +56,9 @@ async def payment_webhook(
     # A verificação acontece dentro do provedor (cada gateway tem seu
     # esquema de assinatura); erro -> 403, sem expor detalhes internos.
     try:
-        event: dict[str, Any] = provider_instance.verify_webhook_signature(payload, signature)
+        event: dict[str, Any] = await run_in_threadpool(
+            provider_instance.verify_webhook_signature, payload, signature
+        )
     except Exception:
         logger.warning("webhook_signature_rejected provider=%s", provider.value)
         log_audit(
@@ -68,4 +71,4 @@ async def payment_webhook(
             detail="invalid webhook signature",
         ) from None
 
-    return service.handle_webhook(provider, event)
+    return await service.handle_webhook(provider, event)
