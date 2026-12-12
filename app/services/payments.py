@@ -50,7 +50,7 @@ class PaymentService:
         self.providers = providers
 
     def _provider_for(self, provider: PaymentProviderEnum) -> PaymentLinkProvider:
-        """Provedor solicitado, se estiver configurado na aplicação.
+        """Retorna o provedor solicitado quando ele está configurado.
 
         Args:
             provider: Provedor solicitado.
@@ -173,6 +173,7 @@ class PaymentLinkService(PaymentService):
             Dados do link criado ou reutilizado.
 
         Raises:
+            AccessDeniedError: Quando o usuário não pode acessar o pedido.
             InvalidOperationError: Quando o pedido não pode receber pagamento.
             NotFoundError: Quando o pedido não existe.
             PaymentProviderUnavailableError: Quando o gateway falha.
@@ -286,7 +287,7 @@ class PaymentVerificationService(PaymentService):
     async def verify_payment(
         self, current_user: User, payload: VerifyPaymentRequest
     ) -> PaymentVerifyResponse:
-        """Confirmação solicitada pelo cliente (URL de retorno).
+        """Verifica o pagamento solicitado pelo cliente.
 
         Args:
             current_user: Usuário dono do pedido.
@@ -296,7 +297,8 @@ class PaymentVerificationService(PaymentService):
             Estado do pagamento e do pedido após a verificação.
 
         Raises:
-            AccessDeniedError: Quando o pagamento pertence a outro usuário.
+            AccessDeniedError: Quando o usuário não pode acessar o pedido
+                ou o pagamento pertence a outro usuário.
             InvalidOperationError: Quando os dados não correspondem ao
                 pagamento registrado.
             NotFoundError: Quando o pagamento não existe.

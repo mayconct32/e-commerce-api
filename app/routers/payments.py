@@ -42,6 +42,7 @@ async def create_payment(
         Dados do link criado ou reutilizado.
 
     Raises:
+        AccessDeniedError: Quando o usuário não pode acessar o pedido.
         InvalidOperationError: Quando o pedido não pode receber pagamento.
         NotFoundError: Quando o pedido não existe.
         PaymentProviderUnavailableError: Quando o gateway falha.
@@ -71,7 +72,8 @@ async def verify_payment(
         Estado do pagamento e do pedido após a verificação.
 
     Raises:
-        AccessDeniedError: Quando o pagamento pertence a outro usuário.
+        AccessDeniedError: Quando o usuário não pode acessar o pedido
+            ou o pagamento pertence a outro usuário.
         InvalidOperationError: Quando os dados não correspondem ao
             pagamento registrado.
         NotFoundError: Quando o pagamento não existe.

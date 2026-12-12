@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 class ProductService:
-    """Executa operações de criação e consulta de produtos."""
+    """Gerencia o cadastro, consulta e atualização de produtos."""
 
     def __init__(self, db: AsyncSession) -> None:
         """Inicializa o serviço com a sessão do banco.
