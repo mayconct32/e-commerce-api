@@ -9,16 +9,37 @@ class ProductRepository(ProductRepositoryProtocol):
     """Implementação SQLAlchemy de persistência de produtos."""
 
     def __init__(self, db: AsyncSession) -> None:
+        """Inicializa o repositório com a sessão do banco.
+
+        Args:
+            db: Sessão assíncrona usada nas consultas.
+        """
         self.db = db
 
     async def get_by_id(self, product_id: int) -> Product | None:
-        """Recupera o produto pelo id, ou None se inexistente."""
+        """Busca um produto pelo identificador.
+
+        Args:
+            product_id: Identificador do produto.
+
+        Returns:
+            Produto encontrado ou ``None``.
+        """
         return await self.db.get(Product, product_id)
 
     async def list(
         self, offset: int = 0, limit: int = 50, only_active: bool = True
     ) -> tuple[list[Product], int]:
-        """Lista paginada de produtos com o total (para headers de paginação)."""
+        """Lista produtos com paginação e retorna o total.
+
+        Args:
+            offset: Quantidade de registros ignorados.
+            limit: Quantidade máxima de registros retornados.
+            only_active: Indica se apenas produtos ativos devem ser listados.
+
+        Returns:
+            Tupla com os produtos encontrados e o total.
+        """
         statement = select(Product)
         if only_active:
             statement = statement.where(Product.is_active)
@@ -31,14 +52,28 @@ class ProductRepository(ProductRepositoryProtocol):
         return list(rows.all()), int(total or 0)
 
     async def create(self, product: Product) -> Product:
-        """Persiste um novo produto e devolve a instância recarregada."""
+        """Persiste um novo produto.
+
+        Args:
+            product: Entidade que será gravada.
+
+        Returns:
+            Produto gravado e recarregado.
+        """
         self.db.add(product)
         await self.db.commit()
         await self.db.refresh(product)
         return product
 
     async def update(self, product: Product) -> Product:
-        """Efetiva alterações pendentes e devolve a instância recarregada."""
+        """Persiste alterações em um produto.
+
+        Args:
+            product: Entidade com os campos alterados.
+
+        Returns:
+            Produto atualizado e recarregado.
+        """
         await self.db.commit()
         await self.db.refresh(product)
         return product

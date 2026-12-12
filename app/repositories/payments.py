@@ -10,17 +10,36 @@ class PaymentRepository(PaymentRepositoryProtocol):
     """Implementação SQLAlchemy de persistência de pagamentos."""
 
     def __init__(self, db: AsyncSession) -> None:
+        """Inicializa o repositório com a sessão do banco.
+
+        Args:
+            db: Sessão assíncrona usada nas consultas.
+        """
         self.db = db
 
     async def create(self, payment: Payment) -> Payment:
-        """Persiste um novo payment e devolve a instância recarregada."""
+        """Persiste um novo pagamento.
+
+        Args:
+            payment: Entidade que será gravada.
+
+        Returns:
+            Pagamento gravado e recarregado.
+        """
         self.db.add(payment)
         await self.db.commit()
         await self.db.refresh(payment)
         return payment
 
     async def update(self, payment: Payment) -> Payment:
-        """Efetiva alterações pendentes e devolve a instância recarregada."""
+        """Persiste alterações em um pagamento.
+
+        Args:
+            payment: Entidade com os campos alterados.
+
+        Returns:
+            Pagamento atualizado e recarregado.
+        """
         await self.db.commit()
         await self.db.refresh(payment)
         return payment
@@ -28,11 +47,14 @@ class PaymentRepository(PaymentRepositoryProtocol):
     async def get_pending_by_order_and_provider(
         self, order_id: int, provider: str
     ) -> Payment | None:
-        """Payment link ainda pendente deste pedido/provedor, se existir.
+        """Busca o link pendente de um pedido e provedor.
 
-        Usado para idempotência: quando o usuário pedir para pagar o
-        mesmo pedido com o mesmo provedor, o link anterior é reutilizado
-        em vez de criar outro cobrança no gateway.
+        Args:
+            order_id: Identificador do pedido.
+            provider: Nome do provedor.
+
+        Returns:
+            Pagamento pendente ou ``None``.
         """
         statement = (
             select(Payment)
@@ -48,7 +70,15 @@ class PaymentRepository(PaymentRepositoryProtocol):
     async def get_by_order_and_provider(
         self, order_id: int, provider: str
     ) -> Payment | None:
-        """Último payment registrado para o pedido/provedor."""
+        """Busca o último pagamento de um pedido e provedor.
+
+        Args:
+            order_id: Identificador do pedido.
+            provider: Nome do provedor.
+
+        Returns:
+            Último pagamento encontrado ou ``None``.
+        """
         statement = (
             select(Payment)
             .where(
@@ -60,7 +90,14 @@ class PaymentRepository(PaymentRepositoryProtocol):
         return (await self.db.scalars(statement)).first()
 
     async def get_by_provider_payment_link_id(self, link_id: str) -> Payment | None:
-        """Localiza o Payment pelo id do link no gateway (webhooks)."""
+        """Busca um pagamento pelo identificador do link.
+
+        Args:
+            link_id: Identificador do link no gateway.
+
+        Returns:
+            Pagamento encontrado ou ``None``.
+        """
         statement = select(Payment).where(
             Payment.provider_payment_link_id == link_id
         )
