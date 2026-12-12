@@ -19,19 +19,31 @@ logger = logging.getLogger(__name__)
 
 
 class OrderService:
-    """Criação e consulta de pedidos.
+    """Cria e consulta pedidos.
 
-    Regra de integridade financeira: nome, preço e total nunca vem do
-    cliente; são calculados no servidor a partir dos produtos no banco.
+    O preço e o total são calculados no servidor a partir dos produtos
+    cadastrados, sem confiar nos valores enviados pelo cliente.
     """
 
     def __init__(self, db: AsyncSession) -> None:
+        """Inicializa o serviço com a sessão do banco.
+
+        Args:
+            db: Sessão assíncrona usada pelos repositórios.
+        """
         self.order_repository: interfaces.OrderRepository = OrderRepository(db)
         self.product_repository: interfaces.ProductRepository = ProductRepository(db)
 
     @staticmethod
     def _to_read(order: Order) -> OrderRead:
-        """Converte a entidade Order no schema de leitura da API."""
+        """Converte um pedido em seu schema de resposta.
+
+        Args:
+            order: Entidade do pedido com seus itens.
+
+        Returns:
+            Dados do pedido preparados para a API.
+        """
         items = [
             {
                 "product_id": item.product_id,
@@ -53,7 +65,19 @@ class OrderService:
         )
 
     async def create(self, payload: OrderCreate, current_user: User) -> OrderRead:
-        """Cria o pedido do usuário com preços e total resolvidos no servidor."""
+        """Cria um pedido com preços obtidos do banco.
+
+        Args:
+            payload: Itens e quantidades solicitados.
+            current_user: Usuário que está criando o pedido.
+
+        Returns:
+            Dados do pedido criado.
+
+        Raises:
+            InvalidOperationError: Quando um produto está indisponível.
+            NotFoundError: Quando um produto não existe.
+        """
         # Tentar resolver todos os produtos primeiro: se algum faltar,
         # nada é gravado (transação única, sem pedido parcial).
         product_ids = [item.product_id for item in payload.items]
@@ -103,7 +127,19 @@ class OrderService:
         return self._to_read(created)
 
     async def get_owned_order(self, order_id: int, current_user: User) -> Order:
-        """Pedidos pertencem ao dono; ADMIN pode consultar qualquer pedido."""
+        """Busca um pedido que o usuário pode consultar.
+
+        Args:
+            order_id: Identificador do pedido.
+            current_user: Usuário que solicita a consulta.
+
+        Returns:
+            Entidade do pedido encontrado.
+
+        Raises:
+            AccessDeniedError: Quando o usuário não pode acessar o pedido.
+            NotFoundError: Quando o pedido não existe.
+        """
         order = await self.order_repository.get_by_id(order_id)
         if order is None:
             logger.warning(
@@ -132,7 +168,19 @@ class OrderService:
         return order
 
     async def get(self, order_id: int, current_user: User) -> OrderRead:
-        """Consulta um pedido (dono ou ADMIN)."""
+        """Consulta um pedido permitido ao usuário.
+
+        Args:
+            order_id: Identificador do pedido.
+            current_user: Usuário que solicita a consulta.
+
+        Returns:
+            Dados do pedido encontrado.
+
+        Raises:
+            AccessDeniedError: Quando o usuário não pode acessar o pedido.
+            NotFoundError: Quando o pedido não existe.
+        """
         order = await self.get_owned_order(order_id, current_user)
         logger.info(
             "order_read actor_id=%s order_id=%s",
@@ -147,7 +195,16 @@ class OrderService:
         return self._to_read(order)
 
     async def list_mine(self, current_user: User, offset: int, limit: int) -> list[OrderRead]:
-        """Histórico do usuário autenticado (não há listing de todos)."""
+        """Lista os pedidos do usuário autenticado.
+
+        Args:
+            current_user: Usuário cujo histórico será consultado.
+            offset: Quantidade de registros ignorados.
+            limit: Quantidade máxima de registros retornados.
+
+        Returns:
+            Lista paginada dos pedidos do usuário.
+        """
         orders = await self.order_repository.list_by_user(current_user.id, offset, limit)
         logger.info(
             "orders_listed actor_id=%s count=%s",

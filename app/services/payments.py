@@ -31,13 +31,19 @@ logger = logging.getLogger(__name__)
 
 
 class PaymentService:
-    """Base compartilhada pelos fluxos de pagamento."""
+    """Reúne dados e operações compartilhadas pelos fluxos de pagamento."""
 
     def __init__(
         self,
         db: AsyncSession,
         providers: dict[PaymentProviderEnum, PaymentLinkProvider],
     ) -> None:
+        """Inicializa o serviço com sessão e provedores.
+
+        Args:
+            db: Sessão assíncrona usada pelos repositórios.
+            providers: Provedores disponíveis por enumeração.
+        """
         self.db = db
         self.order_repository: interfaces.OrderRepository = OrderRepository(db)
         self.payment_repository: interfaces.PaymentRepository = PaymentRepository(db)
@@ -46,8 +52,15 @@ class PaymentService:
     def _provider_for(self, provider: PaymentProviderEnum) -> PaymentLinkProvider:
         """Provedor solicitado, se estiver configurado na aplicação.
 
-        Provedor válido porém sem credenciais configuradas é erro do
-        ambiente, não do cliente (a tradução aponta como indisponibilidade).
+        Args:
+            provider: Provedor solicitado.
+
+        Returns:
+            Instância do provedor configurado.
+
+        Raises:
+            PaymentProviderUnavailableError: Quando o provedor não está
+                configurado.
         """
         provider_instance = self.providers.get(provider)
         if provider_instance is None:
@@ -61,7 +74,19 @@ class PaymentService:
         return provider_instance
 
     async def _get_owned_order(self, order_id: int, current_user: User) -> Order:
-        """Pedido pelo id, garantindo que só o dono (ou ADMIN) acesse."""
+        """Busca um pedido que o usuário pode acessar.
+
+        Args:
+            order_id: Identificador do pedido.
+            current_user: Usuário que solicita o acesso.
+
+        Returns:
+            Entidade do pedido encontrado.
+
+        Raises:
+            AccessDeniedError: Quando o usuário não pode acessar o pedido.
+            NotFoundError: Quando o pedido não existe.
+        """
         order = await self.order_repository.get_by_id(order_id)
         if order is None:
             logger.warning(
@@ -90,7 +115,15 @@ class PaymentService:
         return order
 
     def _validate_order_for_payment(self, order: Order) -> None:
-        """Só pedidos pendentes e não pagos aceitam novo pagamento."""
+        """Verifica se o pedido pode receber um novo pagamento.
+
+        Args:
+            order: Pedido que será validado.
+
+        Raises:
+            InvalidOperationError: Quando o pedido não está pendente ou
+                já foi pago.
+        """
         if order.status != OrderStatus.PENDING.value:
             raise InvalidOperationError("payment link can be created for pending order")
         if order.payment_status == PaymentStatus.PAID.value:
@@ -99,9 +132,11 @@ class PaymentService:
     async def _mark_order_paid(self, payment: Payment) -> None:
         """Marca pagamento e pedido como pagos em uma única transação.
 
-        Estado anterior ainda PENDING garante idempotência: eventos
-        repetidos de webhook ou verificações duplicadas não reprocessam
-        a mesma atualização.
+        Args:
+            payment: Registro de pagamento que será confirmado.
+
+        Raises:
+            NotFoundError: Quando o pedido associado não existe.
         """
         order = await self.order_repository.get_by_id(payment.order_id)
         if order is None:  # pragma: no cover - FK garante o pedido
@@ -130,9 +165,17 @@ class PaymentLinkService(PaymentService):
     ) -> PaymentLinkResponse:
         """Cria (ou reutiliza) o link de pagamento de um pedido.
 
-        Idempotência: um link pendente por (pedido, provedor) é
-        reutilizado quando o usuário pedir o pagamento novamente,
-        evitando cobranças duplicadas no gateway.
+        Args:
+            current_user: Usuário dono do pedido.
+            payload: Pedido e provedor usados na criação.
+
+        Returns:
+            Dados do link criado ou reutilizado.
+
+        Raises:
+            InvalidOperationError: Quando o pedido não pode receber pagamento.
+            NotFoundError: Quando o pedido não existe.
+            PaymentProviderUnavailableError: Quando o gateway falha.
         """
         order = await self._get_owned_order(payload.order_id, current_user)
         await self.db.commit()
@@ -245,10 +288,19 @@ class PaymentVerificationService(PaymentService):
     ) -> PaymentVerifyResponse:
         """Confirmação solicitada pelo cliente (URL de retorno).
 
-        Os dados vêm do gateway (fetch direto) e são comparados com o
-        pedido no banco: o id consultado deve ser o mesmo link gerado
-        para o pedido, e valor e moeda devem coincidir com o registrado
-        no servidor. Nunca se confia em estados enviados pelo cliente.
+        Args:
+            current_user: Usuário dono do pedido.
+            payload: Pedido, provedor e identificador consultados.
+
+        Returns:
+            Estado do pagamento e do pedido após a verificação.
+
+        Raises:
+            AccessDeniedError: Quando o pagamento pertence a outro usuário.
+            InvalidOperationError: Quando os dados não correspondem ao
+                pagamento registrado.
+            NotFoundError: Quando o pagamento não existe.
+            PaymentProviderUnavailableError: Quando o gateway falha.
         """
         order = await self._get_owned_order(payload.order_id, current_user)
         provider = self._provider_for(payload.provider)
@@ -422,9 +474,12 @@ class PaymentWebhookService(PaymentService):
     ) -> dict[str, str]:
         """Processa evento de webhook já validado por assinatura.
 
-        Prevenção contra processamento repetido do mesmo evento: o
-        status do payment é a chave de idempotência — eventos repetidos
-        (ou retrays do gateway) não alteram novamente o estado do pedido.
+        Args:
+            provider: Provedor que enviou o evento.
+            event: Conteúdo do webhook já validado.
+
+        Returns:
+            Resultado do processamento, como ``processed`` ou ``ignored``.
         """
         if provider is PaymentProviderEnum.STRIPE:
             obj = event.get("data", {}).get("object", {})

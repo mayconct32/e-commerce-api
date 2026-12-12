@@ -20,13 +20,25 @@ logger = logging.getLogger(__name__)
 
 
 class ProductService:
-    """CRUD de produtos; valores monetários sempre normalizados em centavos."""
+    """Executa operações de criação e consulta de produtos."""
 
     def __init__(self, db: AsyncSession) -> None:
+        """Inicializa o serviço com a sessão do banco.
+
+        Args:
+            db: Sessão assíncrona usada pelo repositório.
+        """
         self.repository: interfaces.ProductRepository = ProductRepository(db)
 
     def _to_read(self, product: Product) -> ProductRead:
-        """Converte a entidade Product no schema de leitura da API."""
+        """Converte um produto em seu schema de resposta.
+
+        Args:
+            product: Entidade do produto.
+
+        Returns:
+            Dados do produto preparados para a API.
+        """
         data = {
             "id": product.id,
             "name": product.name,
@@ -38,7 +50,15 @@ class ProductService:
         return ProductRead.model_validate(data)
 
     async def create(self, payload: ProductCreate, actor_id: int) -> ProductRead:
-        """Cadastra um produto ativo com preço convertido para centavos."""
+        """Cadastra um produto ativo.
+
+        Args:
+            payload: Dados do produto.
+            actor_id: Identificador do usuário que criou o produto.
+
+        Returns:
+            Dados do produto criado.
+        """
         product = await self.repository.create(
             Product(
                 name=payload.name,
@@ -52,21 +72,51 @@ class ProductService:
         return self._to_read(product)
 
     async def get(self, product_id: int) -> ProductRead:
-        """Consulta um produto ativo pelo id."""
+        """Consulta um produto pelo identificador.
+
+        Args:
+            product_id: Identificador do produto.
+
+        Returns:
+            Dados do produto encontrado.
+
+        Raises:
+            NotFoundError: Quando o produto não existe.
+        """
         product = await self.repository.get_by_id(product_id)
         if product is None:
             raise NotFoundError("product not found")
         return self._to_read(product)
 
     async def list(self, offset: int, limit: int) -> tuple[list[ProductRead], int]:
-        """Lista paginada de produtos ativos, com o total."""
+        """Lista produtos ativos com paginação.
+
+        Args:
+            offset: Quantidade de registros ignorados.
+            limit: Quantidade máxima de registros retornados.
+
+        Returns:
+            Tupla com a lista de produtos e o total encontrado.
+        """
         products, total = await self.repository.list(offset, limit)
         return [self._to_read(p) for p in products], total
 
     async def update(
         self, product_id: int, payload: ProductUpdate, actor_id: int
     ) -> ProductRead:
-        """Atualiza parcialmente um produto existente."""
+        """Atualiza parcialmente um produto existente.
+
+        Args:
+            product_id: Identificador do produto.
+            payload: Campos que devem ser alterados.
+            actor_id: Identificador do usuário que fez a alteração.
+
+        Returns:
+            Dados do produto atualizado.
+
+        Raises:
+            NotFoundError: Quando o produto não existe.
+        """
         product = await self.repository.get_by_id(product_id)
         if product is None:
             raise NotFoundError("product not found")
@@ -84,7 +134,18 @@ class ProductService:
         return self._to_read(product)
 
     async def deactivate(self, product_id: int, actor_id: int) -> ProductRead:
-        """Exclusão lógica: mantém histórico de pedidos consistente."""
+        """Desativa um produto sem removê-lo do banco.
+
+        Args:
+            product_id: Identificador do produto.
+            actor_id: Identificador do usuário que fez a alteração.
+
+        Returns:
+            Dados do produto desativado.
+
+        Raises:
+            NotFoundError: Quando o produto não existe.
+        """
         product = await self.repository.get_by_id(product_id)
         if product is None:
             raise NotFoundError("product not found")
