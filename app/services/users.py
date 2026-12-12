@@ -27,14 +27,31 @@ logger = logging.getLogger(__name__)
 
 
 class UserService:
-    """Regras de negócio de usuários e credenciais."""
+    """Executa regras de negócio relacionadas a usuários e credenciais."""
 
     def __init__(self, db: AsyncSession) -> None:
+        """Inicializa o serviço com a sessão do banco.
+
+        Args:
+            db: Sessão assíncrona usada pelo repositório.
+        """
         self.db = db
         self.repository: interfaces.UserRepository = UserRepository(db)
 
     async def register(self, payload: UserCreate) -> UserRead:
-        """Cadastra usuário com papel comum; recusa e-mail já registrado."""
+        """Cadastra um usuário com papel comum.
+
+        Args:
+            payload: Dados informados para o cadastro.
+
+        Returns:
+            Dados públicos do usuário criado.
+
+        Raises:
+            ConflictError: Quando o e-mail já está cadastrado.
+            IntegrityError: Quando o banco rejeita uma inserção que não
+                está relacionada ao e-mail duplicado.
+        """
         if await self.repository.get_by_email(payload.email):
             raise ConflictError("email already registered")
         await self.db.commit()
@@ -48,13 +65,9 @@ class UserService:
                     ),
                 )
             )
-            # O e-mail está configurado como único por padrão(UNIQUE)
-            # no banco de dados. Caso ocorram duas requisições ao
-            # mesmo tempo com as mesmas credenciais, pode ser lançado o
-            # erro "IntegrityError" por conta do assincronismo no fluxo
-            # de execução. O bloco except verificará se esse erro está
-            # realmente relacionado à duplicidade do e-mail no banco de
-            # dados e retornará "ConflictError" se a condiçao for verdadeira.
+            # Se duas requisições tentarem cadastrar o mesmo e-mail ao
+            # mesmo tempo, uma delas pode receber IntegrityError. O bloco
+            # abaixo verifica se o conflito foi causado por esse e-mail.
         except IntegrityError as exc:
             await self.db.rollback()
             if await self.repository.get_by_email(payload.email) is not None:
@@ -66,10 +79,18 @@ class UserService:
         return UserRead.model_validate(user)
 
     async def authenticate(self, email: str, password: str) -> str:
-        """Valida credenciais e devolve um token JWT, se corretas.
+        """Autentica o usuário e devolve um token JWT.
 
-        Falha por usuário inexistente ou senha errada tem a mesma
-        mensagem e o mesmo erro (evita enumeração de e-mails).
+        Args:
+            email: E-mail usado no login.
+            password: Senha informada pelo usuário.
+
+        Returns:
+            Token JWT criado para o usuário.
+
+        Raises:
+            AuthenticationError: Quando o usuário não existe ou a senha
+                está incorreta.
         """
         user = await self.repository.get_by_email(email)
         await self.db.commit()
@@ -89,12 +110,31 @@ class UserService:
         return create_access_token(str(user.id))
 
     def refresh_token(self, user: User) -> str:
+        """Cria um novo token para o usuário informado.
+
+        Args:
+            user: Usuário que terá o token renovado.
+
+        Returns:
+            Novo token JWT.
+        """
         logger.info("user_token_refreshed user_id=%s", user.id)
         log_audit("user.token_refreshed", user.id)
         return create_access_token(str(user.id))
 
     async def require_user(self, token: str) -> User:
-        """Resolve o token para um usuário autenticado, ou autentica falha."""
+        """Recupera o usuário associado ao token.
+
+        Args:
+            token: Token JWT enviado pelo cliente.
+
+        Returns:
+            Usuário autenticado.
+
+        Raises:
+            AuthenticationError: Quando o token é inválido ou o usuário
+                não existe.
+        """
         user_id = decode_access_token(token)
         if user_id is None:
             logger.warning("user_token_rejected")
@@ -117,14 +157,33 @@ class UserService:
         return user
 
     def require_admin(self, user: User) -> None:
-        """Garante papel ADMIN, recusando usuários comuns."""
+        """Verifica se o usuário possui papel ADMIN.
+
+        Args:
+            user: Usuário que será verificado.
+
+        Raises:
+            AccessDeniedError: Quando o usuário não é administrador.
+        """
         if user.role != UserRole.ADMIN:
             logger.warning("user_admin_access_denied user_id=%s", user.id)
             log_audit("user.admin_access_denied", user.id)
             raise AccessDeniedError("admin access required")
 
     async def get(self, user_id: int, current_user: User) -> UserRead:
-        """Consulta de usuário; o próprio usuário e ADMIN podem ver."""
+        """Consulta um usuário permitido ao ator atual.
+
+        Args:
+            user_id: Identificador do usuário consultado.
+            current_user: Usuário que faz a consulta.
+
+        Returns:
+            Dados públicos do usuário consultado.
+
+        Raises:
+            AccessDeniedError: Quando o ator não pode consultar o usuário.
+            NotFoundError: Quando o usuário não existe.
+        """
         if user_id != current_user.id and current_user.role != UserRole.ADMIN:
             logger.warning(
                 "user_read_denied actor_id=%s target_user_id=%s",
@@ -163,12 +222,36 @@ class UserService:
         return UserRead.model_validate(user)
 
     async def list(self, offset: int, limit: int) -> list[UserRead]:
-        """Lista paginada de usuários (uso restrito a ADMIN)."""
+        """Lista usuários com paginação.
+
+        Args:
+            offset: Quantidade de registros ignorados.
+            limit: Quantidade máxima de registros retornados.
+
+        Returns:
+            Lista de usuários com dados públicos.
+        """
         users = await self.repository.list(offset, limit)
         return [UserRead.model_validate(user) for user in users]
 
     async def update(self, user_id: int, payload: UserUpdate, current_user: User) -> UserRead:
-        """Atualiza dados básicos do próprio usuário (ou qualquer um, ADMIN)."""
+        """Atualiza nome ou e-mail de um usuário permitido.
+
+        Args:
+            user_id: Identificador do usuário atualizado.
+            payload: Campos que devem ser alterados.
+            current_user: Usuário que solicita a atualização.
+
+        Returns:
+            Dados públicos do usuário atualizado.
+
+        Raises:
+            AccessDeniedError: Quando o ator não pode alterar o usuário.
+            ConflictError: Quando o novo e-mail já está cadastrado.
+            NotFoundError: Quando o usuário não existe.
+            IntegrityError: Quando o banco rejeita outra violação de
+                integridade.
+        """
         if user_id != current_user.id and current_user.role != UserRole.ADMIN:
             logger.warning(
                 "user_update_denied actor_id=%s target_user_id=%s",
