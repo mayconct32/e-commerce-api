@@ -17,6 +17,13 @@ class RazorpayPaymentLink:
     """Provedor Razorpay, escondendo detalhes do SDK do resto da app."""
 
     def __init__(self, key_id: str, key_secret: str, webhook_secret: str | None) -> None:
+        """Inicializa o provedor com as credenciais do Razorpay.
+
+        Args:
+            key_id: Identificador da chave do Razorpay.
+            key_secret: Segredo da chave do Razorpay.
+            webhook_secret: Segredo usado para validar webhooks.
+        """
         self._key_id = key_id
         self._key_secret = key_secret
         self._webhook_secret = webhook_secret
@@ -31,7 +38,20 @@ class RazorpayPaymentLink:
         user_email: str,
         user_name: str,
     ) -> ProviderLinkResult:
-        """Cria um Payment Link Razorpay para o valor em centavos BRL."""
+        """Cria um Payment Link em reais.
+
+        Args:
+            order_id: Identificador do pedido.
+            amount_cents: Valor cobrado em centavos.
+            user_email: E-mail do cliente.
+            user_name: Nome do cliente.
+
+        Returns:
+            URL e identificador do link criado.
+
+        Raises:
+            PaymentGatewayError: Quando o Razorpay rejeita a criação.
+        """
         from app.config import get_settings
 
         base_url = get_settings().base_url.rstrip("/")
@@ -64,7 +84,18 @@ class RazorpayPaymentLink:
         )
 
     def get_payment_details(self, payment_id: str) -> ProviderPaymentDetails:
-        """Busca o pagamento Razorpay e normaliza o estado."""
+        """Consulta um Payment Link e normaliza seus dados.
+
+        Args:
+            payment_id: Identificador do link.
+
+        Returns:
+            Dados normalizados do pagamento.
+
+        Raises:
+            PaymentGatewayError: Quando o Razorpay não consegue consultar
+                o link.
+        """
         try:
             payment = self._client.payment_link.fetch(payment_id)
         except Exception:
@@ -84,10 +115,18 @@ class RazorpayPaymentLink:
         )
 
     def verify_webhook_signature(self, payload: bytes, signature: str) -> dict[str, Any]:
-        """Valida X-Razorpay-Signature (HMAC SHA256 do payload cru).
+        """Valida a assinatura e decodifica um webhook do Razorpay.
 
-        Lança PaymentGatewayError se o segredo não está configurado ou
-        a assinatura não confere.
+        Args:
+            payload: Corpo original enviado pelo Razorpay.
+            signature: Assinatura recebida no cabeçalho.
+
+        Returns:
+            Evento decodificado.
+
+        Raises:
+            PaymentGatewayError: Quando o segredo não está configurado,
+                a assinatura é inválida ou o conteúdo não é JSON válido.
         """
         import hmac
         import hashlib

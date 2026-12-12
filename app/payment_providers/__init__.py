@@ -47,22 +47,64 @@ class PaymentLinkProvider(Protocol):
         user_email: str,
         user_name: str,
     ) -> ProviderLinkResult:
-        """Cria o link de cobrança do pedido; lança PaymentGatewayError em falha."""
+        """Cria o link de cobrança de um pedido.
+
+        Args:
+            order_id: Identificador do pedido.
+            amount_cents: Valor cobrado em centavos.
+            user_email: E-mail usado pelo gateway.
+            user_name: Nome usado pelo gateway.
+
+        Returns:
+            URL e identificador do link criado.
+
+        Raises:
+            PaymentGatewayError: Quando o gateway não consegue criar o link.
+        """
         ...
 
     def get_payment_details(self, payment_id: str) -> ProviderPaymentDetails:
-        """Consulta o estado do pagamento no gateway e o normaliza."""
+        """Consulta e normaliza os dados de um pagamento.
+
+        Args:
+            payment_id: Identificador do link no gateway.
+
+        Returns:
+            Dados normalizados do pagamento.
+
+        Raises:
+            PaymentGatewayError: Quando o gateway não consegue consultar
+                o pagamento.
+        """
         ...
 
     def verify_webhook_signature(self, payload: bytes, signature: str) -> dict[str, Any]:
-        """Valida a assinatura do webhook e devolve o evento como dict."""
+        """Valida a assinatura e decodifica um webhook.
+
+        Args:
+            payload: Corpo original enviado pelo gateway.
+            signature: Assinatura recebida no cabeçalho.
+
+        Returns:
+            Evento decodificado.
+
+        Raises:
+            PaymentGatewayError: Quando a assinatura ou o conteúdo é inválido.
+        """
         ...
 
 
 def build_payment_providers(
     settings: Settings,
 ) -> dict[PaymentProviderEnum, PaymentLinkProvider]:
-    """Instancia os provedores cujas credenciais estão configuradas."""
+    """Cria os provedores cujas credenciais estão configuradas.
+
+    Args:
+        settings: Configurações da aplicação.
+
+    Returns:
+        Provedores disponíveis por enumeração.
+    """
     from app.payment_providers.razorpay_provider import RazorpayPaymentLink
     from app.payment_providers.stripe_provider import StripePaymentLink
 
@@ -83,7 +125,15 @@ def build_payment_providers(
 
 
 def get_webhook_secret_for(provider: PaymentProviderEnum, settings: Settings) -> str:
-    """Retorna o segredo de webhook configurado para o provedor."""
+    """Busca o segredo de webhook de um provedor.
+
+    Args:
+        provider: Provedor solicitado.
+        settings: Configurações da aplicação.
+
+    Returns:
+        Segredo configurado ou uma string vazia.
+    """
     if provider is PaymentProviderEnum.STRIPE:
         return settings.stripe_webhook_secret or ""
     if provider is PaymentProviderEnum.RAZORPAY:

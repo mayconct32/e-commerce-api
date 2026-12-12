@@ -17,6 +17,12 @@ class StripePaymentLink:
     """Provedor Stripe, isolando a API do gateway do resto da aplicação."""
 
     def __init__(self, api_key: str, webhook_secret: str | None) -> None:
+        """Inicializa o provedor com as credenciais do Stripe.
+
+        Args:
+            api_key: Chave da API do Stripe.
+            webhook_secret: Segredo usado para validar webhooks.
+        """
         self._api_key = api_key
         self._webhook_secret = webhook_secret
         # Stripe usa uma variável global de módulo; setada por instância.
@@ -29,7 +35,20 @@ class StripePaymentLink:
         user_email: str,
         user_name: str,
     ) -> ProviderLinkResult:
-        """Cria uma Checkout Session de R$amount_cents para o pedido."""
+        """Cria uma Checkout Session para o pedido.
+
+        Args:
+            order_id: Identificador do pedido.
+            amount_cents: Valor cobrado em centavos.
+            user_email: E-mail do cliente.
+            user_name: Nome do cliente.
+
+        Returns:
+            URL e identificador da sessão criada.
+
+        Raises:
+            PaymentGatewayError: Quando o Stripe rejeita a criação.
+        """
         from app.config import get_settings
 
         base_url = get_settings().base_url.rstrip("/")
@@ -66,7 +85,18 @@ class StripePaymentLink:
         )
 
     def get_payment_details(self, payment_id: str) -> ProviderPaymentDetails:
-        """Consulta uma Checkout Session e devuelve estado normalizado."""
+        """Consulta uma Checkout Session e normaliza seus dados.
+
+        Args:
+            payment_id: Identificador da sessão.
+
+        Returns:
+            Dados normalizados do pagamento.
+
+        Raises:
+            PaymentGatewayError: Quando o Stripe não consegue consultar
+                a sessão.
+        """
         try:
             session = stripe.checkout.Session.retrieve(payment_id)
         except stripe.StripeError:
@@ -84,10 +114,18 @@ class StripePaymentLink:
         )
 
     def verify_webhook_signature(self, payload: bytes, signature: str) -> dict[str, Any]:
-        """Verifica a assinatura do webhook e retorna o evento como dict.
+        """Valida a assinatura e decodifica um webhook do Stripe.
 
-        Lança PaymentGatewayError se o segredo não está configurado ou a
-        assinatura não confere (possível fraude/replay).
+        Args:
+            payload: Corpo original enviado pelo Stripe.
+            signature: Assinatura recebida no cabeçalho.
+
+        Returns:
+            Evento decodificado.
+
+        Raises:
+            PaymentGatewayError: Quando o segredo não está configurado ou
+                a assinatura é inválida.
         """
         if not self._webhook_secret:
             raise PaymentGatewayError("stripe webhook secret not configured")
