@@ -11,7 +11,11 @@ from app.exceptions import AccessDeniedError
 from app.models.user import User, UserRole
 from app.payment_providers import PaymentLinkProvider
 from app.services.orders import OrderService
-from app.services.payments import PaymentService
+from app.services.payments import (
+    PaymentLinkService,
+    PaymentVerificationService,
+    PaymentWebhookService,
+)
 from app.services.products import ProductService
 from app.services.users import UserService
 
@@ -67,9 +71,25 @@ def get_providers() -> dict[PaymentProviderEnum, PaymentLinkProvider]:
     return build_payment_providers(get_settings())
 
 
-async def build_payment_service(
+async def build_payment_link_service(
     db: AsyncSession = Depends(get_db),
     providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
-) -> PaymentService:
-    """Constrói o PaymentService com a sessão e os provedores do request."""
-    return PaymentService(db, providers)
+) -> PaymentLinkService:
+    """Constrói o serviço responsável por links de pagamento."""
+    return PaymentLinkService(db, providers)
+
+
+async def build_payment_verification_service(
+    db: AsyncSession = Depends(get_db),
+    providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
+) -> PaymentVerificationService:
+    """Constrói o serviço responsável pela verificação de pagamentos."""
+    return PaymentVerificationService(db, providers)
+
+
+async def build_payment_webhook_service(
+    db: AsyncSession = Depends(get_db),
+    providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
+) -> PaymentWebhookService:
+    """Constrói o serviço responsável pelos webhooks de pagamento."""
+    return PaymentWebhookService(db, providers)

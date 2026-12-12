@@ -15,10 +15,7 @@ from app.exceptions import (
 from app.models.order import Order
 from app.models.payment import Payment
 from app.models.user import User, UserRole
-from app.payment_providers import (
-    PaymentGatewayError,
-    PaymentLinkProvider,
-)
+from app.payment_providers import PaymentGatewayError, PaymentLinkProvider
 from app.repositories import interfaces
 from app.repositories.orders import OrderRepository
 from app.repositories.payments import PaymentRepository
@@ -34,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 
 class PaymentService:
-    """Serviço de pagamento, com provedores injetados (Stripe/Razorpay)."""
+    """Base compartilhada pelos fluxos de pagamento."""
 
     def __init__(
         self,
@@ -98,6 +95,35 @@ class PaymentService:
             raise InvalidOperationError("payment link can be created for pending order")
         if order.payment_status == PaymentStatus.PAID.value:
             raise InvalidOperationError("order is already paid")
+
+    async def _mark_order_paid(self, payment: Payment) -> None:
+        """Marca pagamento e pedido como pagos em uma única transação.
+
+        Estado anterior ainda PENDING garante idempotência: eventos
+        repetidos de webhook ou verificações duplicadas não reprocessam
+        a mesma atualização.
+        """
+        order = await self.order_repository.get_by_id(payment.order_id)
+        if order is None:  # pragma: no cover - FK garante o pedido
+            raise NotFoundError("order not found")
+
+        if order.payment_status != PaymentStatus.PAID.value:
+            # Um único commit cobre payment + order (integridade: os dois
+            # estados mudam juntos ou nenhum muda).
+            payment.status = PaymentStatus.PAID.value
+            order.payment_status = PaymentStatus.PAID.value
+            order.status = OrderStatus.CONFIRMED.value
+            await self.db.commit()
+            logger.info(
+                "payment_confirmed order_id=%s payment_id=%s provider=%s",
+                order.id,
+                payment.id,
+                payment.provider,
+            )
+
+
+class PaymentLinkService(PaymentService):
+    """Cria ou reutiliza links de pagamento."""
 
     async def create_payment(
         self, current_user: User, payload: CreatePaymentLinkRequest
@@ -210,30 +236,9 @@ class PaymentService:
             provider_payment_link_id=db_payment.provider_payment_link_id,
         )
 
-    async def _mark_order_paid(self, payment: Payment) -> None:
-        """Marca pagamento e pedido como pagos em uma única transação.
 
-        Estado anterior ainda PENDING garante idempotência: eventos
-        repetidos de webhook ou verificações duplicadas não reprocessam
-        a mesma atualização.
-        """
-        order = await self.order_repository.get_by_id(payment.order_id)
-        if order is None:  # pragma: no cover - FK garante o pedido
-            raise NotFoundError("order not found")
-
-        if order.payment_status != PaymentStatus.PAID.value:
-            # Um único commit cobre payment + order (integridade: os dois
-            # estados mudam juntos ou nenhum muda).
-            payment.status = PaymentStatus.PAID.value
-            order.payment_status = PaymentStatus.PAID.value
-            order.status = OrderStatus.CONFIRMED.value
-            await self.db.commit()
-            logger.info(
-                "payment_confirmed order_id=%s payment_id=%s provider=%s",
-                order.id,
-                payment.id,
-                payment.provider,
-            )
+class PaymentVerificationService(PaymentService):
+    """Verifica pagamentos diretamente no gateway."""
 
     async def verify_payment(
         self, current_user: User, payload: VerifyPaymentRequest
@@ -405,6 +410,10 @@ class PaymentService:
             provider=payload.provider,
             payment_id=payment.provider_payment_id or "",
         )
+
+
+class PaymentWebhookService(PaymentService):
+    """Processa eventos de webhook já validados por assinatura."""
 
     async def handle_webhook(
         self,

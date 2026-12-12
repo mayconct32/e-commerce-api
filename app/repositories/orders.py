@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.order import Order
@@ -15,6 +15,21 @@ class OrderRepository(OrderRepositoryProtocol):
         """Recupera o pedido pelo id, ou None se inexistente."""
         # selectin já carrega itens e evita N+1 ao serializar o pedido.
         statement = select(Order).where(Order.id == order_id)
+        return (await self.db.scalars(statement)).first()
+
+    async def lock_for_payment(self, order_id: int) -> Order | None:
+        """Obtém um bloqueio de escrita até o fim da transação atual."""
+        await self.db.execute(
+            update(Order)
+            .where(Order.id == order_id)
+            .values(status=Order.status)
+            .execution_options(synchronize_session=False)
+        )
+        statement = (
+            select(Order)
+            .where(Order.id == order_id)
+            .execution_options(populate_existing=True)
+        )
         return (await self.db.scalars(statement)).first()
 
     async def add(self, order: Order) -> Order:

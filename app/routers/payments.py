@@ -1,9 +1,16 @@
 from fastapi import APIRouter, Depends, Request
 
-from app.dependencies import build_payment_service, get_current_user
+from app.dependencies import (
+    build_payment_link_service,
+    build_payment_verification_service,
+    get_current_user,
+)
 from app.models.user import User
 from app.rate_limit import rate_limit
-from app.services.payments import PaymentService
+from app.services.payments import (
+    PaymentLinkService,
+    PaymentVerificationService,
+)
 from app.schemas.payments import (
     CreatePaymentLinkRequest,
     PaymentLinkResponse,
@@ -21,7 +28,7 @@ async def create_payment(
     request: Request,
     payload: CreatePaymentLinkRequest,
     current_user: User = Depends(get_current_user),
-    service: PaymentService = Depends(build_payment_service),
+    service: PaymentLinkService = Depends(build_payment_link_service),
 ) -> PaymentLinkResponse:
     """Cria (ou reutiliza) o link de pagamento de um pedido.
 
@@ -37,7 +44,9 @@ async def verify_payment(
     request: Request,
     payload: VerifyPaymentRequest,
     current_user: User = Depends(get_current_user),
-    service: PaymentService = Depends(build_payment_service),
+    service: PaymentVerificationService = Depends(
+        build_payment_verification_service
+    ),
 ) -> PaymentVerifyResponse:
     """Confirmação solicitada na volta do gateway (URL de retorno).
 

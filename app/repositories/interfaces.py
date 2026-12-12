@@ -59,6 +59,10 @@ class OrderRepository(Protocol):
         """Recupera o pedido pelo id, ou None se inexistente."""
         ...
 
+    async def lock_for_payment(self, order_id: int) -> Order | None:
+        """Obtém o bloqueio de escrita usado na criação do pagamento."""
+        ...
+
     async def add(self, order: Order) -> Order:
         """Persiste um novo pedido e devolve a instância recarregada."""
         ...

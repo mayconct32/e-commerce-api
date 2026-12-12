@@ -5,11 +5,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from starlette.concurrency import run_in_threadpool
 
 from app.audit import log_audit
-from app.dependencies import build_payment_service, get_providers
+from app.dependencies import build_payment_webhook_service, get_providers
 from app.enums import PaymentProviderEnum
 from app.payment_providers import PaymentLinkProvider
 from app.rate_limit import rate_limit
-from app.services.payments import PaymentService
+from app.services.payments import PaymentWebhookService
 
 
 router = APIRouter(prefix="/api/v1/payments/webhooks", tags=["webhooks"])
@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 async def payment_webhook(
     provider: PaymentProviderEnum,
     request: Request,
-    service: PaymentService = Depends(build_payment_service),
+    service: PaymentWebhookService = Depends(build_payment_webhook_service),
     providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
 ) -> dict[str, str]:
     """Recebe webhooks Stripe/Razorpay com verificação de assinatura.
