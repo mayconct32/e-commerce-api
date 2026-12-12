@@ -30,11 +30,20 @@ async def payment_webhook(
     service: PaymentWebhookService = Depends(build_payment_webhook_service),
     providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
 ) -> dict[str, str]:
-    """Recebe webhooks Stripe/Razorpay com verificação de assinatura.
+    """Recebe e valida um webhook do provedor.
 
-    O corpo cru (bytes) é necessário: a assinatura HMAC calcula-se sobre
-    o payload exatamente como enviado. Assinatura inválida rejeita a
-    chamada (403) antes de qualquer leitura dos dados.
+    Args:
+        provider: Provedor que enviou o webhook.
+        request: Requisição HTTP com o corpo original.
+        service: Serviço responsável pelo processamento.
+        providers: Provedores disponíveis por enumeração.
+
+    Returns:
+        Resultado do processamento do webhook.
+
+    Raises:
+        HTTPException: Quando o provedor não está configurado ou a
+            assinatura é inválida.
     """
     provider_instance = providers.get(provider)
     if provider_instance is None:

@@ -17,10 +17,20 @@ async def create_order(
     current_user: User = Depends(get_current_user),
     service: OrderService = Depends(get_order_service),
 ) -> OrderRead:
-    """Criação de pedido para o usuário autenticado.
+    """Cria um pedido para o usuário autenticado.
 
-    Somente product_id e quantity vêm do cliente: valores e totais são
-    sempre calculados no servidor a partir dos preços do banco.
+    Args:
+        request: Requisição HTTP recebida.
+        payload: Itens e quantidades solicitados.
+        current_user: Usuário autenticado que fará o pedido.
+        service: Serviço responsável pela criação do pedido.
+
+    Returns:
+        Dados do pedido criado.
+
+    Raises:
+        InvalidOperationError: Quando um produto está indisponível.
+        NotFoundError: Quando um produto não existe.
     """
     return await service.create(payload, current_user)
 
@@ -34,7 +44,18 @@ async def list_my_orders(
     current_user: User = Depends(get_current_user),
     service: OrderService = Depends(get_order_service),
 ) -> list[OrderRead]:
-    """Histórico de pedidos do usuário autenticado."""
+    """Lista os pedidos do usuário autenticado.
+
+    Args:
+        request: Requisição HTTP recebida.
+        skip: Quantidade de registros ignorados.
+        limit: Quantidade máxima de registros retornados.
+        current_user: Usuário autenticado.
+        service: Serviço responsável pela consulta.
+
+    Returns:
+        Lista paginada dos pedidos do usuário.
+    """
     return await service.list_mine(current_user, skip, limit)
 
 
@@ -46,5 +67,19 @@ async def read_order(
     current_user: User = Depends(get_current_user),
     service: OrderService = Depends(get_order_service),
 ) -> OrderRead:
-    """Consulta de pedido; apenas o dono (ou ADMIN) tem acesso."""
+    """Consulta um pedido permitido ao usuário.
+
+    Args:
+        request: Requisição HTTP recebida.
+        order_id: Identificador do pedido.
+        current_user: Usuário autenticado.
+        service: Serviço responsável pela consulta.
+
+    Returns:
+        Dados do pedido encontrado.
+
+    Raises:
+        AccessDeniedError: Quando o usuário não pode acessar o pedido.
+        NotFoundError: Quando o pedido não existe.
+    """
     return await service.get(order_id, current_user)

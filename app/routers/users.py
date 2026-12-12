@@ -21,6 +21,15 @@ async def _authenticate(
     form: OAuth2PasswordRequestForm,
     service: UserService,
 ) -> AuthResponse:
+    """Autentica os dados enviados pelo formulário.
+
+    Args:
+        form: Formulário com e-mail e senha.
+        service: Serviço responsável pela autenticação.
+
+    Returns:
+        Token de acesso e seu tipo.
+    """
     return {
         "access_token": await service.authenticate(form.username, form.password),
         "token_type": "bearer",
@@ -34,7 +43,19 @@ async def register_user(
     payload: UserCreate,
     service: UserService = Depends(get_user_service),
 ) -> UserRead:
-    """Cadastro público de usuário com papel comum (USER)."""
+    """Cadastra um usuário com papel comum.
+
+    Args:
+        request: Requisição HTTP recebida.
+        payload: Dados do novo usuário.
+        service: Serviço responsável pelo cadastro.
+
+    Returns:
+        Dados públicos do usuário criado.
+
+    Raises:
+        ConflictError: Quando o e-mail já está cadastrado.
+    """
     return await service.register(payload)
 
 
@@ -45,7 +66,19 @@ async def login_for_access_token(
     form: OAuth2PasswordRequestForm = Depends(),
     service: UserService = Depends(get_user_service),
 ) -> AuthResponse:
-    """Login por e-mail (campo username) e senha; devolve JWT Bearer."""
+    """Autentica o usuário e devolve um token Bearer.
+
+    Args:
+        request: Requisição HTTP recebida.
+        form: Formulário com e-mail e senha.
+        service: Serviço responsável pela autenticação.
+
+    Returns:
+        Token de acesso e seu tipo.
+
+    Raises:
+        AuthenticationError: Quando as credenciais são inválidas.
+    """
     return await _authenticate(form, service)
 
 
@@ -56,6 +89,19 @@ async def login_for_access_token_legacy(
     form: OAuth2PasswordRequestForm = Depends(),
     service: UserService = Depends(get_user_service),
 ) -> AuthResponse:
+    """Mantém o endpoint legado de autenticação.
+
+    Args:
+        request: Requisição HTTP recebida.
+        form: Formulário com e-mail e senha.
+        service: Serviço responsável pela autenticação.
+
+    Returns:
+        Token de acesso e seu tipo.
+
+    Raises:
+        AuthenticationError: Quando as credenciais são inválidas.
+    """
     return await _authenticate(form, service)
 
 
@@ -65,7 +111,15 @@ async def read_me(
     request: Request,
     current_user=Depends(get_current_user),
 ) -> UserRead:
-    """Dados do usuário autenticado."""
+    """Retorna os dados do usuário autenticado.
+
+    Args:
+        request: Requisição HTTP recebida.
+        current_user: Usuário autenticado.
+
+    Returns:
+        Dados públicos do usuário autenticado.
+    """
     logger.info("user_profile_read user_id=%s", current_user.id)
     log_audit("user.profile_read", current_user.id)
     return UserRead.model_validate(current_user)
@@ -79,7 +133,21 @@ async def read_user(
     current_user: User = Depends(get_current_user),
     service: UserService = Depends(get_user_service),
 ) -> UserRead:
-    """Consulta de usuário; dono ou ADMIN."""
+    """Consulta um usuário permitido ao ator atual.
+
+    Args:
+        request: Requisição HTTP recebida.
+        user_id: Identificador do usuário consultado.
+        current_user: Usuário autenticado.
+        service: Serviço responsável pela consulta.
+
+    Returns:
+        Dados públicos do usuário consultado.
+
+    Raises:
+        AccessDeniedError: Quando o ator não pode consultar o usuário.
+        NotFoundError: Quando o usuário não existe.
+    """
     return await service.get(user_id, current_user)
 
 
@@ -92,7 +160,23 @@ async def update_user(
     current_user: User = Depends(get_current_user),
     service: UserService = Depends(get_user_service),
 ) -> UserRead:
-    """Atualização de dados básicos (nome/email); dono ou ADMIN."""
+    """Atualiza nome ou e-mail de um usuário permitido.
+
+    Args:
+        request: Requisição HTTP recebida.
+        user_id: Identificador do usuário atualizado.
+        payload: Campos que serão alterados.
+        current_user: Usuário autenticado.
+        service: Serviço responsável pela atualização.
+
+    Returns:
+        Dados públicos do usuário atualizado.
+
+    Raises:
+        AccessDeniedError: Quando o ator não pode alterar o usuário.
+        ConflictError: Quando o novo e-mail já está cadastrado.
+        NotFoundError: Quando o usuário não existe.
+    """
     return await service.update(user_id, payload, current_user)
 
 
@@ -105,7 +189,21 @@ async def list_users(
     current_user: User = Depends(get_current_user),
     service: UserService = Depends(get_user_service),
 ) -> list[UserRead]:
-    """Listagem de usuários (ADMIN); paginação skip/limit."""
+    """Lista usuários como administrador.
+
+    Args:
+        request: Requisição HTTP recebida.
+        skip: Quantidade de registros ignorados.
+        limit: Quantidade máxima de registros retornados.
+        current_user: Administrador autenticado.
+        service: Serviço responsável pela consulta.
+
+    Returns:
+        Lista paginada de usuários.
+
+    Raises:
+        AccessDeniedError: Quando o usuário não é administrador.
+    """
     service.require_admin(current_user)
     users = await service.list(skip, limit)
     logger.info(
@@ -130,6 +228,16 @@ async def refresh_token(
     current_user: User = Depends(get_current_user),
     service: UserService = Depends(get_user_service),
 ) -> AuthResponse:
+    """Renova o token do usuário autenticado.
+
+    Args:
+        request: Requisição HTTP recebida.
+        current_user: Usuário autenticado.
+        service: Serviço responsável pela renovação.
+
+    Returns:
+        Novo token de acesso e seu tipo.
+    """
     return {
         "access_token": service.refresh_token(current_user),
         "token_type": "bearer",

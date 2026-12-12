@@ -30,10 +30,21 @@ async def create_payment(
     current_user: User = Depends(get_current_user),
     service: PaymentLinkService = Depends(build_payment_link_service),
 ) -> PaymentLinkResponse:
-    """Cria (ou reutiliza) o link de pagamento de um pedido.
+    """Cria ou reutiliza o link de pagamento de um pedido.
 
-    Idempotente por (pedido, provedor): pedir o mesmo pagamento
-    novamente devolve o link já existente, sem nova cobrança.
+    Args:
+        request: Requisição HTTP recebida.
+        payload: Pedido e provedor usados na criação.
+        current_user: Usuário dono do pedido.
+        service: Serviço responsável pela criação do link.
+
+    Returns:
+        Dados do link criado ou reutilizado.
+
+    Raises:
+        InvalidOperationError: Quando o pedido não pode receber pagamento.
+        NotFoundError: Quando o pedido não existe.
+        PaymentProviderUnavailableError: Quando o gateway falha.
     """
     return await service.create_payment(current_user, payload)
 
@@ -48,11 +59,23 @@ async def verify_payment(
         build_payment_verification_service
     ),
 ) -> PaymentVerifyResponse:
-    """Confirmação solicitada na volta do gateway (URL de retorno).
+    """Verifica um pagamento na volta do gateway.
 
-    A validação real é feita contra o gateway (consulta direta), e os
-    valores são comparados com o registrado no servidor. O webhook
-    também pode confirmar o pagamento, de forma independente.
+    Args:
+        request: Requisição HTTP recebida.
+        payload: Pedido, provedor e identificador consultados.
+        current_user: Usuário dono do pedido.
+        service: Serviço responsável pela verificação.
+
+    Returns:
+        Estado do pagamento e do pedido após a verificação.
+
+    Raises:
+        AccessDeniedError: Quando o pagamento pertence a outro usuário.
+        InvalidOperationError: Quando os dados não correspondem ao
+            pagamento registrado.
+        NotFoundError: Quando o pagamento não existe.
+        PaymentProviderUnavailableError: Quando o gateway falha.
     """
     return await service.verify_payment(current_user, payload)
 
@@ -60,10 +83,13 @@ async def verify_payment(
 @router.get("/success")
 @rate_limit
 async def payment_success(request: Request) -> dict[str, str]:
-    """Callback de sucesso da URL do gateway.
+    """Retorna a mensagem de callback de sucesso.
 
-    Endpoint informativo: a confirmação oficial do pagamento acontece
-    via POST /payments/verify ou webhook assinado, nunca por esta URL.
+    Args:
+        request: Requisição HTTP recebida.
+
+    Returns:
+        Mensagem informativa sobre a confirmação do pagamento.
     """
     return {"message": "payment received; completion will be confirmed by validation"}
 
@@ -71,5 +97,12 @@ async def payment_success(request: Request) -> dict[str, str]:
 @router.get("/failed")
 @rate_limit
 async def payment_failed(request: Request) -> dict[str, str]:
-    """Callback de falha/cancelamento da URL do gateway."""
+    """Retorna a mensagem de callback de falha.
+
+    Args:
+        request: Requisição HTTP recebida.
+
+    Returns:
+        Mensagem informando que o pagamento não foi concluído.
+    """
     return {"message": "payment was not completed"}

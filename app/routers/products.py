@@ -17,7 +17,17 @@ async def create_product(
     admin: User = Depends(get_current_admin),
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
-    """Cadastro de produto (ADMIN); clientes não podem criar produtos."""
+    """Cadastra um produto como administrador.
+
+    Args:
+        request: Requisição HTTP recebida.
+        payload: Dados do produto.
+        admin: Administrador autenticado.
+        service: Serviço responsável pelo cadastro.
+
+    Returns:
+        Dados do produto criado.
+    """
     return await service.create(payload, admin.id)
 
 
@@ -30,10 +40,17 @@ async def list_products(
     limit: int = 50,
     service: ProductService = Depends(get_product_service),
 ) -> list[ProductRead]:
-    """Listagem pública paginada de produtos ativos.
+    """Lista produtos ativos com paginação.
 
-    O total de itens volta no header X-Total-Count, que permite ao
-    cliente paginar sem expor estruturas internas da API.
+    Args:
+        request: Requisição HTTP recebida.
+        response: Resposta usada para enviar o total no header.
+        skip: Quantidade de registros ignorados.
+        limit: Quantidade máxima de registros retornados.
+        service: Serviço responsável pela consulta.
+
+    Returns:
+        Lista de produtos ativos.
     """
     products, total = await service.list(skip, limit)
     response.headers["X-Total-Count"] = str(total)
@@ -47,7 +64,19 @@ async def read_product(
     product_id: int,
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
-    """Consulta pública de um produto ativo."""
+    """Consulta um produto ativo.
+
+    Args:
+        request: Requisição HTTP recebida.
+        product_id: Identificador do produto.
+        service: Serviço responsável pela consulta.
+
+    Returns:
+        Dados do produto encontrado.
+
+    Raises:
+        NotFoundError: Quando o produto não existe.
+    """
     return await service.get(product_id)
 
 
@@ -60,7 +89,21 @@ async def update_product(
     admin: User = Depends(get_current_admin),
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
-    """Atualização de produto (ADMIN)."""
+    """Atualiza um produto como administrador.
+
+    Args:
+        request: Requisição HTTP recebida.
+        product_id: Identificador do produto.
+        payload: Campos que serão alterados.
+        admin: Administrador autenticado.
+        service: Serviço responsável pela atualização.
+
+    Returns:
+        Dados do produto atualizado.
+
+    Raises:
+        NotFoundError: Quando o produto não existe.
+    """
     return await service.update(product_id, payload, admin.id)
 
 
@@ -72,9 +115,18 @@ async def delete_product(
     admin: User = Depends(get_current_admin),
     service: ProductService = Depends(get_product_service),
 ) -> ProductRead:
-    """Exclusão lógica de produto (ADMIN): marca is_active=False.
+    """Desativa um produto como administrador.
 
-    Histórico de pedidos mantém referência ao produto, então a
-    exclusão física é evitada de propósito (integridade referencial).
+    Args:
+        request: Requisição HTTP recebida.
+        product_id: Identificador do produto.
+        admin: Administrador autenticado.
+        service: Serviço responsável pela desativação.
+
+    Returns:
+        Dados do produto desativado.
+
+    Raises:
+        NotFoundError: Quando o produto não existe.
     """
     return await service.deactivate(product_id, admin.id)
