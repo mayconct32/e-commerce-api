@@ -67,6 +67,25 @@ class PaymentRepository(PaymentRepositoryProtocol):
         )
         return (await self.db.scalars(statement)).first()
 
+    async def get_pending_by_order(self, order_id: int) -> Payment | None:
+        """Busca o link pendente do pedido, independentemente do provedor.
+
+        Args:
+            order_id: Identificador do pedido.
+
+        Returns:
+            Pagamento pendente ou ``None``.
+        """
+        statement = (
+            select(Payment)
+            .where(
+                Payment.order_id == order_id,
+                Payment.status == PaymentStatus.PENDING.value,
+            )
+            .order_by(Payment.id.desc())
+        )
+        return (await self.db.scalars(statement)).first()
+
     async def get_by_order_and_provider(
         self, order_id: int, provider: str
     ) -> Payment | None:

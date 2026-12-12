@@ -1,4 +1,10 @@
+import asyncio
 import json
+
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+from app.enums import PaymentStatus
+from app.models.payment import Payment
 
 
 def _create_order(client, user, product, quantity=1):
@@ -9,6 +15,33 @@ def _create_order(client, user, product, quantity=1):
     )
     assert response.status_code == 201
     return response.json()
+
+
+async def _insert_pending_payment(
+    db_engine,
+    order_id,
+    user_id,
+    provider,
+    link_id,
+) -> None:
+    TestingSession = async_sessionmaker(
+        bind=db_engine,
+        expire_on_commit=False,
+    )
+    async with TestingSession() as session:
+        session.add(
+            Payment(
+                order_id=order_id,
+                user_id=user_id,
+                provider=provider,
+                amount_cents=1000,
+                currency="BRL",
+                status=PaymentStatus.PENDING.value,
+                payment_link_uri=f"https://pay.example/{link_id}",
+                provider_payment_link_id=link_id,
+            )
+        )
+        await session.commit()
 
 
 def test_create_payment_link(client, user, product, fake_provider):
@@ -35,6 +68,30 @@ def test_create_payment_link_is_idempotent(client, user, product, fake_provider)
     # Segunda chamada reutiliza o link pendente: gateway é acionado uma
     # única vez (evita cobranças duplicadas).
     assert first["provider_payment_link_id"] == second["provider_payment_link_id"]
+    assert fake_provider.create_calls == 1
+
+
+def test_create_link_rejects_different_pending_provider(
+    client, user, product, fake_provider
+):
+    order = _create_order(client, user, product)
+    stripe_link = client.post(
+        "/api/v1/payments/create-link",
+        json={"order_id": order["id"], "provider": "stripe"},
+        headers=user["headers"],
+    )
+    assert stripe_link.status_code == 200
+
+    razorpay_link = client.post(
+        "/api/v1/payments/create-link",
+        json={"order_id": order["id"], "provider": "razorpay"},
+        headers=user["headers"],
+    )
+
+    assert razorpay_link.status_code == 400
+    assert razorpay_link.json() == {
+        "detail": "pending payment link already exists for this order"
+    }
     assert fake_provider.create_calls == 1
 
 
@@ -226,6 +283,48 @@ def test_verify_payment_confirms_and_is_idempotent(client, user, product, fake_p
     second = client.post("/api/v1/payments/verify", json=payload, headers=user["headers"])
     assert second.status_code == 200
     assert fake_provider.fetch_calls == fetches_before
+
+
+def test_second_payment_is_persisted_after_order_is_already_paid(
+    client, user, product, fake_provider, db_engine
+):
+    order, _ = _pay_order(client, user, product)
+    link_id = "razorpay-link"
+    asyncio.run(
+        _insert_pending_payment(
+            db_engine,
+            order["id"],
+            user["id"],
+            "razorpay",
+            link_id,
+        )
+    )
+    fake_provider.details[link_id] = {
+        "amount_cents": 1000,
+        "currency": "BRL",
+        "is_paid": True,
+    }
+    payload = {
+        "order_id": order["id"],
+        "provider": "razorpay",
+        "payment_id": link_id,
+    }
+
+    response = client.post(
+        "/api/v1/payments/verify",
+        json=payload,
+        headers=user["headers"],
+    )
+    assert response.status_code == 200
+    fetches_before_repeat = fake_provider.fetch_calls
+
+    repeated = client.post(
+        "/api/v1/payments/verify",
+        json=payload,
+        headers=user["headers"],
+    )
+    assert repeated.status_code == 200
+    assert fake_provider.fetch_calls == fetches_before_repeat
 
 
 def test_verify_payment_gateway_fetch(client, user, product, fake_provider):

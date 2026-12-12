@@ -142,19 +142,12 @@ class PaymentService:
         if order is None:  # pragma: no cover - FK garante o pedido
             raise NotFoundError("order not found")
 
-        if order.payment_status != PaymentStatus.PAID.value:
-            # Um único commit cobre payment + order (integridade: os dois
-            # estados mudam juntos ou nenhum muda).
-            payment.status = PaymentStatus.PAID.value
+        payment.status = PaymentStatus.PAID.value
+        order_was_pending = order.payment_status != PaymentStatus.PAID.value
+        if order_was_pending:
             order.payment_status = PaymentStatus.PAID.value
             order.status = OrderStatus.CONFIRMED.value
-            await self.db.commit()
-            logger.info(
-                "payment_confirmed order_id=%s payment_id=%s provider=%s",
-                order.id,
-                payment.id,
-                payment.provider,
-            )
+        await self.db.commit()
 
 
 class PaymentLinkService(PaymentService):
@@ -223,6 +216,11 @@ class PaymentLinkService(PaymentService):
                 currency=existing_payment.currency,
                 payment_link=existing_payment.payment_link_uri,
                 provider_payment_link_id=existing_payment.provider_payment_link_id,
+            )
+
+        if await self.payment_repository.get_pending_by_order(order.id) is not None:
+            raise InvalidOperationError(
+                "pending payment link already exists for this order"
             )
 
         provider = self._provider_for(payload.provider)
