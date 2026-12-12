@@ -7,12 +7,27 @@ from app.config import get_settings
 
 
 def hash_password(plain: str) -> str:
-    """Gera um hash bcrypt da senha."""
+    """Gera o hash bcrypt de uma senha.
+
+    Args:
+        plain: Senha em texto puro.
+
+    Returns:
+        Hash bcrypt codificado em texto.
+    """
     return bcrypt.hashpw(plain.encode(), bcrypt.gensalt()).decode()
 
 
 def verify_password(plain: str, hashed: str) -> bool:
-    """Verifica uma senha contra seu hash."""
+    """Compara uma senha com seu hash bcrypt.
+
+    Args:
+        plain: Senha em texto puro.
+        hashed: Hash bcrypt armazenado.
+
+    Returns:
+        ``True`` quando a senha corresponde ao hash.
+    """
     try:
         return bcrypt.checkpw(plain.encode(), hashed.encode())
     except ValueError:
@@ -20,7 +35,14 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 
 def create_access_token(subject: str) -> str:
-    """Cria um JWT com o id do usuário no claim `sub`."""
+    """Cria um token JWT para o usuário.
+
+    Args:
+        subject: Identificador do usuário colocado no claim ``sub``.
+
+    Returns:
+        Token JWT codificado.
+    """
     settings = get_settings()
     expires_delta = timedelta(minutes=settings.access_token_expire_minutes)
     return jwt.encode(
@@ -34,7 +56,14 @@ def create_access_token(subject: str) -> str:
 
 
 def decode_access_token(token: str) -> str | None:
-    """Retorna o id do usuário ou `None` para tokens inválidos."""
+    """Recupera o identificador do usuário em um token.
+
+    Args:
+        token: Token JWT recebido.
+
+    Returns:
+        Identificador do usuário ou ``None`` quando o token é inválido.
+    """
     try:
         payload = jwt.decode(
             token,

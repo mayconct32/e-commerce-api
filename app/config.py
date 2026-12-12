@@ -36,5 +36,9 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    """Carrega o arquivo .env uma única vez (singleton)."""
+    """Carrega as configurações da aplicação.
+
+    Returns:
+        Instância única das configurações carregadas.
+    """
     return Settings()

@@ -28,17 +28,38 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/users/auth/token")
 
 
 async def get_user_service(db: AsyncSession = Depends(get_db)) -> UserService:
-    """Constrói o UserService com a sessão do request."""
+    """Cria o serviço de usuários para a requisição.
+
+    Args:
+        db: Sessão assíncrona fornecida pelo FastAPI.
+
+    Returns:
+        Instância de UserService.
+    """
     return UserService(db)
 
 
 async def get_product_service(db: AsyncSession = Depends(get_db)) -> ProductService:
-    """Constrói o ProductService com a sessão do request."""
+    """Cria o serviço de produtos para a requisição.
+
+    Args:
+        db: Sessão assíncrona fornecida pelo FastAPI.
+
+    Returns:
+        Instância de ProductService.
+    """
     return ProductService(db)
 
 
 async def get_order_service(db: AsyncSession = Depends(get_db)) -> OrderService:
-    """Constrói o OrderService com a sessão do request."""
+    """Cria o serviço de pedidos para a requisição.
+
+    Args:
+        db: Sessão assíncrona fornecida pelo FastAPI.
+
+    Returns:
+        Instância de OrderService.
+    """
     return OrderService(db)
 
 
@@ -46,12 +67,34 @@ async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> User:
-    """Usuário autenticado a partir do token Bearer do request."""
+    """Recupera o usuário autenticado pelo token Bearer.
+
+    Args:
+        token: Token Bearer enviado na requisição.
+        db: Sessão assíncrona fornecida pelo FastAPI.
+
+    Returns:
+        Usuário autenticado.
+
+    Raises:
+        AuthenticationError: Quando o token é inválido ou o usuário
+            não existe.
+    """
     return await UserService(db).require_user(token)
 
 
 async def get_current_admin(current_user: User = Depends(get_current_user)) -> User:
-    """Exige papel ADMIN; recusa usuários comuns nas rotas administrativas."""
+    """Verifica se o usuário autenticado é administrador.
+
+    Args:
+        current_user: Usuário autenticado.
+
+    Returns:
+        Usuário administrador.
+
+    Raises:
+        AccessDeniedError: Quando o usuário não é administrador.
+    """
     if current_user.role != UserRole.ADMIN:
         logger.warning("admin_access_denied user_id=%s", current_user.id)
         log_audit("admin.access_denied", current_user.id)
@@ -60,10 +103,10 @@ async def get_current_admin(current_user: User = Depends(get_current_user)) -> U
 
 
 def get_providers() -> dict[PaymentProviderEnum, PaymentLinkProvider]:
-    """Provedores de pagamento com credenciais configuradas.
+    """Cria os provedores de pagamento configurados.
 
-    Função isolada para ser sobrescrita nos testes com fakes, sem tocar
-    em código de produção ou chamar APIs reais dos gateways.
+    Returns:
+        Provedores disponíveis por enumeração.
     """
     from app.config import get_settings
     from app.payment_providers import build_payment_providers
@@ -75,7 +118,15 @@ async def build_payment_link_service(
     db: AsyncSession = Depends(get_db),
     providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
 ) -> PaymentLinkService:
-    """Constrói o serviço responsável por links de pagamento."""
+    """Cria o serviço responsável por links de pagamento.
+
+    Args:
+        db: Sessão assíncrona fornecida pelo FastAPI.
+        providers: Provedores disponíveis por enumeração.
+
+    Returns:
+        Instância de PaymentLinkService.
+    """
     return PaymentLinkService(db, providers)
 
 
@@ -83,7 +134,15 @@ async def build_payment_verification_service(
     db: AsyncSession = Depends(get_db),
     providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
 ) -> PaymentVerificationService:
-    """Constrói o serviço responsável pela verificação de pagamentos."""
+    """Cria o serviço responsável pela verificação de pagamentos.
+
+    Args:
+        db: Sessão assíncrona fornecida pelo FastAPI.
+        providers: Provedores disponíveis por enumeração.
+
+    Returns:
+        Instância de PaymentVerificationService.
+    """
     return PaymentVerificationService(db, providers)
 
 
@@ -91,5 +150,13 @@ async def build_payment_webhook_service(
     db: AsyncSession = Depends(get_db),
     providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
 ) -> PaymentWebhookService:
-    """Constrói o serviço responsável pelos webhooks de pagamento."""
+    """Cria o serviço responsável pelos webhooks de pagamento.
+
+    Args:
+        db: Sessão assíncrona fornecida pelo FastAPI.
+        providers: Provedores disponíveis por enumeração.
+
+    Returns:
+        Instância de PaymentWebhookService.
+    """
     return PaymentWebhookService(db, providers)

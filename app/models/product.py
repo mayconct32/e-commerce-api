@@ -21,4 +21,9 @@ class Product(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     def __repr__(self) -> str:  # pragma: no cover - apenas debug
+        """Retorna uma representação curta do produto.
+
+        Returns:
+            Texto com identificador, nome e preço em centavos.
+        """
         return f"Product(id={self.id!r}, name={self.name!r}, price_cents={self.price_cents!r})"

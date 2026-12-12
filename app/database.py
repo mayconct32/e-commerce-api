@@ -27,6 +27,17 @@ _SUPPORTED_ASYNC_DRIVERS = {
 
 
 def _async_database_url(database_url: str) -> URL:
+    """Converte a URL para um driver assíncrono suportado.
+
+    Args:
+        database_url: URL configurada para o banco.
+
+    Returns:
+        URL com o driver assíncrono correspondente.
+
+    Raises:
+        ValueError: Quando o driver informado não é suportado.
+    """
     url = make_url(database_url)
     if url.drivername in _ASYNC_DRIVERS:
         return url.set(drivername=_ASYNC_DRIVERS[url.drivername])
@@ -46,6 +57,10 @@ SessionLocal = async_sessionmaker(
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:
-    """Fornece uma sessão por request, fechando-a ao final."""
+    """Fornece uma sessão do banco para uma requisição.
+
+    Yields:
+        Sessão assíncrona aberta durante o processamento.
+    """
     async with SessionLocal() as db:
         yield db

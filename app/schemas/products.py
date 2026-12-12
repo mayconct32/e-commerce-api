@@ -4,12 +4,26 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 def brl_to_cents(price: float) -> int:
-    """Converte reais em centavos, protegendo de erros de ponto flutuante."""
+    """Converte um valor em reais para centavos.
+
+    Args:
+        price: Valor em reais.
+
+    Returns:
+        Valor arredondado em centavos.
+    """
     return int(round(price * 100))
 
 
 def cents_to_brl(cents: int) -> float:
-    """Converte centavos em reais para apresentação na API."""
+    """Converte um valor em centavos para reais.
+
+    Args:
+        cents: Valor em centavos.
+
+    Returns:
+        Valor em reais.
+    """
     return cents / 100
 
 

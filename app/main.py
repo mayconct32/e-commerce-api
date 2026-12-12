@@ -40,7 +40,14 @@ audit_logger.propagate = False
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
-    """Prepara o schema do banco na inicialização (contexto dev)."""
+    """Prepara o banco durante o ciclo de vida da aplicação.
+
+    Args:
+        _app: Instância FastAPI em inicialização.
+
+    Yields:
+        Controle para executar a aplicação.
+    """
     from app.models import Base
 
     try:
@@ -52,7 +59,11 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
 
 
 def create_app() -> FastAPI:
-    """Constrói a aplicação FastAPI com routers e handlers registrados."""
+    """Cria a aplicação FastAPI com routers e handlers.
+
+    Returns:
+        Instância FastAPI configurada.
+    """
     app = FastAPI(
         title="Payment E-commerce API",
         version="0.2.0",
