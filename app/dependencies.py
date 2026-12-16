@@ -6,7 +6,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import log_audit
 from app.database import get_db
-from app.enums import PaymentProviderEnum
 from app.exceptions import AccessDeniedError
 from app.models.user import User, UserRole
 from app.payment_providers import PaymentLinkProvider
@@ -102,61 +101,62 @@ async def get_current_admin(current_user: User = Depends(get_current_user)) -> U
     return current_user
 
 
-def get_providers() -> dict[PaymentProviderEnum, PaymentLinkProvider]:
-    """Cria os provedores de pagamento configurados.
+def get_payment_provider() -> PaymentLinkProvider | None:
+    """Cria o provedor de pagamento configurado.
 
     Returns:
-        Provedores disponíveis por enumeração.
+        Instância do provedor Stripe ou ``None`` quando ele não está
+        configurado no ambiente.
     """
     from app.config import get_settings
-    from app.payment_providers import build_payment_providers
+    from app.payment_providers import build_payment_provider
 
-    return build_payment_providers(get_settings())
+    return build_payment_provider(get_settings())
 
 
 async def build_payment_link_service(
     db: AsyncSession = Depends(get_db),
-    providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
+    provider: PaymentLinkProvider | None = Depends(get_payment_provider),
 ) -> PaymentLinkService:
     """Cria o serviço responsável por links de pagamento.
 
     Args:
         db: Sessão assíncrona fornecida pelo FastAPI.
-        providers: Provedores disponíveis por enumeração.
+        provider: Provedor de pagamento configurado.
 
     Returns:
         Instância de PaymentLinkService.
     """
-    return PaymentLinkService(db, providers)
+    return PaymentLinkService(db, provider)
 
 
 async def build_payment_verification_service(
     db: AsyncSession = Depends(get_db),
-    providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
+    provider: PaymentLinkProvider | None = Depends(get_payment_provider),
 ) -> PaymentVerificationService:
     """Cria o serviço responsável pela verificação de pagamentos.
 
     Args:
         db: Sessão assíncrona fornecida pelo FastAPI.
-        providers: Provedores disponíveis por enumeração.
+        provider: Provedor de pagamento configurado.
 
     Returns:
         Instância de PaymentVerificationService.
     """
-    return PaymentVerificationService(db, providers)
+    return PaymentVerificationService(db, provider)
 
 
 async def build_payment_webhook_service(
     db: AsyncSession = Depends(get_db),
-    providers: dict[PaymentProviderEnum, PaymentLinkProvider] = Depends(get_providers),
+    provider: PaymentLinkProvider | None = Depends(get_payment_provider),
 ) -> PaymentWebhookService:
     """Cria o serviço responsável pelos webhooks de pagamento.
 
     Args:
         db: Sessão assíncrona fornecida pelo FastAPI.
-        providers: Provedores disponíveis por enumeração.
+        provider: Provedor de pagamento configurado.
 
     Returns:
         Instância de PaymentWebhookService.
     """
-    return PaymentWebhookService(db, providers)
+    return PaymentWebhookService(db, provider)

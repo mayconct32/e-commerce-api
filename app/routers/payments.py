@@ -34,7 +34,7 @@ async def create_payment(
 
     Args:
         request: Requisição HTTP recebida.
-        payload: Pedido e provedor usados na criação.
+        payload: Pedido que receberá o link.
         current_user: Usuário dono do pedido.
         service: Serviço responsável pela criação do link.
 
@@ -64,7 +64,7 @@ async def verify_payment(
 
     Args:
         request: Requisição HTTP recebida.
-        payload: Pedido, provedor e identificador consultados.
+        payload: Pedido e identificador da sessão consultados.
         current_user: Usuário dono do pedido.
         service: Serviço responsável pela verificação.
 

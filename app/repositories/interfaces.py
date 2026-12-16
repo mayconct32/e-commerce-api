@@ -204,22 +204,8 @@ class PaymentRepository(Protocol):
         """
         ...
 
-    async def get_pending_by_order_and_provider(
-        self, order_id: int, provider: str
-    ) -> Payment | None:
-        """Busca o link pendente de um pedido e provedor.
-
-        Args:
-            order_id: Identificador do pedido.
-            provider: Nome do provedor.
-
-        Returns:
-            Pagamento pendente ou ``None``.
-        """
-        ...
-
     async def get_pending_by_order(self, order_id: int) -> Payment | None:
-        """Busca o link pendente do pedido, independentemente do provedor.
+        """Busca o link pendente de um pedido.
 
         Args:
             order_id: Identificador do pedido.
@@ -229,14 +215,11 @@ class PaymentRepository(Protocol):
         """
         ...
 
-    async def get_by_order_and_provider(
-        self, order_id: int, provider: str
-    ) -> Payment | None:
-        """Busca o último pagamento de um pedido e provedor.
+    async def get_by_order(self, order_id: int) -> Payment | None:
+        """Busca o último pagamento de um pedido.
 
         Args:
             order_id: Identificador do pedido.
-            provider: Nome do provedor.
 
         Returns:
             Último pagamento encontrado ou ``None``.

@@ -68,7 +68,7 @@ def create_app() -> FastAPI:
         title="Payment E-commerce API",
         version="0.2.0",
         description=(
-            "E-commerce com pedidos e pagamentos via Stripe e Razorpay. "
+            "E-commerce com pedidos e pagamentos via Stripe Checkout. "
             "Autenticação Bearer JWT; valores sempre calculados no servidor."
         ),
         lifespan=lifespan,

@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from app.audit import log_audit
-from app.enums import OrderStatus, PaymentProviderEnum, PaymentStatus
+from app.enums import OrderStatus, PaymentStatus
 from app.exceptions import (
     AccessDeniedError,
     InvalidOperationError,
@@ -15,7 +15,11 @@ from app.exceptions import (
 from app.models.order import Order
 from app.models.payment import Payment
 from app.models.user import User, UserRole
-from app.payment_providers import PaymentGatewayError, PaymentLinkProvider
+from app.payment_providers import (
+    PROVIDER_NAME,
+    PaymentGatewayError,
+    PaymentLinkProvider,
+)
 from app.repositories import interfaces
 from app.repositories.orders import OrderRepository
 from app.repositories.payments import PaymentRepository
@@ -36,42 +40,39 @@ class PaymentService:
     def __init__(
         self,
         db: AsyncSession,
-        providers: dict[PaymentProviderEnum, PaymentLinkProvider],
+        provider: PaymentLinkProvider | None,
     ) -> None:
-        """Inicializa o serviço com sessão e provedores.
+        """Inicializa o serviço com sessão e provedor.
 
         Args:
             db: Sessão assíncrona usada pelos repositórios.
-            providers: Provedores disponíveis por enumeração.
+            provider: Provedor de pagamento configurado, ou ``None``
+                quando ele não está disponível.
         """
         self.db = db
         self.order_repository: interfaces.OrderRepository = OrderRepository(db)
         self.payment_repository: interfaces.PaymentRepository = PaymentRepository(db)
-        self.providers = providers
+        self.provider = provider
 
-    def _provider_for(self, provider: PaymentProviderEnum) -> PaymentLinkProvider:
-        """Retorna o provedor solicitado quando ele está configurado.
-
-        Args:
-            provider: Provedor solicitado.
+    def _require_provider(self) -> PaymentLinkProvider:
+        """Retorna o provedor de pagamento configurado.
 
         Returns:
-            Instância do provedor configurado.
+            Instância do provedor Stripe.
 
         Raises:
             PaymentProviderUnavailableError: Quando o provedor não está
                 configurado.
         """
-        provider_instance = self.providers.get(provider)
-        if provider_instance is None:
-            logger.error("payment_provider_unavailable provider=%s", provider.value)
+        if self.provider is None:
+            logger.error("payment_provider_unavailable provider=%s", PROVIDER_NAME)
             log_audit(
                 "payment.provider_unavailable",
                 "system",
-                provider=provider.value,
+                provider=PROVIDER_NAME,
             )
             raise PaymentProviderUnavailableError("payment provider is not available")
-        return provider_instance
+        return self.provider
 
     async def _get_owned_order(self, order_id: int, current_user: User) -> Order:
         """Busca um pedido que o usuário pode acessar.
@@ -160,7 +161,7 @@ class PaymentLinkService(PaymentService):
 
         Args:
             current_user: Usuário dono do pedido.
-            payload: Pedido e provedor usados na criação.
+            payload: Pedido que receberá o link.
 
         Returns:
             Dados do link criado ou reutilizado.
@@ -189,41 +190,33 @@ class PaymentLinkService(PaymentService):
                 "payment.link_creation_rejected",
                 current_user.id,
                 order_id=order.id,
-                provider=payload.provider.value,
+                provider=PROVIDER_NAME,
                 reason="order_not_payable",
             )
             raise
 
-        existing_payment = await self.payment_repository.get_pending_by_order_and_provider(
-            order.id, payload.provider.value
-        )
+        existing_payment = await self.payment_repository.get_pending_by_order(order.id)
         if existing_payment is not None:
             logger.info(
                 "payment_link_reused order_id=%s provider=%s",
                 order.id,
-                payload.provider.value,
+                PROVIDER_NAME,
             )
             log_audit(
                 "payment.link_reused",
                 current_user.id,
                 order_id=order.id,
-                provider=payload.provider.value,
+                provider=PROVIDER_NAME,
             )
             return PaymentLinkResponse(
                 order_id=order.id,
-                provider=payload.provider,
                 amount=existing_payment.amount_cents / 100,
                 currency=existing_payment.currency,
                 payment_link=existing_payment.payment_link_uri,
                 provider_payment_link_id=existing_payment.provider_payment_link_id,
             )
 
-        if await self.payment_repository.get_pending_by_order(order.id) is not None:
-            raise InvalidOperationError(
-                "pending payment link already exists for this order"
-            )
-
-        provider = self._provider_for(payload.provider)
+        provider = self._require_provider()
         try:
             await self.db.commit()
             provider_response = await run_in_threadpool(
@@ -239,7 +232,7 @@ class PaymentLinkService(PaymentService):
                 "payment.link_creation_failed",
                 current_user.id,
                 order_id=order.id,
-                provider=payload.provider.value,
+                provider=PROVIDER_NAME,
                 reason="provider_error",
             )
             raise PaymentProviderUnavailableError(str(exc)) from exc
@@ -247,7 +240,7 @@ class PaymentLinkService(PaymentService):
         payment = Payment(
             order_id=order.id,
             user_id=current_user.id,
-            provider=payload.provider.value,
+            provider=PROVIDER_NAME,
             amount_cents=order.total_cents,
             currency="BRL",
             status=PaymentStatus.PENDING.value,
@@ -259,19 +252,18 @@ class PaymentLinkService(PaymentService):
             "payment_link_created order_id=%s payment_id=%s provider=%s",
             order.id,
             db_payment.id,
-            payload.provider.value,
+            PROVIDER_NAME,
         )
         log_audit(
             "payment.link_created",
             current_user.id,
             order_id=order.id,
             payment_id=db_payment.id,
-            provider=payload.provider.value,
+            provider=PROVIDER_NAME,
         )
 
         return PaymentLinkResponse(
             order_id=order.id,
-            provider=payload.provider,
             amount=db_payment.amount_cents / 100,
             currency=db_payment.currency,
             payment_link=db_payment.payment_link_uri,
@@ -289,7 +281,7 @@ class PaymentVerificationService(PaymentService):
 
         Args:
             current_user: Usuário dono do pedido.
-            payload: Pedido, provedor e identificador consultados.
+            payload: Pedido e identificador da sessão consultados.
 
         Returns:
             Estado do pagamento e do pedido após a verificação.
@@ -303,10 +295,8 @@ class PaymentVerificationService(PaymentService):
             PaymentProviderUnavailableError: Quando o gateway falha.
         """
         order = await self._get_owned_order(payload.order_id, current_user)
-        provider = self._provider_for(payload.provider)
-        payment = await self.payment_repository.get_by_order_and_provider(
-            order.id, payload.provider.value
-        )
+        provider = self._require_provider()
+        payment = await self.payment_repository.get_by_order(order.id)
         if payment is None:
             logger.warning(
                 "payment_verification_rejected actor_id=%s order_id=%s reason=payment_not_found",
@@ -317,7 +307,7 @@ class PaymentVerificationService(PaymentService):
                 "payment.verification_rejected",
                 current_user.id,
                 order_id=order.id,
-                provider=payload.provider.value,
+                provider=PROVIDER_NAME,
                 reason="payment_not_found",
             )
             raise NotFoundError("payment not found")
@@ -335,13 +325,12 @@ class PaymentVerificationService(PaymentService):
                 current_user.id,
                 order_id=order.id,
                 payment_id=payment.id,
-                provider=payload.provider.value,
+                provider=PROVIDER_NAME,
             )
             return PaymentVerifyResponse(
                 order_id=order.id,
                 payment_status=PaymentStatus.PAID.value,
                 order_status=order.status,
-                provider=payload.provider,
                 payment_id=payment.provider_payment_id or payload.payment_id,
             )
 
@@ -357,7 +346,7 @@ class PaymentVerificationService(PaymentService):
                 current_user.id,
                 order_id=order.id,
                 payment_id=payment.id,
-                provider=payload.provider.value,
+                provider=PROVIDER_NAME,
                 reason="provider_error",
             )
             raise PaymentProviderUnavailableError(str(exc)) from exc
@@ -376,7 +365,7 @@ class PaymentVerificationService(PaymentService):
                     current_user.id,
                     order_id=order.id,
                     payment_id=other_payment.id,
-                    provider=payload.provider.value,
+                    provider=PROVIDER_NAME,
                     reason="payment_owned_by_another_user",
                 )
                 logger.warning(
@@ -392,7 +381,7 @@ class PaymentVerificationService(PaymentService):
                 current_user.id,
                 order_id=order.id,
                 payment_id=payment.id,
-                provider=payload.provider.value,
+                provider=PROVIDER_NAME,
                 reason="payment_order_mismatch",
             )
             logger.warning(
@@ -411,7 +400,7 @@ class PaymentVerificationService(PaymentService):
                 current_user.id,
                 order_id=order.id,
                 payment_id=payment.id,
-                provider=payload.provider.value,
+                provider=PROVIDER_NAME,
                 reason="amount_mismatch",
             )
             logger.warning(
@@ -432,7 +421,7 @@ class PaymentVerificationService(PaymentService):
                 current_user.id,
                 order_id=order.id,
                 payment_id=payment.id,
-                provider=payload.provider.value,
+                provider=PROVIDER_NAME,
                 reason="payment_not_completed",
             )
             raise InvalidOperationError("payment not completed")
@@ -452,14 +441,13 @@ class PaymentVerificationService(PaymentService):
             current_user.id,
             order_id=order.id,
             payment_id=payment.id,
-            provider=payload.provider.value,
+            provider=PROVIDER_NAME,
         )
 
         return PaymentVerifyResponse(
             order_id=order.id,
             payment_status=PaymentStatus.PAID.value,
             order_status=order.status,
-            provider=payload.provider,
             payment_id=payment.provider_payment_id or "",
         )
 
@@ -467,53 +455,37 @@ class PaymentVerificationService(PaymentService):
 class PaymentWebhookService(PaymentService):
     """Processa eventos de webhook já validados por assinatura."""
 
-    async def handle_webhook(
-        self,
-        provider: PaymentProviderEnum,
-        event: dict[str, Any],
-    ) -> dict[str, str]:
+    async def handle_webhook(self, event: dict[str, Any]) -> dict[str, str]:
         """Processa evento de webhook já validado por assinatura.
 
         Args:
-            provider: Provedor que enviou o evento.
             event: Conteúdo do webhook já validado.
 
         Returns:
             Resultado do processamento, como ``processed`` ou ``ignored``.
         """
-        if provider is PaymentProviderEnum.STRIPE:
-            obj = event.get("data", {}).get("object", {})
-            link_id = str(obj.get("id") or "")
-            event_type = str(event.get("type") or "")
-            # Eventos de sucesso do Stripe Checkout.
-            paid = (
-                event_type == "checkout.session.completed"
-                and obj.get("payment_status") == "paid"
-            )
-            amount_cents = obj.get("amount_total")
-            currency = str(obj.get("currency") or "").upper()
-            raw_payment_id = obj.get("payment_intent")
-        else:  # RAZORPAY
-            entities = (
-                event.get("payload", {}).get("payment_link", {}).get("entity", {})
-            )
-            link_id = str(entities.get("id") or "")
-            event_type = str(event.get("event") or "")
-            paid = event_type == "payment_link.paid"
-            amount_cents = entities.get("amount")
-            currency = str(entities.get("currency") or "").upper()
-            raw_payment_id = entities.get("id")
+        obj = event.get("data", {}).get("object", {})
+        link_id = str(obj.get("id") or "")
+        event_type = str(event.get("type") or "")
+        # Eventos de sucesso do Stripe Checkout.
+        paid = (
+            event_type == "checkout.session.completed"
+            and obj.get("payment_status") == "paid"
+        )
+        amount_cents = obj.get("amount_total")
+        currency = str(obj.get("currency") or "").upper()
+        raw_payment_id = obj.get("payment_intent")
 
         if not link_id:
             # Evento sem referência ao link: nada a processar com segurança.
             logger.warning(
                 "payment_webhook_ignored provider=%s reason=missing_payment_reference",
-                provider.value,
+                PROVIDER_NAME,
             )
             log_audit(
                 "payment.webhook_ignored",
-                f"provider:{provider.value}",
-                provider=provider.value,
+                f"provider:{PROVIDER_NAME}",
+                provider=PROVIDER_NAME,
                 reason="missing_payment_reference",
             )
             return {"status": "ignored"}
@@ -530,8 +502,8 @@ class PaymentWebhookService(PaymentService):
             )
             log_audit(
                 "payment.webhook_ignored",
-                f"provider:{provider.value}",
-                provider=provider.value,
+                f"provider:{PROVIDER_NAME}",
+                provider=PROVIDER_NAME,
                 reason="unknown_payment",
             )
             return {"status": "ignored"}
@@ -539,16 +511,16 @@ class PaymentWebhookService(PaymentService):
         if payment.status == PaymentStatus.PAID.value:
             logger.info(
                 "payment_webhook_duplicate provider=%s order_id=%s payment_id=%s",
-                provider.value,
+                PROVIDER_NAME,
                 payment.order_id,
                 payment.id,
             )
             log_audit(
                 "payment.webhook_duplicate",
-                f"provider:{provider.value}",
+                f"provider:{PROVIDER_NAME}",
                 order_id=payment.order_id,
                 payment_id=payment.id,
-                provider=provider.value,
+                provider=PROVIDER_NAME,
             )
             return {"status": "already_processed"}
 
@@ -557,16 +529,16 @@ class PaymentWebhookService(PaymentService):
             # reconhecidos, sem mudar o estado para pago.
             logger.info(
                 "payment_webhook_ignored provider=%s order_id=%s payment_id=%s",
-                provider.value,
+                PROVIDER_NAME,
                 payment.order_id,
                 payment.id,
             )
             log_audit(
                 "payment.webhook_ignored",
-                f"provider:{provider.value}",
+                f"provider:{PROVIDER_NAME}",
                 order_id=payment.order_id,
                 payment_id=payment.id,
-                provider=provider.value,
+                provider=PROVIDER_NAME,
                 reason="payment_not_paid",
             )
             return {"status": "ignored"}
@@ -576,10 +548,10 @@ class PaymentWebhookService(PaymentService):
         if amount_cents is not None and int(amount_cents) != int(payment.amount_cents):
             log_audit(
                 "payment.webhook_rejected",
-                f"provider:{provider.value}",
+                f"provider:{PROVIDER_NAME}",
                 order_id=payment.order_id,
                 payment_id=payment.id,
-                provider=provider.value,
+                provider=PROVIDER_NAME,
                 reason="amount_mismatch",
             )
             logger.warning(
@@ -592,10 +564,10 @@ class PaymentWebhookService(PaymentService):
         if currency and currency != payment.currency:
             log_audit(
                 "payment.webhook_rejected",
-                f"provider:{provider.value}",
+                f"provider:{PROVIDER_NAME}",
                 order_id=payment.order_id,
                 payment_id=payment.id,
-                provider=provider.value,
+                provider=PROVIDER_NAME,
                 reason="currency_mismatch",
             )
             logger.warning(
@@ -610,16 +582,16 @@ class PaymentWebhookService(PaymentService):
         await self._mark_order_paid(payment)
         logger.info(
             "payment_webhook_processed provider=%s order_id=%s payment_id=%s",
-            provider.value,
+            PROVIDER_NAME,
             payment.order_id,
             payment.id,
         )
         log_audit(
             "payment.webhook_processed",
-            f"provider:{provider.value}",
+            f"provider:{PROVIDER_NAME}",
             order_id=payment.order_id,
             payment_id=payment.id,
-            provider=provider.value,
+            provider=PROVIDER_NAME,
         )
 
         return {"status": "processed"}

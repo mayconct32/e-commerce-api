@@ -21,7 +21,6 @@ async def _insert_pending_payment(
     db_engine,
     order_id,
     user_id,
-    provider,
     link_id,
 ) -> None:
     TestingSession = async_sessionmaker(
@@ -33,7 +32,7 @@ async def _insert_pending_payment(
             Payment(
                 order_id=order_id,
                 user_id=user_id,
-                provider=provider,
+                provider="stripe",
                 amount_cents=1000,
                 currency="BRL",
                 status=PaymentStatus.PENDING.value,
@@ -48,12 +47,12 @@ def test_create_payment_link(client, user, product, fake_provider):
     order = _create_order(client, user, product, quantity=2)
     response = client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "stripe"},
+        json={"order_id": order["id"]},
         headers=user["headers"],
     )
     assert response.status_code == 200
     body = response.json()
-    assert body["provider"] == "stripe"
+    assert "provider" not in body
     assert body["amount"] == 20.0
     assert body["currency"] == "BRL"
     assert body["payment_link"].startswith("https://pay.example/")
@@ -62,7 +61,7 @@ def test_create_payment_link(client, user, product, fake_provider):
 
 def test_create_payment_link_is_idempotent(client, user, product, fake_provider):
     order = _create_order(client, user, product)
-    payload = {"order_id": order["id"], "provider": "stripe"}
+    payload = {"order_id": order["id"]}
     first = client.post("/api/v1/payments/create-link", json=payload, headers=user["headers"]).json()
     second = client.post("/api/v1/payments/create-link", json=payload, headers=user["headers"]).json()
     # Segunda chamada reutiliza o link pendente: gateway é acionado uma
@@ -71,35 +70,22 @@ def test_create_payment_link_is_idempotent(client, user, product, fake_provider)
     assert fake_provider.create_calls == 1
 
 
-def test_create_link_rejects_different_pending_provider(
-    client, user, product, fake_provider
-):
+def test_create_link_rejects_provider_field(client, user, product):
+    """O cliente não escolhe mais provedor: campo extra é rejeitado."""
     order = _create_order(client, user, product)
-    stripe_link = client.post(
-        "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "stripe"},
-        headers=user["headers"],
-    )
-    assert stripe_link.status_code == 200
-
-    razorpay_link = client.post(
+    response = client.post(
         "/api/v1/payments/create-link",
         json={"order_id": order["id"], "provider": "razorpay"},
         headers=user["headers"],
     )
-
-    assert razorpay_link.status_code == 400
-    assert razorpay_link.json() == {
-        "detail": "pending payment link already exists for this order"
-    }
-    assert fake_provider.create_calls == 1
+    assert response.status_code == 422
 
 
 def test_create_payment_link_for_other_user_order(client, user, another_user, product):
     order = _create_order(client, user, product)
     response = client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "stripe"},
+        json={"order_id": order["id"]},
         headers=another_user["headers"],
     )
     assert response.status_code == 403
@@ -109,7 +95,7 @@ def _pay_order(client, user, product):
     order = _create_order(client, user, product)
     link = client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "stripe"},
+        json={"order_id": order["id"]},
         headers=user["headers"],
     ).json()
     link_id = link["provider_payment_link_id"]
@@ -169,7 +155,7 @@ def test_webhook_rejects_invalid_signature(client, user, product):
     order = _create_order(client, user, product)
     client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "stripe"},
+        json={"order_id": order["id"]},
         headers=user["headers"],
     )
     event = {
@@ -188,7 +174,7 @@ def test_webhook_amount_mismatch_does_not_pay(client, user, product):
     order = _create_order(client, user, product)
     link = client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "stripe"},
+        json={"order_id": order["id"]},
         headers=user["headers"],
     ).json()
     event = {
@@ -234,34 +220,14 @@ def test_webhook_unknown_payment_is_acknowledged(client):
     assert response.json()["status"] == "ignored"
 
 
-def test_razorpay_webhook_flow(client, user, product):
-    order = _create_order(client, user, product)
-    link = client.post(
-        "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "razorpay"},
-        headers=user["headers"],
-    ).json()
-    event = {
-        "event": "payment_link.paid",
-        "payload": {
-            "payment_link": {
-                "entity": {
-                    "id": link["provider_payment_link_id"],
-                    "amount": 1000,
-                    "currency": "BRL",
-                }
-            }
-        },
-    }
+def test_removed_provider_webhook_is_not_exposed(client):
+    """A rota de webhook do Razorpay deixou de existir."""
     response = client.post(
         "/api/v1/payments/webhooks/razorpay",
-        content=json.dumps(event),
+        content="{}",
         headers={"x-razorpay-signature": "valid-signature"},
     )
-    assert response.status_code == 200
-    assert response.json()["status"] == "processed"
-    fetched = client.get(f"/api/v1/orders/{order['id']}", headers=user["headers"]).json()
-    assert fetched["payment_status"] == "PAID"
+    assert response.status_code in {404, 405}
 
 
 def test_verify_payment_confirms_and_is_idempotent(client, user, product, fake_provider):
@@ -269,12 +235,12 @@ def test_verify_payment_confirms_and_is_idempotent(client, user, product, fake_p
     fake_provider.set_paid(link_id)
     payload = {
         "order_id": order["id"],
-        "provider": "stripe",
         "payment_id": link_id,
     }
     response = client.post("/api/v1/payments/verify", json=payload, headers=user["headers"])
     assert response.status_code == 200
     body = response.json()
+    assert "provider" not in body
     assert body["payment_status"] == "PAID"
     assert body["order_status"] == "CONFIRMED"
 
@@ -289,13 +255,12 @@ def test_second_payment_is_persisted_after_order_is_already_paid(
     client, user, product, fake_provider, db_engine
 ):
     order, _ = _pay_order(client, user, product)
-    link_id = "razorpay-link"
+    link_id = "stripe-link-2"
     asyncio.run(
         _insert_pending_payment(
             db_engine,
             order["id"],
             user["id"],
-            "razorpay",
             link_id,
         )
     )
@@ -306,7 +271,6 @@ def test_second_payment_is_persisted_after_order_is_already_paid(
     }
     payload = {
         "order_id": order["id"],
-        "provider": "razorpay",
         "payment_id": link_id,
     }
 
@@ -332,7 +296,7 @@ def test_verify_payment_gateway_fetch(client, user, product, fake_provider):
     order = _create_order(client, user, product)
     link = client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "stripe"},
+        json={"order_id": order["id"]},
         headers=user["headers"],
     ).json()
     fake_provider.set_paid(link["provider_payment_link_id"])
@@ -340,7 +304,6 @@ def test_verify_payment_gateway_fetch(client, user, product, fake_provider):
         "/api/v1/payments/verify",
         json={
             "order_id": order["id"],
-            "provider": "stripe",
             "payment_id": link["provider_payment_link_id"],
         },
         headers=user["headers"],
@@ -356,13 +319,13 @@ def test_verify_rejects_payment_from_another_order(client, user, product, fake_p
     order_a = _create_order(client, user, product)
     client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order_a["id"], "provider": "stripe"},
+        json={"order_id": order_a["id"]},
         headers=user["headers"],
     )
     order_b = _create_order(client, user, product)
     link_b = client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order_b["id"], "provider": "stripe"},
+        json={"order_id": order_b["id"]},
         headers=user["headers"],
     ).json()
     fake_provider.set_paid(link_b["provider_payment_link_id"])
@@ -371,7 +334,6 @@ def test_verify_rejects_payment_from_another_order(client, user, product, fake_p
         "/api/v1/payments/verify",
         json={
             "order_id": order_a["id"],
-            "provider": "stripe",
             "payment_id": link_b["provider_payment_link_id"],
         },
         headers=user["headers"],
@@ -389,13 +351,13 @@ def test_verify_rejects_payment_from_another_user(
     order = _create_order(client, user, product)
     client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "stripe"},
+        json={"order_id": order["id"]},
         headers=user["headers"],
     )
     other_order = _create_order(client, another_user, product)
     other_link = client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": other_order["id"], "provider": "stripe"},
+        json={"order_id": other_order["id"]},
         headers=another_user["headers"],
     ).json()
     fake_provider.set_paid(other_link["provider_payment_link_id"])
@@ -404,7 +366,6 @@ def test_verify_rejects_payment_from_another_user(
         "/api/v1/payments/verify",
         json={
             "order_id": order["id"],
-            "provider": "stripe",
             "payment_id": other_link["provider_payment_link_id"],
         },
         headers=user["headers"],
@@ -419,7 +380,7 @@ def test_create_link_after_order_paid_rejected(client, user, product, fake_provi
     order, _ = _pay_order(client, user, product)
     response = client.post(
         "/api/v1/payments/create-link",
-        json={"order_id": order["id"], "provider": "razorpay"},
+        json={"order_id": order["id"]},
         headers=user["headers"],
     )
     # Pedido pago não abre nova tentativa de pagamento (evita dupla
@@ -431,7 +392,7 @@ def test_verify_unknown_payment_404(client, user, product):
     order = _create_order(client, user, product)
     response = client.post(
         "/api/v1/payments/verify",
-        json={"order_id": order["id"], "provider": "stripe", "payment_id": "cs_missing"},
+        json={"order_id": order["id"], "payment_id": "cs_missing"},
         headers=user["headers"],
     )
     assert response.status_code == 404

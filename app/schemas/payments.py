@@ -1,24 +1,27 @@
-from pydantic import BaseModel
-
-from app.enums import PaymentProviderEnum
+from pydantic import BaseModel, ConfigDict
 
 
 class CreatePaymentLinkRequest(BaseModel):
-    """Escolha de provedor para gerar o link de pagamento de um pedido.
+    """Pedido que receberá o link de pagamento.
 
-    Valores, status e moeda não são aceitos aqui: são calculados no
+    O provedor não é escolhido pelo cliente: a aplicação usa somente o
+    Stripe. Campos desconhecidos são rejeitados para que um payload
+    antigo (``"provider": "razorpay"``) falhe explicitamente em vez de
+    gerar silenciosamente um link Stripe.
+
+    Valores, status e moeda também não são aceitos: são calculados no
     servidor a partir do pedido e dos produtos no banco.
     """
 
+    model_config = ConfigDict(extra="forbid")
+
     order_id: int
-    provider: PaymentProviderEnum
 
 
 class PaymentLinkResponse(BaseModel):
     """Dados do link gerado (ou pendente) para o pedido."""
 
     order_id: int
-    provider: PaymentProviderEnum
     amount: float
     currency: str
     payment_link: str
@@ -28,10 +31,10 @@ class PaymentLinkResponse(BaseModel):
 class VerifyPaymentRequest(BaseModel):
     """Solicitação de confirmação de pagamento na volta do gateway."""
 
+    model_config = ConfigDict(extra="forbid")
+
     order_id: int
-    provider: PaymentProviderEnum
-    # id do pagamento retornado pelo provedor na URL de retorno;
-    # é uma string tanto para Stripe (cs_...) quanto para Razorpay.
+    # id da sessão de checkout retornado pelo Stripe na URL de retorno.
     payment_id: str
 
 
@@ -41,5 +44,4 @@ class PaymentVerifyResponse(BaseModel):
     order_id: int
     payment_status: str
     order_status: str
-    provider: PaymentProviderEnum
     payment_id: str

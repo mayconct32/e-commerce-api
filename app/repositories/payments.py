@@ -44,31 +44,8 @@ class PaymentRepository(PaymentRepositoryProtocol):
         await self.db.refresh(payment)
         return payment
 
-    async def get_pending_by_order_and_provider(
-        self, order_id: int, provider: str
-    ) -> Payment | None:
-        """Busca o link pendente de um pedido e provedor.
-
-        Args:
-            order_id: Identificador do pedido.
-            provider: Nome do provedor.
-
-        Returns:
-            Pagamento pendente ou ``None``.
-        """
-        statement = (
-            select(Payment)
-            .where(
-                Payment.order_id == order_id,
-                Payment.provider == provider,
-                Payment.status == PaymentStatus.PENDING.value,
-            )
-            .order_by(Payment.id.desc())
-        )
-        return (await self.db.scalars(statement)).first()
-
     async def get_pending_by_order(self, order_id: int) -> Payment | None:
-        """Busca o link pendente do pedido, independentemente do provedor.
+        """Busca o link pendente de um pedido.
 
         Args:
             order_id: Identificador do pedido.
@@ -86,24 +63,18 @@ class PaymentRepository(PaymentRepositoryProtocol):
         )
         return (await self.db.scalars(statement)).first()
 
-    async def get_by_order_and_provider(
-        self, order_id: int, provider: str
-    ) -> Payment | None:
-        """Busca o último pagamento de um pedido e provedor.
+    async def get_by_order(self, order_id: int) -> Payment | None:
+        """Busca o último pagamento de um pedido.
 
         Args:
             order_id: Identificador do pedido.
-            provider: Nome do provedor.
 
         Returns:
             Último pagamento encontrado ou ``None``.
         """
         statement = (
             select(Payment)
-            .where(
-                Payment.order_id == order_id,
-                Payment.provider == provider,
-            )
+            .where(Payment.order_id == order_id)
             .order_by(Payment.id.desc())
         )
         return (await self.db.scalars(statement)).first()

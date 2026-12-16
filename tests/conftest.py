@@ -16,9 +16,8 @@ from sqlalchemy.pool import NullPool
 
 from app.database import get_db
 from app.main import create_app
-from app.enums import PaymentProviderEnum
 from app.payment_providers import PaymentGatewayError
-from app.dependencies import get_providers
+from app.dependencies import get_payment_provider
 
 
 class FakeProvider:
@@ -119,12 +118,9 @@ def client(db_engine, fake_provider, monkeypatch):
 
     app = create_app()
     app.dependency_overrides[get_db] = override_get_db
-    # Fakes respondem por ambos os provedores: os testes cobrem os dois
-    # caminhos (stripe/razorpay) sem credenciais nem chamadas reais.
-    app.dependency_overrides[get_providers] = lambda: {
-        PaymentProviderEnum.STRIPE: fake_provider,
-        PaymentProviderEnum.RAZORPAY: fake_provider,
-    }
+    # O fake responde pelo único provedor (Stripe): os testes cobrem os
+    # fluxos sem credenciais nem chamadas reais ao gateway.
+    app.dependency_overrides[get_payment_provider] = lambda: fake_provider
     try:
         with TestClient(app) as test_client:
             yield test_client

@@ -1,7 +1,12 @@
 from typing import Any, Protocol, TypedDict
 
 from app.config import Settings
-from app.enums import PaymentProviderEnum
+
+
+# Único provedor de pagamento suportado pela aplicação. A coluna
+# ``payments.provider`` continua existindo para preservar o histórico
+# gravado em bancos já criados; novos registros usam sempre este valor.
+PROVIDER_NAME = "stripe"
 
 
 class PaymentGatewayError(Exception):
@@ -21,14 +26,14 @@ class ProviderLinkResult(TypedDict):
 
 
 class ProviderPaymentDetails(TypedDict):
-    """Estado de um pagamento no gateway, normalizado entre provedores."""
+    """Estado de um pagamento no gateway."""
 
     payment_id: str
     amount_cents: int
     currency: str
     status: str
     is_paid: bool
-    # Algumas gateways devolvem o id da cobrança subjacente separado do
+    # Alguns gateways devolvem o id da cobrança subjacente separado do
     # id link/session; útil para conciliação.
     raw_payment_id: str | None
 
@@ -36,8 +41,8 @@ class ProviderPaymentDetails(TypedDict):
 class PaymentLinkProvider(Protocol):
     """Provedor capaz de criar links de pagamento e verificar pagamentos.
 
-    Implementado por StripePaymentLink e RazorpayPaymentLink; os testes
-    usam fakes que também satisfazem este protocolo.
+    Implementado por ``StripePaymentLink``; os testes usam um fake que
+    também satisfaz este protocolo.
     """
 
     def create_payment_link(
@@ -94,48 +99,21 @@ class PaymentLinkProvider(Protocol):
         ...
 
 
-def build_payment_providers(
-    settings: Settings,
-) -> dict[PaymentProviderEnum, PaymentLinkProvider]:
-    """Cria os provedores cujas credenciais estão configuradas.
+def build_payment_provider(settings: Settings) -> PaymentLinkProvider | None:
+    """Cria o provedor Stripe quando a API key está configurada.
 
     Args:
         settings: Configurações da aplicação.
 
     Returns:
-        Provedores disponíveis por enumeração.
+        Instância de ``StripePaymentLink`` ou ``None`` quando o provedor
+        não está configurado.
     """
-    from app.payment_providers.razorpay_provider import RazorpayPaymentLink
     from app.payment_providers.stripe_provider import StripePaymentLink
 
-    providers: dict[PaymentProviderEnum, PaymentLinkProvider] = {}
-
-    if settings.stripe_api_key:
-        providers[PaymentProviderEnum.STRIPE] = StripePaymentLink(
-            api_key=settings.stripe_api_key,
-            webhook_secret=settings.stripe_webhook_secret,
-        )
-    if settings.razorpay_key_id and settings.razorpay_key_secret:
-        providers[PaymentProviderEnum.RAZORPAY] = RazorpayPaymentLink(
-            key_id=settings.razorpay_key_id,
-            key_secret=settings.razorpay_key_secret,
-            webhook_secret=settings.razorpay_webhook_secret,
-        )
-    return providers
-
-
-def get_webhook_secret_for(provider: PaymentProviderEnum, settings: Settings) -> str:
-    """Busca o segredo de webhook de um provedor.
-
-    Args:
-        provider: Provedor solicitado.
-        settings: Configurações da aplicação.
-
-    Returns:
-        Segredo configurado ou uma string vazia.
-    """
-    if provider is PaymentProviderEnum.STRIPE:
-        return settings.stripe_webhook_secret or ""
-    if provider is PaymentProviderEnum.RAZORPAY:
-        return settings.razorpay_webhook_secret or ""
-    return ""
+    if not settings.stripe_api_key:
+        return None
+    return StripePaymentLink(
+        api_key=settings.stripe_api_key,
+        webhook_secret=settings.stripe_webhook_secret,
+    )

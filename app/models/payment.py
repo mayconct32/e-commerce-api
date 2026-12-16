@@ -11,8 +11,12 @@ class Payment(Base):
     """Registro de uma tentativa de pagamento associada a um Order.
 
     Moeda e valor em centavos, comprados pelo backend: o cliente nunca
-    envia valores. Idempotência por provedor: um único payment link
-    pendente por (order_id, provider) — evita links duplicados.
+    envia valores. Um único payment link pendente por pedido — evita
+    links duplicados.
+
+    O Stripe é o único provedor suportado. A coluna ``provider`` é
+    mantida com o valor ``"stripe"`` para preservar o histórico de bases
+    já criadas e a restrição única ``uq_payments_order_provider_link``.
     """
 
     __tablename__ = "payments"

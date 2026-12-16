@@ -1,7 +1,7 @@
 [project]
 name = "payment"
 version = "0.2.0"
-description = "E-commerce FastAPI com pagamentos Stripe e Razorpay"
+description = "E-commerce FastAPI com pagamentos via Stripe"
 authors = [
     {name = "mayconct32",email = "maycon326754@gmail.com"}
 ]
@@ -18,7 +18,6 @@ dependencies = [
     "asyncpg (>=0.29,<1.0)",
     "aiomysql (>=0.2,<1.0)",
     "stripe (>=13.0,<14.0)",
-    "razorpay (>=2.0,<3.0)",
     "pyjwt (>=2.10,<3.0)",
     "bcrypt (>=5.0,<6.0)",
     "python-multipart (>=0.0.20,<0.1)",

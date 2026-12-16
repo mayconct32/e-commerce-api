@@ -1,14 +1,14 @@
 # E-commerce
 
-E-commerce em **FastAPI + SQLAlchemy** com pedidos e pagamentos via **Stripe Checkout** e **Razorpay Payment Link**, autenticação JWT e valores sempre calculados no servidor.
+E-commerce em **FastAPI + SQLAlchemy** com pedidos e pagamentos via **Stripe Checkout**, autenticação JWT e valores sempre calculados no servidor.
 
 ## Funcionalidades
 
 - **Usuários**: cadastro, login (OAuth2 password + JWT Bearer), consulta/atualização do próprio perfil, listagem exclusiva de ADMIN. Senhas com hash bcrypt.
 - **Produtos**: CRUD administrativo (criar/atualizar/desativar), listagem pública com paginação (`X-Total-Count`), preço em reais convertido para centavos no servidor.
 - **Pedidos**: criados apenas com `product_id` + `quantity`; nomes, preços unitários e total são resolvidos no banco (`OrderItem` congela o preço da compra). Consulta restrita ao dono (ou ADMIN).
-- **Pagamentos**: link por (pedido, provedor) com idempotência — pedir novamente reutiliza o link pendente em vez de gerar cobrança nova. Verificação sempre contra o gateway (consulta direta ou webhook assinado), com comparação de valor e moeda BRL. Estados: pedido `PENDING → CONFIRMED`, pagamento `PENDING → PAID`.
-- **Webhooks**: `POST /api/v1/payments/webhooks/{stripe|razorpay}` verificam assinatura (HMAC) antes de processar; eventos repetidos são ignorados.
+- **Pagamentos**: link por pedido com idempotência — pedir novamente reutiliza o link pendente em vez de gerar cobrança nova. O Stripe é o único provedor: o cliente informa apenas o pedido (`order_id`), nunca o gateway. Verificação sempre contra o gateway (consulta direta ou webhook assinado), com comparação de valor e moeda BRL. Estados: pedido `PENDING → CONFIRMED`, pagamento `PENDING → PAID`.
+- **Webhooks**: `POST /api/v1/payments/webhooks/stripe` verifica assinatura (HMAC) antes de processar; eventos repetidos são ignorados.
 - **Rate limit**: cada endpoint da API permite até 6 requisições por minuto, por endereço IP; excesso retorna HTTP 429.
 
 ## Como executar
@@ -18,7 +18,7 @@ python -m venv .venv
 
 source .venv/bin/activate
 
-pip install fastapi uvicorn "sqlalchemy[asyncio]" aiosqlite asyncpg aiomysql pydantic pydantic-settings stripe razorpay pyjwt bcrypt email-validator python-multipart slowapi
+pip install fastapi uvicorn "sqlalchemy[asyncio]" aiosqlite asyncpg aiomysql pydantic pydantic-settings stripe pyjwt bcrypt email-validator python-multipart slowapi
 
 cp .env.example .env   
 
@@ -34,12 +34,11 @@ As configurações vêm do ambiente do processo e, em desenvolvimento, do arquiv
 | Variável | Obrigatória | Descrição |
 | --- | --- | --- |
 | `APP_ENV` | sim | `dev` ou `prod`. |
-| `BASE_URL` | sim | URL pública base, usada nas URLs de retorno dos gateways. |
+| `BASE_URL` | sim | URL pública base, usada nas URLs de retorno do gateway. |
 | `DATABASE_URL` | sim | SQLite, PostgreSQL ou MySQL. A aplicação usa os drivers assíncronos `aiosqlite`, `asyncpg` ou `aiomysql`, respectivamente; URLs sem o sufixo do driver são convertidas automaticamente. |
 | `SECRET_KEY` | sim | Chave JWT com pelo menos 32 caracteres (gere com `openssl rand -hex 32`). |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | sim | Validade do token em minutos. |
 | `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | não | Credenciais Stripe (o provedor só é habilitado se a API key estiver presente). |
-| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | não | Credenciais Razorpay. |
 
 A aplicação falha na inicialização se qualquer variável obrigatória estiver ausente ou vazia. `SECRET_KEY` também precisa ter pelo menos 32 caracteres.
 
@@ -60,4 +59,4 @@ pip install pytest httpx
 python -m pytest -q
 ```
 
-A suíte usa SQLite em memória e provedores de pagamento fake (injeção via dependency overrides) — nenhuma chamada real de gateway.
+A suíte usa SQLite em memória e um provedor de pagamento fake (injeção via dependency overrides) — nenhuma chamada real de gateway.

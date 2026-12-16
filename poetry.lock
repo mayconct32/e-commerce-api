@@ -1086,21 +1086,6 @@ files = [
 ]
 
 [[package]]
-name = "razorpay"
-version = "2.0.1"
-description = "Razorpay Python Client"
-optional = false
-python-versions = "*"
-groups = ["main"]
-files = [
-    {file = "razorpay-2.0.1-py3-none-any.whl", hash = "sha256:e6a60c78203a3e1d3fc428e6fadf15bc67f75bd67217eaf9dc9925c87e98bc7a"},
-    {file = "razorpay-2.0.1.tar.gz", hash = "sha256:a766b9019e496c995906f75c31900bff8b2709bea251f1771925d742cba53e5b"},
-]
-
-[package.dependencies]
-requests = "*"
-
-[[package]]
 name = "requests"
 version = "2.34.2"
 description = "Python HTTP for Humans."
@@ -1473,4 +1458,4 @@ dev = ["pytest", "setuptools"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.13,<4.0"
-content-hash = "5a765049ec05bce38d2cdbc69a4db3254e4aee0bde1bcd9ab68f73751241fa98"
+content-hash = "735b9e61df2a17d3e9c2adfd817554a15ab0e8afdf0ce75303aae4f778203b43"
