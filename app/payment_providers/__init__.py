@@ -3,9 +3,6 @@ from typing import Any, Protocol, TypedDict
 from app.config import Settings
 
 
-# Único provedor de pagamento suportado pela aplicação. A coluna
-# ``payments.provider`` continua existindo para preservar o histórico
-# gravado em bancos já criados; novos registros usam sempre este valor.
 PROVIDER_NAME = "stripe"
 
 
@@ -26,15 +23,21 @@ class ProviderLinkResult(TypedDict):
 
 
 class ProviderPaymentDetails(TypedDict):
-    """Estado de um pagamento no gateway."""
+    """Estado de um pagamento no gateway.
+
+    ``is_open`` indica que o link ainda pode ser reutilizado. Quando ele
+    não está aberto nem pago, ``is_terminal_unpaid`` diferencia um link
+    expirado/cancelado (que pode ser substituído) de um pagamento ainda
+    em processamento (que não deve gerar uma nova cobrança).
+    """
 
     payment_id: str
     amount_cents: int
     currency: str
     status: str
     is_paid: bool
-    # Alguns gateways devolvem o id da cobrança subjacente separado do
-    # id link/session; útil para conciliação.
+    is_open: bool  # mostra se o link ainda é válido para pagamento e se pode ser reutilizado
+    is_terminal_unpaid: bool  # identifica se terminou/expirou sem pagamento
     raw_payment_id: str | None
 
 

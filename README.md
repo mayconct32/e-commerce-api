@@ -7,8 +7,8 @@ E-commerce em **FastAPI + SQLAlchemy** com pedidos e pagamentos via **Stripe Che
 - **Usuários**: cadastro, login (OAuth2 password + JWT Bearer), consulta/atualização do próprio perfil, listagem exclusiva de ADMIN. Senhas com hash bcrypt.
 - **Produtos**: CRUD administrativo (criar/atualizar/desativar), listagem pública com paginação (`X-Total-Count`), preço em reais convertido para centavos no servidor.
 - **Pedidos**: criados apenas com `product_id` + `quantity`; nomes, preços unitários e total são resolvidos no banco (`OrderItem` congela o preço da compra). Consulta restrita ao dono (ou ADMIN).
-- **Pagamentos**: link por pedido com idempotência — pedir novamente reutiliza o link pendente em vez de gerar cobrança nova. O Stripe é o único provedor: o cliente informa apenas o pedido (`order_id`), nunca o gateway. Verificação sempre contra o gateway (consulta direta ou webhook assinado), com comparação de valor e moeda BRL. Estados: pedido `PENDING → CONFIRMED`, pagamento `PENDING → PAID`.
-- **Webhooks**: `POST /api/v1/payments/webhooks/stripe` verifica assinatura (HMAC) antes de processar; eventos repetidos são ignorados.
+- **Pagamentos**: link por pedido com idempotência — pedir novamente reutiliza o link pendente em vez de gerar cobrança nova; se a sessão expirou ou foi cancelada/recusada, o pagamento é marcado `FAILED` e um novo link pode ser criado. O Stripe é o único provedor: o cliente informa apenas o pedido (`order_id`), nunca o gateway. Verificação sempre contra o gateway (consulta direta ou webhook assinado), com comparação de valor e moeda BRL. Estados: pedido `PENDING → CONFIRMED`; pagamento `PENDING → PAID` ou `FAILED`.
+- **Webhooks**: `POST /api/v1/payments/webhooks/stripe` verifica assinatura (HMAC) antes de processar; cobre pagamento imediato (`checkout.session.completed`), assíncrono (`checkout.session.async_payment_succeeded`/`async_payment_failed`) e expiração (`checkout.session.expired`). Eventos repetidos ou fora de ordem são idempotentes e um pagamento confirmado não é rebaixado.
 - **Rate limit**: cada endpoint da API permite até 6 requisições por minuto, por endereço IP; excesso retorna HTTP 429.
 
 ## Como executar

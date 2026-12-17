@@ -103,13 +103,16 @@ class StripePaymentLink:
             logger.exception("failed to fetch stripe payment details")
             raise PaymentGatewayError("unable to fetch payment details") from None
 
+        session_status = str(getattr(session, "status", "") or "")
         is_paid = session.payment_status == "paid"
         return ProviderPaymentDetails(
             payment_id=session.id,
             amount_cents=int(session.amount_total or 0),
             currency=str(session.currency or "").upper(),
-            status=str(session.payment_status),
+            status=session_status or str(session.payment_status or ""),
             is_paid=is_paid,
+            is_open=session_status == "open",
+            is_terminal_unpaid=session_status == "expired",
             raw_payment_id=getattr(session, "payment_intent", None),
         )
 

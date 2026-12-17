@@ -1,5 +1,5 @@
 import logging
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -19,6 +19,7 @@ from app.payment_providers import (
     PROVIDER_NAME,
     PaymentGatewayError,
     PaymentLinkProvider,
+    ProviderPaymentDetails,
 )
 from app.repositories import interfaces
 from app.repositories.orders import OrderRepository
@@ -32,6 +33,22 @@ from app.schemas.payments import (
 
 
 logger = logging.getLogger(__name__)
+
+# nome dos eventos
+_PAID_WEBHOOK_EVENTS = frozenset(
+    {
+        "checkout.session.completed",
+        "checkout.session.async_payment_succeeded",
+    }
+)
+
+
+_TERMINAL_UNPAID_WEBHOOK_EVENTS = frozenset(
+    {
+        "checkout.session.expired",
+        "checkout.session.async_payment_failed",
+    }
+)
 
 
 class PaymentService:
@@ -143,12 +160,146 @@ class PaymentService:
         if order is None:  # pragma: no cover - FK garante o pedido
             raise NotFoundError("order not found")
 
+        payment_was_paid = payment.status == PaymentStatus.PAID.value
         payment.status = PaymentStatus.PAID.value
-        order_was_pending = order.payment_status != PaymentStatus.PAID.value
-        if order_was_pending:
+        order_was_paid = order.payment_status == PaymentStatus.PAID.value
+        if not order_was_paid:
             order.payment_status = PaymentStatus.PAID.value
             order.status = OrderStatus.CONFIRMED.value
+        if not payment_was_paid or not order_was_paid:
+            await self.db.commit()
+
+    async def _fetch_provider_details(
+        self,
+        provider: PaymentLinkProvider,
+        payment: Payment,
+    ) -> ProviderPaymentDetails:
+        """Consulta no gateway o estado atual de um link já registrado.
+
+        Args:
+            provider: Provedor configurado que criou o link.
+            payment: Pagamento com o identificador do link no gateway.
+
+        Returns:
+            Estado normalizado do link no provedor.
+
+        Raises:
+            PaymentProviderUnavailableError: Quando o gateway não responde.
+        """
+        try:
+            return await run_in_threadpool(
+                provider.get_payment_details, payment.provider_payment_link_id
+            )
+        except PaymentGatewayError as exc:
+            logger.exception(
+                "payment_link_status_check_failed payment_id=%s provider=%s",
+                payment.id,
+                payment.provider,
+            )
+            log_audit(
+                "payment.link_status_check_failed",
+                payment.user_id,
+                order_id=payment.order_id,
+                payment_id=payment.id,
+                provider=payment.provider,
+                reason="provider_error",
+            )
+            raise PaymentProviderUnavailableError(str(exc)) from exc
+
+    async def _mark_payment_failed(
+        self,
+        payment: Payment,
+        *,
+        actor: int | str,
+        reason: str,
+    ) -> None:
+        """Marca como FAILED um pagamento que não pode mais ser reutilizado.
+
+        Só altera pagamentos ainda pendentes: um pagamento já pago nunca é
+        rebaixado e um pagamento já falho permanece como está.
+
+        Args:
+            payment: Pagamento expirado, cancelado ou recusado.
+            actor: Usuário ou origem que detectou o encerramento.
+            reason: Motivo controlado para auditoria.
+        """
+        if payment.status != PaymentStatus.PENDING.value:
+            return
+
+        payment.status = PaymentStatus.FAILED.value
         await self.db.commit()
+        logger.info(
+            "payment_link_failed order_id=%s payment_id=%s provider=%s reason=%s",
+            payment.order_id,
+            payment.id,
+            payment.provider,
+            reason,
+        )
+        log_audit(
+            "payment.link_failed",
+            actor,
+            order_id=payment.order_id,
+            payment_id=payment.id,
+            provider=payment.provider,
+            reason=reason,
+        )
+
+    async def _refresh_pending_payment(
+        self,
+        provider: PaymentLinkProvider,
+        payment: Payment,
+        actor: int | str,
+    ) -> Literal["paid", "open", "failed", "processing"]:
+        """Reconcilia o estado local de um link pendente com o gateway.
+
+        Args:
+            provider: Provedor configurado que criou o link.
+            payment: Pagamento pendente encontrado no banco.
+            actor: Usuário que está tentando criar o novo link.
+
+        Returns:
+            ``paid`` quando o gateway confirma o pagamento, ``open`` quando
+            o link ainda pode ser reutilizado, ``failed`` quando ele foi
+            encerrado e pode ser substituído, ou ``processing`` quando há
+            um pagamento assíncrono ainda em andamento.
+
+        Raises:
+            PaymentProviderUnavailableError: Quando o gateway não responde.
+        """
+        details = await self._fetch_provider_details(provider, payment)
+
+        if details["is_paid"]:
+            payment.provider_payment_id = (
+                details["raw_payment_id"] or details["payment_id"]
+            )
+            await self._mark_order_paid(payment)
+            logger.info(
+                "payment_link_already_paid order_id=%s payment_id=%s provider=%s",
+                payment.order_id,
+                payment.id,
+                payment.provider,
+            )
+            log_audit(
+                "payment.link_already_paid",
+                actor,
+                order_id=payment.order_id,
+                payment_id=payment.id,
+                provider=payment.provider,
+            )
+            return "paid"
+
+        if details["is_open"]:
+            return "open"
+
+        if details["is_terminal_unpaid"]:
+            await self._mark_payment_failed(
+                payment,
+                actor=actor,
+                reason=details["status"] or "expired_or_cancelled",
+            )
+            return "failed"
+
+        return "processing"
 
 
 class PaymentLinkService(PaymentService):
@@ -195,28 +346,71 @@ class PaymentLinkService(PaymentService):
             )
             raise
 
+        provider = self._require_provider()
         existing_payment = await self.payment_repository.get_pending_by_order(order.id)
         if existing_payment is not None:
-            logger.info(
-                "payment_link_reused order_id=%s provider=%s",
-                order.id,
-                PROVIDER_NAME,
+            state = await self._refresh_pending_payment(
+                provider, existing_payment, current_user.id
             )
-            log_audit(
-                "payment.link_reused",
-                current_user.id,
-                order_id=order.id,
-                provider=PROVIDER_NAME,
-            )
-            return PaymentLinkResponse(
-                order_id=order.id,
-                amount=existing_payment.amount_cents / 100,
-                currency=existing_payment.currency,
-                payment_link=existing_payment.payment_link_uri,
-                provider_payment_link_id=existing_payment.provider_payment_link_id,
-            )
+            if state == "paid":
+                logger.warning(
+                    "payment_link_creation_rejected actor_id=%s order_id=%s payment_id=%s reason=order_already_paid",
+                    current_user.id,
+                    order.id,
+                    existing_payment.id,
+                )
+                log_audit(
+                    "payment.link_creation_rejected",
+                    current_user.id,
+                    order_id=order.id,
+                    payment_id=existing_payment.id,
+                    provider=PROVIDER_NAME,
+                    reason="order_already_paid",
+                )
+                raise InvalidOperationError("order is already paid")
+            if state == "open":
+                logger.info(
+                    "payment_link_reused order_id=%s payment_id=%s provider=%s",
+                    order.id,
+                    existing_payment.id,
+                    PROVIDER_NAME,
+                )
+                log_audit(
+                    "payment.link_reused",
+                    current_user.id,
+                    order_id=order.id,
+                    payment_id=existing_payment.id,
+                    provider=PROVIDER_NAME,
+                )
+                return PaymentLinkResponse(
+                    order_id=order.id,
+                    amount=existing_payment.amount_cents / 100,
+                    currency=existing_payment.currency,
+                    payment_link=existing_payment.payment_link_uri,
+                    provider_payment_link_id=existing_payment.provider_payment_link_id,
+                )
+            if state == "processing":
+                # Enquanto um está processando, nao cria outro. Criar outro 
+                # link geraria cobrança duplicada se o primeiro for confirmado 
+                # depois.
+                logger.warning(
+                    "payment_link_creation_rejected actor_id=%s order_id=%s payment_id=%s reason=payment_processing",
+                    current_user.id,
+                    order.id,
+                    existing_payment.id,
+                )
+                log_audit(
+                    "payment.link_creation_rejected",
+                    current_user.id,
+                    order_id=order.id,
+                    payment_id=existing_payment.id,
+                    provider=PROVIDER_NAME,
+                    reason="payment_processing",
+                )
+                raise InvalidOperationError("payment is being processed")
+            # state == "failed": o link encerrado já foi marcado FAILED; a
+            # tentativa segue para a criação de um novo link.
 
-        provider = self._require_provider()
         try:
             await self.db.commit()
             provider_response = await run_in_threadpool(
@@ -392,25 +586,74 @@ class PaymentVerificationService(PaymentService):
             )
             raise InvalidOperationError("payment does not belong to this order")
 
-        # Valor do pagamento (centavos) deve corresponder ao cobrado pelo
-        # servidor; divergentes indicam manipulação ou cobrança errada.
-        if int(provider_payment["amount_cents"]) != int(payment.amount_cents):
+        if provider_payment["is_paid"]:
+            # Valor (centavos) e moeda confirmados pelo gateway devem
+            # corresponder ao cobrado e registrado pelo servidor;
+            # divergentes indicam manipulação ou cobrança errada.
+            if int(provider_payment["amount_cents"]) != int(payment.amount_cents):
+                log_audit(
+                    "payment.verification_rejected",
+                    current_user.id,
+                    order_id=order.id,
+                    payment_id=payment.id,
+                    provider=PROVIDER_NAME,
+                    reason="amount_mismatch",
+                )
+                logger.warning(
+                    "payment amount mismatch: expected %s got %s (order %s)",
+                    payment.amount_cents,
+                    provider_payment["amount_cents"],
+                    order.id,
+                )
+                raise InvalidOperationError("payment amount does not match order amount")
+            currency = str(provider_payment["currency"] or "").upper()
+            if currency and currency != payment.currency:
+                log_audit(
+                    "payment.verification_rejected",
+                    current_user.id,
+                    order_id=order.id,
+                    payment_id=payment.id,
+                    provider=PROVIDER_NAME,
+                    reason="currency_mismatch",
+                )
+                logger.warning(
+                    "payment currency mismatch: expected %s got %s (order %s)",
+                    payment.currency,
+                    currency,
+                    order.id,
+                )
+                raise InvalidOperationError(
+                    "payment currency does not match order currency"
+                )
+        elif (
+            provider_payment["is_terminal_unpaid"]
+            or payment.status == PaymentStatus.FAILED.value
+        ):
+            # Link expirado/cancelado/recusado: encerra a tentativa para
+            # permitir um novo link. Um pagamento já PAID é tratado antes
+            # e nunca chega aqui.
+            if payment.status == PaymentStatus.PENDING.value:
+                await self._mark_payment_failed(
+                    payment,
+                    actor=current_user.id,
+                    reason=provider_payment["status"] or "expired_or_cancelled",
+                )
+            logger.warning(
+                "payment_verification_rejected actor_id=%s order_id=%s payment_id=%s reason=link_expired_or_cancelled",
+                current_user.id,
+                order.id,
+                payment.id,
+            )
             log_audit(
                 "payment.verification_rejected",
                 current_user.id,
                 order_id=order.id,
                 payment_id=payment.id,
                 provider=PROVIDER_NAME,
-                reason="amount_mismatch",
+                reason="link_expired_or_cancelled",
             )
-            logger.warning(
-                "payment amount mismatch: expected %s got %s (order %s)",
-                payment.amount_cents,
-                provider_payment["amount_cents"],
-                order.id,
-            )
-            raise InvalidOperationError("payment amount does not match order amount")
-        if not provider_payment["is_paid"]:
+            raise InvalidOperationError("payment link expired or cancelled")
+        elif provider_payment["is_open"]:
             logger.warning(
                 "payment_verification_rejected actor_id=%s order_id=%s reason=payment_not_completed",
                 current_user.id,
@@ -425,6 +668,22 @@ class PaymentVerificationService(PaymentService):
                 reason="payment_not_completed",
             )
             raise InvalidOperationError("payment not completed")
+        else:
+            logger.warning(
+                "payment_verification_rejected actor_id=%s order_id=%s payment_id=%s reason=payment_processing",
+                current_user.id,
+                order.id,
+                payment.id,
+            )
+            log_audit(
+                "payment.verification_rejected",
+                current_user.id,
+                order_id=order.id,
+                payment_id=payment.id,
+                provider=PROVIDER_NAME,
+                reason="payment_processing",
+            )
+            raise InvalidOperationError("payment is being processed")
 
         payment.provider_payment_id = (
             provider_payment["raw_payment_id"] or provider_payment["payment_id"]
@@ -467,10 +726,24 @@ class PaymentWebhookService(PaymentService):
         obj = event.get("data", {}).get("object", {})
         link_id = str(obj.get("id") or "")
         event_type = str(event.get("type") or "")
-        # Eventos de sucesso do Stripe Checkout.
+        session_status = str(obj.get("status") or "")
+        # Confirma apenas eventos de sucesso do Checkout com pagamento
+        # efetivamente recebido; pagamentos assíncronos só são confirmados
+        # quando o Stripe avisa que o valor foi capturado.
         paid = (
-            event_type == "checkout.session.completed"
+            event_type in _PAID_WEBHOOK_EVENTS
             and obj.get("payment_status") == "paid"
+        )
+        # "expired" é o estado terminal de uma Checkout Session não paga;
+        # a falha de pagamento assíncrono também encerra a tentativa.
+        terminal_unpaid = (
+            event_type in _TERMINAL_UNPAID_WEBHOOK_EVENTS
+            or session_status == "expired"
+        )
+        terminal_reason = (
+            "async_payment_failed"
+            if event_type == "checkout.session.async_payment_failed"
+            else "expired"
         )
         amount_cents = obj.get("amount_total")
         currency = str(obj.get("currency") or "").upper()
@@ -508,6 +781,31 @@ class PaymentWebhookService(PaymentService):
             )
             return {"status": "ignored"}
 
+        # A sessão pertence ao pedido gravado no registro de pagamento; se
+        # o evento trouxer metadados de pedido, eles precisam concordar.
+        metadata = obj.get("metadata")
+        metadata_order_id = (
+            metadata.get("order_id") if isinstance(metadata, dict) else None
+        )
+        if metadata_order_id is not None and str(metadata_order_id) != str(
+            payment.order_id
+        ):
+            logger.warning(
+                "payment_webhook_rejected provider=%s order_id=%s payment_id=%s reason=order_mismatch",
+                PROVIDER_NAME,
+                payment.order_id,
+                payment.id,
+            )
+            log_audit(
+                "payment.webhook_rejected",
+                f"provider:{PROVIDER_NAME}",
+                order_id=payment.order_id,
+                payment_id=payment.id,
+                provider=PROVIDER_NAME,
+                reason="order_mismatch",
+            )
+            return {"status": "order_mismatch"}
+
         if payment.status == PaymentStatus.PAID.value:
             logger.info(
                 "payment_webhook_duplicate provider=%s order_id=%s payment_id=%s",
@@ -524,9 +822,41 @@ class PaymentWebhookService(PaymentService):
             )
             return {"status": "already_processed"}
 
+        if terminal_unpaid and not paid:
+            if payment.status == PaymentStatus.FAILED.value:
+                logger.info(
+                    "payment_webhook_duplicate provider=%s order_id=%s payment_id=%s reason=link_already_failed",
+                    PROVIDER_NAME,
+                    payment.order_id,
+                    payment.id,
+                )
+                log_audit(
+                    "payment.webhook_duplicate",
+                    f"provider:{PROVIDER_NAME}",
+                    order_id=payment.order_id,
+                    payment_id=payment.id,
+                    provider=PROVIDER_NAME,
+                    reason="link_already_failed",
+                )
+                return {"status": "already_processed"}
+
+            await self._mark_payment_failed(
+                payment,
+                actor=f"provider:{PROVIDER_NAME}",
+                reason=terminal_reason,
+            )
+            logger.info(
+                "payment_webhook_link_failed provider=%s order_id=%s payment_id=%s reason=%s",
+                PROVIDER_NAME,
+                payment.order_id,
+                payment.id,
+                terminal_reason,
+            )
+            return {"status": "processed"}
+
         if not paid:
-            # Outros eventos (expirados, cancelados, criados) são apenas
-            # reconhecidos, sem mudar o estado para pago.
+            # Outros eventos (criados, pagamento assíncrono ainda em
+            # andamento) são apenas reconhecidos, sem mudar o estado.
             logger.info(
                 "payment_webhook_ignored provider=%s order_id=%s payment_id=%s",
                 PROVIDER_NAME,
