@@ -27,6 +27,30 @@ uvicorn main:app --reload
 
 Documentação interativa: `http://localhost:8000/docs`.
 
+## Docker
+
+Build e execução:
+
+```bash
+docker build -t e-commerce-api .
+docker run --rm -p 8000:8000 --env-file .env e-commerce-api
+```
+
+A API ficará disponível em `http://localhost:8000`, com a documentação em `http://localhost:8000/docs`.
+
+O `.dockerignore` mantém fora do build context arquivos locais como `.env`, `venv/`, `tests/`, `README.md`, logs, caches e bancos SQLite.
+
+Para persistir o banco SQLite e os logs fora do container:
+
+```bash
+docker run --rm -p 8000:8000 \
+  --env-file .env \
+  -e DATABASE_URL=sqlite:////code/data/dev.db \
+  -v "$PWD/data:/code/data" \
+  -v "$PWD/logs:/code/logs" \
+  e-commerce-api
+```
+
 ## Variáveis de ambiente
 
 As configurações vêm do ambiente do processo e, em desenvolvimento, do arquivo `.env` na raiz do projeto (carregado independentemente do diretório de onde a aplicação é iniciada). Copie `.env.example` para `.env` e preencha os valores; o `.env` não é versionado.

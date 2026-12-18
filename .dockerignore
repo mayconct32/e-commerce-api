@@ -1,0 +1,22 @@
+# Arquivos inúteis dentro de /app
+app/**/__pycache__/
+app/**/*.py[cod]
+
+# Arquivos locais que não devem ser enviados no build context
+.git/
+.env
+.env.*
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+logs/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+tests/
+README.md
