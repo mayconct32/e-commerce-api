@@ -24,6 +24,7 @@ from app.payment_providers import (
 from app.repositories import interfaces
 from app.repositories.orders import OrderRepository
 from app.repositories.payments import PaymentRepository
+from app.services.orders import invalidate_order_cache
 from app.schemas.payments import (
     CreatePaymentLinkRequest,
     PaymentLinkResponse,
@@ -58,18 +59,21 @@ class PaymentService:
         self,
         db: AsyncSession,
         provider: PaymentLinkProvider | None,
+        cache: interfaces.CacheRepository,
     ) -> None:
-        """Inicializa o serviço com sessão e provedor.
+        """Inicializa o serviço com sessão, provedor e cache.
 
         Args:
             db: Sessão assíncrona usada pelos repositórios.
             provider: Provedor de pagamento configurado, ou ``None``
                 quando ele não está disponível.
+            cache: Repositório de cache usado para invalidar pedidos.
         """
         self.db = db
         self.order_repository: interfaces.OrderRepository = OrderRepository(db)
         self.payment_repository: interfaces.PaymentRepository = PaymentRepository(db)
         self.provider = provider
+        self.cache = cache
 
     def _require_provider(self) -> PaymentLinkProvider:
         """Retorna o provedor de pagamento configurado.
@@ -168,6 +172,7 @@ class PaymentService:
             order.status = OrderStatus.CONFIRMED.value
         if not payment_was_paid or not order_was_paid:
             await self.db.commit()
+        await invalidate_order_cache(self.cache, order.id, order.user_id)
 
     async def _fetch_provider_details(
         self,

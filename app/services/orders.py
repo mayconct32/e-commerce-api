@@ -1,5 +1,6 @@
 import logging
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit import log_audit
@@ -17,6 +18,22 @@ from app.schemas.products import cents_to_brl
 
 logger = logging.getLogger(__name__)
 
+_ORDER_ITEM_KEY = "orders:item:{order_id}"
+_ORDER_LIST_KEY = "orders:list:{user_id}:{offset}:{limit}"
+_ORDER_LIST_PATTERN = "orders:list:{user_id}:*"
+_ORDER_ITEM_TTL = 60
+_ORDER_LIST_TTL = 30
+
+
+async def invalidate_order_cache(
+    cache: interfaces.CacheRepository,
+    order_id: int,
+    user_id: int,
+) -> None:
+    """Invalida o item e as listagens de pedidos de um usuário."""
+    await cache.delete(_ORDER_ITEM_KEY.format(order_id=order_id))
+    await cache.delete_pattern(_ORDER_LIST_PATTERN.format(user_id=user_id))
+
 
 class OrderService:
     """Cria e consulta pedidos.
@@ -25,14 +42,76 @@ class OrderService:
     cadastrados, sem confiar nos valores enviados pelo cliente.
     """
 
-    def __init__(self, db: AsyncSession) -> None:
-        """Inicializa o serviço com a sessão do banco.
+    def __init__(
+        self,
+        db: AsyncSession,
+        cache: interfaces.CacheRepository,
+    ) -> None:
+        """Inicializa o serviço com a sessão do banco e o cache.
 
         Args:
             db: Sessão assíncrona usada pelos repositórios.
+            cache: Repositório de cache usado nas consultas.
         """
         self.order_repository: interfaces.OrderRepository = OrderRepository(db)
         self.product_repository: interfaces.ProductRepository = ProductRepository(db)
+        self.cache = cache
+
+    @staticmethod
+    def _item_key(order_id: int) -> str:
+        """Monta a chave de cache de um pedido."""
+        return _ORDER_ITEM_KEY.format(order_id=order_id)
+
+    @staticmethod
+    def _list_key(user_id: int, offset: int, limit: int) -> str:
+        """Monta a chave de cache de uma página de pedidos do usuário."""
+        return _ORDER_LIST_KEY.format(user_id=user_id, offset=offset, limit=limit)
+
+    async def _get_cached_order(self, key: str) -> OrderRead | None:
+        """Recupera um pedido do cache, descartando payloads inválidos."""
+        cached = await self.cache.get(key)
+        if cached is None:
+            return None
+        try:
+            return OrderRead.model_validate(cached)
+        except (TypeError, ValueError, ValidationError):
+            logger.warning("order_cache_invalid key=%s", key)
+            await self.cache.delete(key)
+            return None
+
+    async def _get_cached_list(self, key: str) -> list[OrderRead] | None:
+        """Recupera uma listagem de pedidos do cache."""
+        cached = await self.cache.get(key)
+        if cached is None:
+            return None
+        try:
+            if not isinstance(cached, list):
+                raise ValueError("cache payload must be a list")
+            return [OrderRead.model_validate(item) for item in cached]
+        except (TypeError, ValueError, ValidationError):
+            logger.warning("order_list_cache_invalid key=%s", key)
+            await self.cache.delete(key)
+            return None
+
+    def _ensure_order_access(
+        self,
+        order_id: int,
+        owner_id: int,
+        current_user: User,
+    ) -> None:
+        """Garante que o ator pode consultar o pedido."""
+        if owner_id != current_user.id and current_user.role != UserRole.ADMIN:
+            logger.warning(
+                "order_read_denied actor_id=%s order_id=%s",
+                current_user.id,
+                order_id,
+            )
+            log_audit(
+                "order.read_denied",
+                current_user.id,
+                order_id=order_id,
+            )
+            raise AccessDeniedError("access denied")
 
     @staticmethod
     def _to_read(order: Order) -> OrderRead:
@@ -124,6 +203,9 @@ class OrderService:
             current_user.id,
             order_id=created.id,
         )
+        await self.cache.delete_pattern(
+            _ORDER_LIST_PATTERN.format(user_id=current_user.id)
+        )
         return self._to_read(created)
 
     async def get_owned_order(self, order_id: int, current_user: User) -> Order:
@@ -153,18 +235,7 @@ class OrderService:
                 order_id=order_id,
             )
             raise NotFoundError("order not found")
-        if order.user_id != current_user.id and current_user.role != UserRole.ADMIN:
-            logger.warning(
-                "order_read_denied actor_id=%s order_id=%s",
-                current_user.id,
-                order.id,
-            )
-            log_audit(
-                "order.read_denied",
-                current_user.id,
-                order_id=order.id,
-            )
-            raise AccessDeniedError("access denied")
+        self._ensure_order_access(order.id, order.user_id, current_user)
         return order
 
     async def get(self, order_id: int, current_user: User) -> OrderRead:
@@ -181,18 +252,30 @@ class OrderService:
             AccessDeniedError: Quando o usuário não pode acessar o pedido.
             NotFoundError: Quando o pedido não existe.
         """
-        order = await self.get_owned_order(order_id, current_user)
+        key = self._item_key(order_id)
+        cached = await self._get_cached_order(key)
+        if cached is not None:
+            self._ensure_order_access(cached.id, cached.user_id, current_user)
+            result = cached
+        else:
+            order = await self.get_owned_order(order_id, current_user)
+            result = self._to_read(order)
+            await self.cache.insert(
+                key,
+                result.model_dump(mode="json"),
+                ttl=_ORDER_ITEM_TTL,
+            )
         logger.info(
             "order_read actor_id=%s order_id=%s",
             current_user.id,
-            order.id,
+            result.id,
         )
         log_audit(
             "order.read",
             current_user.id,
-            order_id=order.id,
+            order_id=result.id,
         )
-        return self._to_read(order)
+        return result
 
     async def list_mine(self, current_user: User, offset: int, limit: int) -> list[OrderRead]:
         """Lista os pedidos do usuário autenticado.
@@ -205,17 +288,30 @@ class OrderService:
         Returns:
             Lista paginada dos pedidos do usuário.
         """
-        orders = await self.order_repository.list_by_user(current_user.id, offset, limit)
+        key = self._list_key(current_user.id, offset, limit)
+        cached = await self._get_cached_list(key)
+        if cached is not None:
+            orders_read = cached
+        else:
+            orders = await self.order_repository.list_by_user(
+                current_user.id, offset, limit
+            )
+            orders_read = [self._to_read(order) for order in orders]
+            await self.cache.insert(
+                key,
+                [order.model_dump(mode="json") for order in orders_read],
+                ttl=_ORDER_LIST_TTL,
+            )
         logger.info(
             "orders_listed actor_id=%s count=%s",
             current_user.id,
-            len(orders),
+            len(orders_read),
         )
         log_audit(
             "orders.listed",
             current_user.id,
-            count=len(orders),
+            count=len(orders_read),
             offset=offset,
             limit=limit,
         )
-        return [self._to_read(order) for order in orders]
+        return orders_read

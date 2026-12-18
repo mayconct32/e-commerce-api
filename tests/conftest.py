@@ -1,6 +1,8 @@
 import asyncio
 import json
 import os
+from fnmatch import fnmatch
+from typing import Any
 
 
 os.environ.setdefault("APP_ENV", "dev")
@@ -17,7 +19,7 @@ from sqlalchemy.pool import NullPool
 from app.database import get_db
 from app.main import create_app
 from app.payment_providers import PaymentGatewayError
-from app.dependencies import get_payment_provider
+from app.dependencies import get_cache_repository, get_payment_provider
 
 
 class FakeProvider:
@@ -30,6 +32,7 @@ class FakeProvider:
     def __init__(self) -> None:
         self.create_calls = 0
         self.fetch_calls = 0
+        self.fail_fetch = False
         self.details: dict[str, dict] = {}
 
     def create_payment_link(
@@ -45,6 +48,7 @@ class FakeProvider:
             "amount_cents": amount_cents,
             "currency": "BRL",
             "is_paid": False,
+            "state": "created",
         }
         return {
             "payment_link": f"https://pay.example/{link_id}",
@@ -53,13 +57,18 @@ class FakeProvider:
 
     def get_payment_details(self, payment_id: str) -> dict:
         self.fetch_calls += 1
+        if self.fail_fetch:
+            raise PaymentGatewayError("payment provider unavailable")
         data = self.details[payment_id]
+        state = data.get("state") or ("paid" if data["is_paid"] else "created")
         return {
             "payment_id": payment_id,
             "amount_cents": data["amount_cents"],
             "currency": data["currency"],
-            "status": "paid" if data["is_paid"] else "created",
+            "status": state,
             "is_paid": data["is_paid"],
+            "is_open": state == "created",
+            "is_terminal_unpaid": state in {"cancelled", "expired", "failed"},
             "raw_payment_id": f"raw-{payment_id}",
         }
 
@@ -71,9 +80,24 @@ class FakeProvider:
     ) -> None:
         data = self.details[payment_id]
         data["is_paid"] = True
+        data["state"] = "paid"
         if amount_cents is not None:
             data["amount_cents"] = amount_cents
         data["currency"] = currency
+
+    def expire(self, payment_id: str) -> None:
+        self._set_state(payment_id, "expired")
+
+    def cancel(self, payment_id: str) -> None:
+        self._set_state(payment_id, "cancelled")
+
+    def set_processing(self, payment_id: str) -> None:
+        self._set_state(payment_id, "complete")
+
+    def _set_state(self, payment_id: str, state: str) -> None:
+        data = self.details[payment_id]
+        data["state"] = state
+        data["is_paid"] = state == "paid"
 
     def verify_webhook_signature(self, payload: bytes, signature: str) -> dict:
         # Assinatura fixa nos testes; qualquer outro valor é rejeitado,
@@ -84,6 +108,38 @@ class FakeProvider:
             return json.loads(payload)
         except json.JSONDecodeError as exc:
             raise PaymentGatewayError("invalid webhook payload") from exc
+
+
+class FakeCacheRepository:
+    """Cache em memória usado nos testes de integração."""
+
+    def __init__(self) -> None:
+        self.data: dict[str, Any] = {}
+
+    async def insert(
+        self,
+        key: str,
+        value: Any,
+        ttl: int | None = None,
+    ) -> None:
+        self.data[key] = value
+
+    async def get(self, key: str) -> Any | None:
+        return self.data.get(key)
+
+    async def delete(self, *keys: str) -> int:
+        removed = 0
+        for key in keys:
+            if key in self.data:
+                del self.data[key]
+                removed += 1
+        return removed
+
+    async def delete_pattern(self, pattern: str, batch_size: int = 100) -> int:
+        matching = [key for key in self.data if fnmatch(key, pattern)]
+        for key in matching:
+            del self.data[key]
+        return len(matching)
 
 
 @pytest.fixture()
@@ -102,10 +158,15 @@ def fake_provider():
 
 
 @pytest.fixture()
-def client(db_engine, fake_provider, monkeypatch):
-    import app.main as main
+def fake_cache():
+    return FakeCacheRepository()
 
-    monkeypatch.setattr(main, "engine", db_engine)
+
+@pytest.fixture()
+def client(db_engine, fake_provider, fake_cache, monkeypatch):
+    import app.database as database
+
+    monkeypatch.setattr(database, "engine", db_engine)
     TestingSession = async_sessionmaker(
         bind=db_engine,
         autoflush=False,
@@ -121,6 +182,7 @@ def client(db_engine, fake_provider, monkeypatch):
     # O fake responde pelo único provedor (Stripe): os testes cobrem os
     # fluxos sem credenciais nem chamadas reais ao gateway.
     app.dependency_overrides[get_payment_provider] = lambda: fake_provider
+    app.dependency_overrides[get_cache_repository] = lambda: fake_cache
     try:
         with TestClient(app) as test_client:
             yield test_client

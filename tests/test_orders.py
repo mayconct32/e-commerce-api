@@ -112,3 +112,56 @@ def test_list_my_orders(client, user, product):
     response = client.get("/api/v1/orders", headers=user["headers"])
     assert response.status_code == 200
     assert len(response.json()) == 1
+
+
+def test_get_order_uses_cache_and_checks_access(
+    client, user, another_user, product, fake_cache
+):
+    created = client.post(
+        "/api/v1/orders",
+        json={"items": [{"product_id": product["id"], "quantity": 1}]},
+        headers=user["headers"],
+    ).json()
+    key = f"orders:item:{created['id']}"
+
+    first = client.get(
+        f"/api/v1/orders/{created['id']}", headers=user["headers"]
+    )
+    assert first.status_code == 200
+    assert key in fake_cache.data
+
+    fake_cache.data[key]["total"] = 999.0
+    second = client.get(
+        f"/api/v1/orders/{created['id']}", headers=user["headers"]
+    )
+    assert second.status_code == 200
+    assert second.json()["total"] == 999.0
+
+    # O cache é servido somente após a checagem de acesso.
+    forbidden = client.get(
+        f"/api/v1/orders/{created['id']}",
+        headers=another_user["headers"],
+    )
+    assert forbidden.status_code == 403
+
+
+def test_list_my_orders_caches_page_and_create_invalidates(
+    client, user, product, fake_cache
+):
+    list_key = f"orders:list:{user['id']}:0:50"
+
+    first = client.get("/api/v1/orders", headers=user["headers"])
+    assert first.status_code == 200
+    assert list_key in fake_cache.data
+
+    created = client.post(
+        "/api/v1/orders",
+        json={"items": [{"product_id": product["id"], "quantity": 1}]},
+        headers=user["headers"],
+    )
+    assert created.status_code == 201
+    assert list_key not in fake_cache.data
+
+    refreshed = client.get("/api/v1/orders", headers=user["headers"])
+    assert refreshed.status_code == 200
+    assert [order["id"] for order in refreshed.json()] == [created.json()["id"]]

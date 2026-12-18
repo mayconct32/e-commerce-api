@@ -1,5 +1,6 @@
 import logging
 
+from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
@@ -25,18 +26,71 @@ from app.schemas.users import UserCreate, UserRead, UserUpdate
 
 logger = logging.getLogger(__name__)
 
+_USER_ITEM_KEY = "users:item:{user_id}"
+_USER_LIST_KEY = "users:list:{offset}:{limit}"
+_USER_LIST_PATTERN = "users:list:*"
+_USER_ITEM_TTL = 120
+_USER_LIST_TTL = 60
+
 
 class UserService:
     """Executa regras de negócio relacionadas a usuários e credenciais."""
 
-    def __init__(self, db: AsyncSession) -> None:
-        """Inicializa o serviço com a sessão do banco.
+    def __init__(
+        self,
+        db: AsyncSession,
+        cache: interfaces.CacheRepository,
+    ) -> None:
+        """Inicializa o serviço com a sessão do banco e o cache.
 
         Args:
             db: Sessão assíncrona usada pelo repositório.
+            cache: Repositório de cache usado nas consultas.
         """
         self.db = db
         self.repository: interfaces.UserRepository = UserRepository(db)
+        self.cache = cache
+
+    @staticmethod
+    def _item_key(user_id: int) -> str:
+        """Monta a chave de cache de um usuário."""
+        return _USER_ITEM_KEY.format(user_id=user_id)
+
+    @staticmethod
+    def _list_key(offset: int, limit: int) -> str:
+        """Monta a chave de cache de uma página de usuários."""
+        return _USER_LIST_KEY.format(offset=offset, limit=limit)
+
+    async def _get_cached_user(self, key: str) -> UserRead | None:
+        """Recupera um usuário do cache, descartando payloads inválidos."""
+        cached = await self.cache.get(key)
+        if cached is None:
+            return None
+        try:
+            return UserRead.model_validate(cached)
+        except (TypeError, ValueError, ValidationError):
+            logger.warning("user_cache_invalid key=%s", key)
+            await self.cache.delete(key)
+            return None
+
+    async def _get_cached_list(self, key: str) -> list[UserRead] | None:
+        """Recupera uma listagem de usuários do cache."""
+        cached = await self.cache.get(key)
+        if cached is None:
+            return None
+        try:
+            if not isinstance(cached, list):
+                raise ValueError("cache payload must be a list")
+            return [UserRead.model_validate(item) for item in cached]
+        except (TypeError, ValueError, ValidationError):
+            logger.warning("user_list_cache_invalid key=%s", key)
+            await self.cache.delete(key)
+            return None
+
+    async def _invalidate_user(self, user_id: int) -> None:
+        """Remove o usuário e as listagens do cache."""
+        await self.cache.delete(self._item_key(user_id))
+        await self.cache.delete_pattern(_USER_LIST_PATTERN)
 
     async def register(self, payload: UserCreate) -> UserRead:
         """Cadastra um usuário com papel comum.
@@ -76,6 +130,7 @@ class UserService:
 
         logger.info("user_registered user_id=%s", user.id)
         log_audit("user.registered", user.id, user_id=user.id)
+        await self.cache.delete_pattern(_USER_LIST_PATTERN)
         return UserRead.model_validate(user)
 
     async def authenticate(self, email: str, password: str) -> str:
@@ -196,30 +251,41 @@ class UserService:
                 target_user_id=user_id,
             )
             raise AccessDeniedError("access denied")
-        user = await self.repository.get_by_id(user_id)
-        if user is None:
-            logger.warning(
-                "user_read_not_found actor_id=%s target_user_id=%s",
-                current_user.id,
-                user_id,
+        key = self._item_key(user_id)
+        cached = await self._get_cached_user(key)
+        if cached is not None:
+            result = cached
+        else:
+            user = await self.repository.get_by_id(user_id)
+            if user is None:
+                logger.warning(
+                    "user_read_not_found actor_id=%s target_user_id=%s",
+                    current_user.id,
+                    user_id,
+                )
+                log_audit(
+                    "user.read_not_found",
+                    current_user.id,
+                    target_user_id=user_id,
+                )
+                raise NotFoundError("user not found")
+            result = UserRead.model_validate(user)
+            await self.cache.insert(
+                key,
+                result.model_dump(mode="json"),
+                ttl=_USER_ITEM_TTL,
             )
-            log_audit(
-                "user.read_not_found",
-                current_user.id,
-                target_user_id=user_id,
-            )
-            raise NotFoundError("user not found")
         logger.info(
             "user_read actor_id=%s target_user_id=%s",
             current_user.id,
-            user.id,
+            result.id,
         )
         log_audit(
             "user.read",
             current_user.id,
-            target_user_id=user.id,
+            target_user_id=result.id,
         )
-        return UserRead.model_validate(user)
+        return result
 
     async def list(self, offset: int, limit: int) -> list[UserRead]:
         """Lista usuários com paginação.
@@ -231,8 +297,19 @@ class UserService:
         Returns:
             Lista de usuários com dados públicos.
         """
+        key = self._list_key(offset, limit)
+        cached = await self._get_cached_list(key)
+        if cached is not None:
+            return cached
+
         users = await self.repository.list(offset, limit)
-        return [UserRead.model_validate(user) for user in users]
+        result = [UserRead.model_validate(user) for user in users]
+        await self.cache.insert(
+            key,
+            [user.model_dump(mode="json") for user in result],
+            ttl=_USER_LIST_TTL,
+        )
+        return result
 
     async def update(self, user_id: int, payload: UserUpdate, current_user: User) -> UserRead:
         """Atualiza nome ou e-mail de um usuário permitido.
@@ -299,4 +376,5 @@ class UserService:
             current_user.id,
             target_user_id=user.id,
         )
+        await self._invalidate_user(user.id)
         return UserRead.model_validate(user)

@@ -100,3 +100,58 @@ def test_delete_product_is_logical(client, admin, product):
     assert all(p["id"] != product["id"] for p in listing)
     # ...mas continua acessível por id (histórico de pedidos).
     assert client.get(f"/api/v1/products/{product['id']}").status_code == 200
+
+
+def test_get_product_uses_cache(client, fake_cache, product):
+    key = f"products:item:{product['id']}"
+
+    first = client.get(f"/api/v1/products/{product['id']}")
+    assert first.status_code == 200
+    assert key in fake_cache.data
+
+    fake_cache.data[key]["name"] = "Cached"
+    second = client.get(f"/api/v1/products/{product['id']}")
+    assert second.status_code == 200
+    assert second.json()["name"] == "Cached"
+
+
+def test_update_product_invalidates_cache(client, admin, fake_cache, product):
+    item_key = f"products:item:{product['id']}"
+    list_key = "products:list:0:50"
+
+    assert client.get(f"/api/v1/products/{product['id']}").status_code == 200
+    assert client.get("/api/v1/products").status_code == 200
+    assert item_key in fake_cache.data
+    assert list_key in fake_cache.data
+
+    response = client.patch(
+        f"/api/v1/products/{product['id']}",
+        json={"name": "Atualizado"},
+        headers=admin["headers"],
+    )
+    assert response.status_code == 200
+    assert item_key not in fake_cache.data
+    assert list_key not in fake_cache.data
+
+    refreshed = client.get(f"/api/v1/products/{product['id']}")
+    assert refreshed.status_code == 200
+    assert refreshed.json()["name"] == "Atualizado"
+
+
+def test_list_products_caches_page_and_create_invalidates(
+    client, admin, fake_cache, product
+):
+    list_key = "products:list:0:50"
+
+    response = client.get("/api/v1/products")
+    assert response.status_code == 200
+    assert list_key in fake_cache.data
+    assert fake_cache.data[list_key]["total"] == 1
+
+    created = client.post(
+        "/api/v1/products",
+        json={"name": "Monitor", "price": 500.0},
+        headers=admin["headers"],
+    )
+    assert created.status_code == 201
+    assert list_key not in fake_cache.data

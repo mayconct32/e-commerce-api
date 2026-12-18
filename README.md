@@ -63,6 +63,8 @@ As configurações vêm do ambiente do processo e, em desenvolvimento, do arquiv
 | `SECRET_KEY` | sim | Chave JWT com pelo menos 32 caracteres (gere com `openssl rand -hex 32`). |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | sim | Validade do token em minutos. |
 | `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | não | Credenciais Stripe (o provedor só é habilitado se a API key estiver presente). |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB` | não | Conexão do cache Redis. Padrões: `localhost`, `6379` e `0`. |
+| `REDIS_MAX_CONNECTIONS`, `REDIS_CONNECT_TIMEOUT`, `REDIS_SOCKET_TIMEOUT` | não | Limite do pool e timeouts de conexão/leitura em segundos. Padrões: `10`, `1` e `1`. |
 
 A aplicação falha na inicialização se qualquer variável obrigatória estiver ausente ou vazia. `SECRET_KEY` também precisa ter pelo menos 32 caracteres.
 

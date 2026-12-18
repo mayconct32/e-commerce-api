@@ -238,7 +238,61 @@ class PaymentRepository(Protocol):
         ...
 
 
+class CacheRepository(Protocol):
+    """Operações de persistência em cache."""
+
+    async def insert(
+        self,
+        key: str,
+        value: object,
+        ttl: int | None = None,
+    ) -> None:
+        """Armazena um valor no cache.
+
+        Args:
+            key: Chave do item no cache.
+            value: Valor a ser armazenado.
+            ttl: Tempo de expiração em segundos.
+        """
+        ...
+
+    async def get(self, key: str) -> object | None:
+        """Recupera um valor do cache.
+
+        Args:
+            key: Chave do item no cache.
+
+        Returns:
+            Valor encontrado ou ``None`` quando a chave não existe.
+        """
+        ...
+
+    async def delete(self, *keys: str) -> int:
+        """Remove chaves exatas do cache.
+
+        Args:
+            *keys: Chaves a serem removidas.
+
+        Returns:
+            Quantidade de chaves removidas.
+        """
+        ...
+
+    async def delete_pattern(self, pattern: str, batch_size: int = 100) -> int:
+        """Remove chaves do cache que correspondem a um padrão.
+
+        Args:
+            pattern: Padrão glob usado na varredura.
+            batch_size: Quantidade de chaves removidas por lote.
+
+        Returns:
+            Quantidade de chaves removidas.
+        """
+        ...
+
+
 __all__ = [
+    "CacheRepository",
     "OrderRepository",
     "PaymentRepository",
     "ProductRepository",

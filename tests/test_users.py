@@ -200,6 +200,51 @@ def test_update_other_user_forbidden(client, user, another_user):
     assert response.status_code == 403
 
 
+def test_get_user_uses_cache(client, user, fake_cache):
+    key = f"users:item:{user['id']}"
+
+    first = client.get(f"/api/v1/users/{user['id']}", headers=user["headers"])
+    assert first.status_code == 200
+    assert key in fake_cache.data
+
+    fake_cache.data[key]["full_name"] = "Cached"
+    second = client.get(f"/api/v1/users/{user['id']}", headers=user["headers"])
+    assert second.status_code == 200
+    assert second.json()["full_name"] == "Cached"
+
+
+def test_update_user_invalidates_cache(client, admin, another_user, fake_cache):
+    item_key = f"users:item:{another_user['id']}"
+    list_key = "users:list:0:50"
+
+    assert (
+        client.get(
+            f"/api/v1/users/{another_user['id']}",
+            headers=admin["headers"],
+        ).status_code
+        == 200
+    )
+    assert client.get("/api/v1/users", headers=admin["headers"]).status_code == 200
+    assert item_key in fake_cache.data
+    assert list_key in fake_cache.data
+
+    response = client.patch(
+        f"/api/v1/users/{another_user['id']}",
+        json={"full_name": "José Atualizado"},
+        headers=another_user["headers"],
+    )
+    assert response.status_code == 200
+    assert item_key not in fake_cache.data
+    assert list_key not in fake_cache.data
+
+    refreshed = client.get(
+        f"/api/v1/users/{another_user['id']}",
+        headers=admin["headers"],
+    )
+    assert refreshed.status_code == 200
+    assert refreshed.json()["full_name"] == "José Atualizado"
+
+
 def test_get_user_ratelimit(client, user, rate_limit):
     response = client.get(
         f"/api/v1/users/{user["id"]}",

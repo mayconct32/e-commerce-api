@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -28,6 +29,13 @@ class Settings(BaseSettings):
 
     stripe_api_key: str | None = None
     stripe_webhook_secret: str | None = None
+
+    redis_host: str 
+    redis_port: int 
+    redis_db: int 
+    redis_max_connections: int 
+    redis_connect_timeout: float 
+    redis_socket_timeout: float 
 
 
 @lru_cache

@@ -7,7 +7,8 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.database import engine
+from app.cache import redis_lifespan
+from app.database import database_lifespan
 from app.error_handlers import register_exception_handlers
 from app.routers import orders, payments, products, users, webhooks
 from app.config import get_settings
@@ -39,23 +40,19 @@ audit_logger.propagate = False
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncGenerator[None, None]:
-    """Prepara o banco durante o ciclo de vida da aplicação.
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Coordena o ciclo de vida dos recursos da aplicação.
 
     Args:
-        _app: Instância FastAPI em inicialização.
+        app: Instância FastAPI em inicialização.
 
     Yields:
         Controle para executar a aplicação.
     """
-    from app.models import Base
-
-    try:
-        async with engine.begin() as connection:
-            await connection.run_sync(Base.metadata.create_all)
-        yield
-    finally:
-        await engine.dispose()
+    async with database_lifespan():
+        async with redis_lifespan() as redis:
+            app.state.redis = redis
+            yield
 
 
 def create_app() -> FastAPI:

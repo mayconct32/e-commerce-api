@@ -1,4 +1,5 @@
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -64,3 +65,20 @@ async def get_db() -> AsyncIterator[AsyncSession]:
     """
     async with SessionLocal() as db:
         yield db
+
+
+@asynccontextmanager
+async def database_lifespan() -> AsyncIterator[None]:
+    """Inicializa e finaliza os recursos do banco.
+
+    Yields:
+        Controle durante o ciclo de vida da aplicação.
+    """
+    from app.models import Base
+
+    try:
+        async with engine.begin() as connection:
+            await connection.run_sync(Base.metadata.create_all)
+        yield
+    finally:
+        await engine.dispose()
