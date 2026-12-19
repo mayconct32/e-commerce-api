@@ -6,6 +6,7 @@ app/**/*.py[cod]
 .git/
 .env
 .env.*
+docker.env
 venv/
 .venv/
 __pycache__/
