@@ -2,9 +2,9 @@ services:
   app:
     build: .
     env_file:
-      - path: .env
-        required: true
       - path: .env.example
+        required: false
+      - path: .env
         required: true
     ports:
       - "8000:8000"

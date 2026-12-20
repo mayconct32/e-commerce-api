@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 from typing import Self
 
 from redis.asyncio import Redis
+from redis.asyncio.retry import Retry
+from redis.backoff import NoBackoff
 
 from app.config import Settings, get_settings
 
@@ -25,7 +27,8 @@ class RedisConnection:
             decode_responses=True,
             max_connections=current_settings.redis_max_connections,
             socket_connect_timeout=current_settings.redis_connect_timeout,
-            socket_timeout=current_settings.redis_socket_timeout
+            socket_timeout=current_settings.redis_socket_timeout,
+            retry=Retry(NoBackoff(), 0)
         )
 
     async def get(self, key: str) -> str | None:
