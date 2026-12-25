@@ -15,6 +15,7 @@ import './styles/home.css';
 import './styles/catalog.css';
 import './styles/product-detail.css';
 import './styles/cart.css';
+import './styles/auth.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

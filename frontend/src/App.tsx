@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AppLayout } from './components/layout/AppLayout';
 import { LoadingBlock } from './components/ui/PixelLoader';
 import { Logo } from './components/ui/Logo';
@@ -9,6 +10,9 @@ import HomePage from './pages/HomePage';
 import CatalogPage from './pages/CatalogPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import CartPage from './pages/CartPage';
+import LoginPage from './pages/LoginPage';
+import RegisterPage from './pages/RegisterPage';
+import AccountPage from './pages/AccountPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 function BootScreen() {
@@ -34,6 +38,11 @@ function AppRoutes() {
         <Route path="catalogo" element={<CatalogPage />} />
         <Route path="produto/:id" element={<ProductDetailPage />} />
         <Route path="carrinho" element={<CartPage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route path="cadastro" element={<RegisterPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="conta" element={<AccountPage />} />
+        </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
