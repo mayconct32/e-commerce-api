@@ -69,12 +69,23 @@ export function useActiveCatalog(): UseActiveCatalogResult {
       });
   }, []);
 
+  const loadedCount = state.catalog?.items.length ?? 0;
+
   const loadMore = useCallback(async () => {
     if (loadingMore) return;
     setLoadingMore(true);
     try {
       const catalog = await loadMoreActiveCatalog();
-      setState({ status: 'ready', catalog, error: null });
+      if (catalog.items.length <= loadedCount && !catalog.complete) {
+        setState((previous) => ({
+          ...previous,
+          catalog,
+          error:
+            'Não foi possível carregar mais itens agora. O servidor pode ter limitado as requisições (6 por minuto) — tente novamente em instantes.',
+        }));
+      } else {
+        setState({ status: 'ready', catalog, error: null });
+      }
     } catch (error) {
       setState((previous) => ({
         ...previous,
@@ -83,7 +94,7 @@ export function useActiveCatalog(): UseActiveCatalogResult {
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore]);
+  }, [loadingMore, loadedCount]);
 
   return { ...state, loadingMore, reload, loadMore };
 }

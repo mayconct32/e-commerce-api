@@ -12,6 +12,7 @@ import './styles/ui.css';
 import './styles/layout.css';
 import './styles/product.css';
 import './styles/home.css';
+import './styles/catalog.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

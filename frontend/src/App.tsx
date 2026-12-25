@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { ToastProvider } from './context/ToastContext';
 import HomePage from './pages/HomePage';
+import CatalogPage from './pages/CatalogPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 function BootScreen() {
@@ -28,6 +29,7 @@ function AppRoutes() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="catalogo" element={<CatalogPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
