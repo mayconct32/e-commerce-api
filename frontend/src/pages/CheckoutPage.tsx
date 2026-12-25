@@ -19,7 +19,9 @@ export default function CheckoutPage() {
   const { items, count, subtotalCents, syncItems, clear } = useCart();
   const { pushToast } = useToast();
   const navigate = useNavigate();
-  const { status: catalogStatus, catalog, error: catalogError } = useActiveCatalog();
+  const { status: catalogStatus, catalog, error: catalogError } = useActiveCatalog(
+    items.length > 0,
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 

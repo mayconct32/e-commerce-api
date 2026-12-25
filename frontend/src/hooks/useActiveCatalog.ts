@@ -18,9 +18,9 @@ interface UseActiveCatalogResult extends CatalogHookState {
   loadMore: () => Promise<void>;
 }
 
-export function useActiveCatalog(): UseActiveCatalogResult {
+export function useActiveCatalog(enabled = true): UseActiveCatalogResult {
   const [state, setState] = useState<CatalogHookState>({
-    status: 'loading',
+    status: enabled ? 'loading' : 'ready',
     catalog: null,
     error: null,
   });
@@ -28,8 +28,10 @@ export function useActiveCatalog(): UseActiveCatalogResult {
   const requestId = useRef(0);
 
   useEffect(() => {
+    if (!enabled) return;
     const id = requestId.current + 1;
     requestId.current = id;
+    setState({ status: 'loading', catalog: null, error: null });
 
     getActiveCatalog()
       .then((catalog) => {
@@ -48,9 +50,10 @@ export function useActiveCatalog(): UseActiveCatalogResult {
     return () => {
       requestId.current += 1;
     };
-  }, []);
+  }, [enabled]);
 
   const reload = useCallback(() => {
+    if (!enabled) return;
     const id = requestId.current + 1;
     requestId.current = id;
     setState({ status: 'loading', catalog: null, error: null });
@@ -67,7 +70,7 @@ export function useActiveCatalog(): UseActiveCatalogResult {
           error: getErrorMessage(error, 'Não foi possível carregar o catálogo do empório.'),
         });
       });
-  }, []);
+  }, [enabled]);
 
   const loadedCount = state.catalog?.items.length ?? 0;
 
