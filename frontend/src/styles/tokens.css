@@ -1,0 +1,98 @@
+/* Design tokens do Empório do Mercador.
+   Identidade: floresta, madeira, pedra, cobre, prata e ouro. */
+:root {
+  color-scheme: dark;
+
+  /* Fundos e painéis */
+  --bg-deep: #0a100c;
+  --bg-forest: #101a13;
+  --bg-forest-2: #14231a;
+  --bg-soil: #17110c;
+  --panel-950: #110c08;
+  --panel-900: #18120d;
+  --panel-800: #221910;
+  --panel-700: #2e2217;
+  --panel-600: #3c2c1c;
+
+  /* Madeira */
+  --wood-800: #3d2917;
+  --wood-700: #55381f;
+  --wood-600: #704b2a;
+  --wood-500: #8e6037;
+  --wood-400: #b27b47;
+  --wood-300: #d3a269;
+
+  /* Pedra */
+  --stone-800: #2a2f2c;
+  --stone-700: #3a413c;
+  --stone-600: #4f5751;
+  --stone-500: #68716a;
+  --stone-400: #8f978e;
+  --stone-300: #bcc1b3;
+
+  /* Pergaminho */
+  --parchment-100: #f3e8ce;
+  --parchment-200: #e7d6b4;
+  --parchment-300: #d0b98e;
+  --parchment-ink: #2b1e12;
+  --parchment-ink-soft: #5a4530;
+
+  /* Vegetação */
+  --moss-800: #1d311a;
+  --moss-700: #2a4821;
+  --moss-600: #3a6128;
+  --leaf-500: #6b9a36;
+  --leaf-400: #8fbe4f;
+  --leaf-300: #b6dc7c;
+
+  /* Céu e água */
+  --sky-700: #285c74;
+  --sky-600: #3b7e9b;
+  --sky-500: #6fb7d9;
+  --sky-300: #b3e2f2;
+
+  /* Moedas e destaque */
+  --gold-700: #8f6118;
+  --gold-600: #b88325;
+  --gold-500: #e8b23a;
+  --gold-400: #ffd45e;
+  --gold-200: #ffe9a8;
+
+  /* Estados */
+  --success-700: #2e5528;
+  --success-500: #6b9a36;
+  --danger-800: #441b15;
+  --danger-700: #6e2a20;
+  --danger-600: #8f3223;
+  --danger-500: #b8472f;
+  --danger-400: #f08a73;
+  --warn-700: #6b4d1a;
+  --warn-500: #d6a035;
+  --info-bg: #142b35;
+  --info-border: #3b7e9b;
+
+  /* Texto */
+  --text: #f4ecdc;
+  --text-soft: #d6c9b2;
+  --text-muted: #b3a48d;
+  --text-ink: #2b1e12;
+
+  /* Sombras e foco */
+  --shadow-hard: #070504;
+  --focus-ring: 3px solid var(--sky-500);
+
+  /* Tipografia */
+  --font-display: 'Pixelify Sans', 'Trebuchet MS', sans-serif;
+  --font-body: 'Atkinson Hyperlegible', 'Segoe UI', system-ui, sans-serif;
+
+  /* Layout */
+  --content: 1180px;
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --header-height: 76px;
+  --transition-fast: 120ms;
+
+  /* Faixas visuais de preço (classificação derivada apenas do preço) */
+  --band-copper: #e39b6d;
+  --band-silver: #c8d6da;
+  --band-gold: #ffd45e;
+}
