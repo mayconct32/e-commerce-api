@@ -1,0 +1,17 @@
+/** Decodifica o `exp` (em milissegundos) de um JWT sem validar assinatura. */
+export function getTokenExpiry(token: string): number | null {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const payload = parts[1];
+  if (!payload) return null;
+  try {
+    const base64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
+    const decoded = window.atob(padded);
+    const parsed = JSON.parse(decoded) as { exp?: unknown };
+    if (typeof parsed.exp !== 'number' || !Number.isFinite(parsed.exp)) return null;
+    return parsed.exp * 1000;
+  } catch {
+    return null;
+  }
+}
