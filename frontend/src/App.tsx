@@ -8,6 +8,7 @@ import { ToastProvider } from './context/ToastContext';
 import HomePage from './pages/HomePage';
 import CatalogPage from './pages/CatalogPage';
 import ProductDetailPage from './pages/ProductDetailPage';
+import CartPage from './pages/CartPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 function BootScreen() {
@@ -32,6 +33,7 @@ function AppRoutes() {
         <Route index element={<HomePage />} />
         <Route path="catalogo" element={<CatalogPage />} />
         <Route path="produto/:id" element={<ProductDetailPage />} />
+        <Route path="carrinho" element={<CartPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
