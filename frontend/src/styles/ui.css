@@ -702,6 +702,117 @@
   overflow: visible;
 }
 
+/* ===== Avisos flutuantes (toasts) ===== */
+.toast-viewport {
+  position: fixed;
+  right: clamp(0.75rem, 2vw, 1.5rem);
+  bottom: clamp(0.75rem, 2vw, 1.5rem);
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(380px, calc(100vw - 1.5rem));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.7rem 0.7rem 0.8rem;
+  color: var(--text);
+  background-color: var(--panel-900);
+  border: 2px solid var(--shadow-hard);
+  border-left: 6px solid var(--sky-500);
+  box-shadow:
+    0 0 0 2px var(--wood-600),
+    0 4px 0 rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+  animation: toast-in 160ms steps(3, end) both;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast--success {
+  border-left-color: var(--leaf-400);
+}
+
+.toast--success .toast__icon {
+  color: var(--leaf-400);
+}
+
+.toast--info .toast__icon {
+  color: var(--sky-500);
+}
+
+.toast--warn {
+  border-left-color: var(--gold-500);
+}
+
+.toast--warn .toast__icon {
+  color: var(--gold-400);
+}
+
+.toast--error {
+  border-left-color: var(--danger-400);
+}
+
+.toast--error .toast__icon {
+  color: var(--danger-400);
+}
+
+.toast__icon {
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--sky-500);
+}
+
+.toast__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast__message {
+  font-size: 0.97rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.toast__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--text-soft);
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.toast__close:hover {
+  color: var(--text);
+  border-color: var(--stone-500);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .toast__close {
+    width: 44px;
+    height: 44px;
+    margin: -0.35rem -0.35rem -0.35rem 0;
+  }
+}
+
 /* ===== Utilitários ===== */
 .money {
   font-variant-numeric: tabular-nums;
