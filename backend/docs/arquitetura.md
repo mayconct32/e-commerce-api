@@ -241,7 +241,7 @@ Limite de taxa em memória e auditoria em arquivo local têm custo operacional b
 | --- | --- |
 | `main.py` | Reexporta `app` de `app.main`, permitindo `uvicorn main:app`. |
 | `app/main.py` | Cria o FastAPI, registra CORS, routers, exception handlers, configura logging e o handler de auditoria no import, e define o `lifespan` que aninha banco e Redis. |
-| `app/config.py` | `Settings` com `pydantic-settings`, `.env` na raiz do projeto, `env_ignore_empty=True` e `get_settings` com `lru_cache`. |
+| `app/config.py` | `Settings` com `pydantic-settings`, `.env` na raiz do backend, `env_ignore_empty=True` e `get_settings` com `lru_cache`. |
 | `app/database.py` | Normaliza `DATABASE_URL`, cria engine assíncrono e `SessionLocal`, define `get_db` e `database_lifespan` (`create_all`/`dispose`). |
 | `app/cache.py` | `RedisConnection` (get, set com TTL, delete, delete_pattern com SCAN/UNLINK, close) e `redis_lifespan`. |
 | `app/repositories/cache.py` | `RedisRepository`: serialização JSON, captura de `RedisError`, implementação do protocolo `CacheRepository`. |

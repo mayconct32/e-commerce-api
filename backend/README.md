@@ -308,7 +308,7 @@ Mensagens de domínio são controladas e não trazem stack trace nem corpo de re
 
 ## Configuração
 
-As configurações são carregadas por `Settings` (`pydantic-settings`) do ambiente e, como fallback, do `.env` na raiz do projeto. `env_ignore_empty=True` faz variáveis vazias serem tratadas como ausentes. Variável obrigatória ausente ou vazia impede a inicialização. `ORIGINS` precisa ser um JSON válido de lista de strings, por exemplo `["http://localhost", "http://localhost:8080"]`.
+As configurações são carregadas por `Settings` (`pydantic-settings`) do ambiente e, como fallback, do `.env` na raiz do backend. `env_ignore_empty=True` faz variáveis vazias serem tratadas como ausentes. Variável obrigatória ausente ou vazia impede a inicialização. `ORIGINS` precisa ser um JSON válido de lista de strings, por exemplo `["http://localhost", "http://localhost:8080"]`.
 
 | Variável | Obrigatória | Para que serve |
 | --- | --- | --- |
