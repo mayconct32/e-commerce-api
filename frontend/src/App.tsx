@@ -18,6 +18,8 @@ import CheckoutPage from './pages/CheckoutPage';
 import OrdersPage from './pages/OrdersPage';
 import OrderDetailPage from './pages/OrderDetailPage';
 import PaymentPage from './pages/PaymentPage';
+import AdminProductsPage from './pages/admin/AdminProductsPage';
+import AdminUsersPage from './pages/admin/AdminUsersPage';
 
 function BootScreen() {
   return (
@@ -50,6 +52,10 @@ function AppRoutes() {
           <Route path="pedidos" element={<OrdersPage />} />
           <Route path="pedidos/:id" element={<OrderDetailPage />} />
           <Route path="pedidos/:id/pagamento" element={<PaymentPage />} />
+          <Route element={<ProtectedRoute requireAdmin />}>
+            <Route path="admin/produtos" element={<AdminProductsPage />} />
+            <Route path="admin/usuarios" element={<AdminUsersPage />} />
+          </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
