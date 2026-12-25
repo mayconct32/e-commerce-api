@@ -14,6 +14,10 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import AccountPage from './pages/AccountPage';
 import NotFoundPage from './pages/NotFoundPage';
+import CheckoutPage from './pages/CheckoutPage';
+import OrdersPage from './pages/OrdersPage';
+import OrderDetailPage from './pages/OrderDetailPage';
+import PaymentPage from './pages/PaymentPage';
 
 function BootScreen() {
   return (
@@ -42,6 +46,10 @@ function AppRoutes() {
         <Route path="cadastro" element={<RegisterPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="conta" element={<AccountPage />} />
+          <Route path="checkout" element={<CheckoutPage />} />
+          <Route path="pedidos" element={<OrdersPage />} />
+          <Route path="pedidos/:id" element={<OrderDetailPage />} />
+          <Route path="pedidos/:id/pagamento" element={<PaymentPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>

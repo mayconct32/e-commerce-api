@@ -67,6 +67,9 @@ export function translateDetail(detail: string): string | null {
   if (/^product \d+ is not available$/.test(normalized)) {
     return 'Um dos produtos não está mais disponível no balcão.';
   }
+  if (/^product \d+ not found$/.test(normalized)) {
+    return 'Um dos produtos do saco não existe mais no catálogo. Revise o saco antes de confirmar.';
+  }
   return null;
 }
 
