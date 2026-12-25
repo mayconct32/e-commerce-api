@@ -1,8 +1,49 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AppLayout } from './components/layout/AppLayout';
+import { LoadingBlock } from './components/ui/PixelLoader';
+import { Logo } from './components/ui/Logo';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
+import { ToastProvider } from './context/ToastContext';
+import HomePage from './pages/HomePage';
+import NotFoundPage from './pages/NotFoundPage';
+
+function BootScreen() {
+  return (
+    <div className="boot-screen">
+      <Logo />
+      <LoadingBlock label="Abrindo as portas do empório…" />
+    </div>
+  );
+}
+
+function AppRoutes() {
+  const { status } = useAuth();
+
+  if (status === 'loading') {
+    return <BootScreen />;
+  }
+
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  );
+}
+
 export default function App() {
   return (
-    <main>
-      <h1>Empório do Mercador</h1>
-      <p>Itens para a sua jornada.</p>
-    </main>
+    <BrowserRouter>
+      <ToastProvider>
+        <AuthProvider>
+          <CartProvider>
+            <AppRoutes />
+          </CartProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </BrowserRouter>
   );
 }

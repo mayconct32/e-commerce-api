@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  getActiveCatalog,
+  loadMoreActiveCatalog,
+  type ActiveCatalogState,
+} from '../api/products';
+import { getErrorMessage } from '../utils/errors';
+
+interface CatalogHookState {
+  status: 'loading' | 'ready' | 'error';
+  catalog: ActiveCatalogState | null;
+  error: string | null;
+}
+
+interface UseActiveCatalogResult extends CatalogHookState {
+  loadingMore: boolean;
+  reload: () => void;
+  loadMore: () => Promise<void>;
+}
+
+export function useActiveCatalog(): UseActiveCatalogResult {
+  const [state, setState] = useState<CatalogHookState>({
+    status: 'loading',
+    catalog: null,
+    error: null,
+  });
+  const [loadingMore, setLoadingMore] = useState(false);
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    const id = requestId.current + 1;
+    requestId.current = id;
+
+    getActiveCatalog()
+      .then((catalog) => {
+        if (requestId.current !== id) return;
+        setState({ status: 'ready', catalog, error: null });
+      })
+      .catch((error: unknown) => {
+        if (requestId.current !== id) return;
+        setState({
+          status: 'error',
+          catalog: null,
+          error: getErrorMessage(error, 'Não foi possível carregar o catálogo do empório.'),
+        });
+      });
+
+    return () => {
+      requestId.current += 1;
+    };
+  }, []);
+
+  const reload = useCallback(() => {
+    const id = requestId.current + 1;
+    requestId.current = id;
+    setState({ status: 'loading', catalog: null, error: null });
+    getActiveCatalog({ force: true })
+      .then((catalog) => {
+        if (requestId.current !== id) return;
+        setState({ status: 'ready', catalog, error: null });
+      })
+      .catch((error: unknown) => {
+        if (requestId.current !== id) return;
+        setState({
+          status: 'error',
+          catalog: null,
+          error: getErrorMessage(error, 'Não foi possível carregar o catálogo do empório.'),
+        });
+      });
+  }, []);
+
+  const loadMore = useCallback(async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const catalog = await loadMoreActiveCatalog();
+      setState({ status: 'ready', catalog, error: null });
+    } catch (error) {
+      setState((previous) => ({
+        ...previous,
+        error: getErrorMessage(error, 'Não foi possível carregar mais produtos agora.'),
+      }));
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loadingMore]);
+
+  return { ...state, loadingMore, reload, loadMore };
+}

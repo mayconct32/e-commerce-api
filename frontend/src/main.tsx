@@ -10,6 +10,8 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/ui.css';
 import './styles/layout.css';
+import './styles/product.css';
+import './styles/home.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(
