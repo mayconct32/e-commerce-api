@@ -1,4 +1,11 @@
-import { apiDelete, apiGet, apiGetWithResponse, apiPatch, apiPost } from './client';
+import {
+  apiDelete,
+  apiGet,
+  apiGetWithResponse,
+  apiPatch,
+  apiPost,
+  clearInFlightGets,
+} from './client';
 import type {
   Product,
   ProductCreatePayload,
@@ -62,6 +69,14 @@ export function invalidateProductCaches(): void {
   itemCache.clear();
   catalogState = null;
   catalogInflight = null;
+  clearInFlightGets();
+}
+
+/** Devolve o catálogo em cache apenas enquanto ainda estiver dentro do TTL. */
+export function peekActiveCatalog(): ActiveCatalogState | null {
+  if (!catalogState) return null;
+  if (now() - catalogState.loadedAt >= CATALOG_TTL_MS) return null;
+  return catalogState;
 }
 
 interface ListProductsParams {
@@ -80,6 +95,7 @@ export async function listProducts(params: ListProductsParams = {}): Promise<Pro
     if (cached && cached.expiresAt > now()) return cached.value;
   }
 
+  const generation = catalogGeneration;
   const { data, response } = await apiGetWithResponse<Product[]>(
     `/products?skip=${skip}&limit=${limit}`,
   );
@@ -89,26 +105,32 @@ export async function listProducts(params: ListProductsParams = {}): Promise<Pro
   const total = Number.isFinite(parsedTotal) ? Math.max(parsedTotal, items.length) : items.length;
 
   const result: ProductListResult = { items, total };
-  pageCache.set(key, { value: result, expiresAt: now() + PAGE_CACHE_TTL_MS });
-  items.forEach(cacheProduct);
+  if (generation === catalogGeneration) {
+    pageCache.set(key, { value: result, expiresAt: now() + PAGE_CACHE_TTL_MS });
+    items.forEach(cacheProduct);
+  }
   return result;
 }
 
 export async function getProductById(
   productId: number,
-  options: { fresh?: boolean } = {},
+  options: { fresh?: boolean; signal?: AbortSignal } = {},
 ): Promise<Product> {
   if (!options.fresh) {
     const cached = peekProduct(productId);
     if (cached) return cached;
   }
-  const product = await apiGet<Product>(`/products/${productId}`);
-  cacheProduct(product);
+  const generation = catalogGeneration;
+  const product = await apiGet<Product>(`/products/${productId}`, {
+    signal: options.signal,
+  });
+  if (generation === catalogGeneration) cacheProduct(product);
   return product;
 }
 
 async function fetchActiveCatalog(force: boolean, generation: number): Promise<ActiveCatalogState> {
   const first = await listProducts({ skip: 0, limit: CATALOG_PAGE_SIZE, fresh: force });
+  if (generation !== catalogGeneration) return fetchActiveCatalog(force, catalogGeneration);
   let items = [...first.items];
   const total = first.total;
   let requests = 1;
@@ -117,6 +139,9 @@ async function fetchActiveCatalog(force: boolean, generation: number): Promise<A
     try {
       const limit = Math.min(total - items.length, CATALOG_FOLLOW_UP_LIMIT);
       const page = await listProducts({ skip: items.length, limit, fresh: force });
+      if (generation !== catalogGeneration) {
+        return fetchActiveCatalog(force, catalogGeneration);
+      }
       if (page.items.length === 0) break;
       items = items.concat(page.items);
     } catch {
@@ -138,11 +163,7 @@ async function fetchActiveCatalog(force: boolean, generation: number): Promise<A
 
 export function getActiveCatalog(options: { force?: boolean } = {}): Promise<ActiveCatalogState> {
   const force = options.force ?? false;
-  if (
-    !force &&
-    catalogState &&
-    (catalogState.complete || now() - catalogState.loadedAt < CATALOG_TTL_MS)
-  ) {
+  if (!force && catalogState && now() - catalogState.loadedAt < CATALOG_TTL_MS) {
     return Promise.resolve(catalogState);
   }
   if (!force && catalogInflight) return catalogInflight;

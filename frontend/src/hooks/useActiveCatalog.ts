@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getActiveCatalog,
   loadMoreActiveCatalog,
+  peekActiveCatalog,
   type ActiveCatalogState,
 } from '../api/products';
 import { getErrorMessage } from '../utils/errors';
@@ -19,10 +20,13 @@ interface UseActiveCatalogResult extends CatalogHookState {
 }
 
 export function useActiveCatalog(enabled = true): UseActiveCatalogResult {
-  const [state, setState] = useState<CatalogHookState>({
-    status: enabled ? 'loading' : 'ready',
-    catalog: null,
-    error: null,
+  const [state, setState] = useState<CatalogHookState>(() => {
+    const cached = enabled ? peekActiveCatalog() : null;
+    return {
+      status: cached ? 'ready' : enabled ? 'loading' : 'ready',
+      catalog: cached,
+      error: null,
+    };
   });
   const [loadingMore, setLoadingMore] = useState(false);
   const requestId = useRef(0);
@@ -31,7 +35,11 @@ export function useActiveCatalog(enabled = true): UseActiveCatalogResult {
     if (!enabled) return;
     const id = requestId.current + 1;
     requestId.current = id;
-    setState({ status: 'loading', catalog: null, error: null });
+    setState((previous) => ({
+      status: previous.catalog ? 'ready' : 'loading',
+      catalog: previous.catalog,
+      error: null,
+    }));
 
     getActiveCatalog()
       .then((catalog) => {
@@ -40,11 +48,11 @@ export function useActiveCatalog(enabled = true): UseActiveCatalogResult {
       })
       .catch((error: unknown) => {
         if (requestId.current !== id) return;
-        setState({
+        setState((previous) => ({
           status: 'error',
-          catalog: null,
+          catalog: previous.catalog,
           error: getErrorMessage(error, 'Não foi possível carregar o catálogo do empório.'),
-        });
+        }));
       });
 
     return () => {

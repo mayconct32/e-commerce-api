@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   deactivateProduct,
   getActiveCatalog,
@@ -6,9 +6,10 @@ import {
   invalidateProductCaches,
   listProducts,
   loadMoreActiveCatalog,
+  peekActiveCatalog,
   peekProduct,
 } from '../api/products';
-import { makeProduct, mockFetch } from './fixtures';
+import { jsonResponse, makeProduct, mockFetch } from './fixtures';
 
 function parsePage(url: string): { skip: number; limit: number } {
   const parsed = new URL(url);
@@ -117,6 +118,47 @@ describe('catálogo ativo com orçamento de requisições', () => {
     expect(more.items).toHaveLength(780);
     expect(more.nextSkip).toBe(780);
     expect(more.complete).toBe(false);
+  });
+
+  it('respeita o TTL mesmo quando o catálogo está completo', async () => {
+    invalidateProductCaches();
+    let now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const fetchSpy = mockFetch((url) => pageResponse(url, 10));
+
+    const first = await getActiveCatalog();
+    expect(first.complete).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(peekActiveCatalog()).not.toBeNull();
+
+    now += 14_000;
+    await getActiveCatalog();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    now += 2_000;
+    expect(peekActiveCatalog()).toBeNull();
+    await getActiveCatalog();
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('descarta do cache uma resposta que chega depois de uma invalidação', async () => {
+    invalidateProductCaches();
+    let resolveFetch: ((value: Response) => void) | null = null;
+    mockFetch(
+      () =>
+        new Promise<Response>((resolve) => {
+          resolveFetch = resolve;
+        }),
+    );
+    const pending = listProducts({ skip: 0, limit: 20 });
+    expect(resolveFetch).not.toBeNull();
+    invalidateProductCaches();
+    resolveFetch!(jsonResponse([makeProduct({ id: 501, name: 'Antigo' })], {
+      headers: { 'X-Total-Count': '1' },
+    }));
+    const result = await pending;
+    expect(result.items[0]?.name).toBe('Antigo');
+    expect(peekProduct(501)).toBeNull();
   });
 
   it('conclui o catálogo quando a segunda página cobre o total', async () => {

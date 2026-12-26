@@ -10,9 +10,11 @@ import {
   API_ROOT,
   apiDelete,
   apiGet,
+  apiGetWithResponse,
   apiPatch,
   apiPost,
   apiPostForm,
+  clearInFlightGets,
   setUnauthorizedHandler,
 } from '../api/client';
 import { loginUser, registerUser } from '../api/auth';
@@ -141,6 +143,20 @@ describe('cliente HTTP', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
   });
 
+  it('compartilha a deduplicação entre apiGet e apiGetWithResponse e permite limpar em voo', async () => {
+    const fetchSpy = mockFetch(() => jsonResponse(makeUser()));
+    const [first, second] = await Promise.all([
+      apiGet<User>('/users/me'),
+      apiGetWithResponse<User>('/users/me').then((result) => result.data),
+    ]);
+    expect(first).toEqual(second);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    clearInFlightGets();
+    await apiGet<User>('/users/me');
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
   it('diferencia GETs anônimos e autenticados e limpa após finalizar', async () => {
     const fetchSpy = mockFetch(() => jsonResponse(makeUser()));
     await Promise.all([apiGet<User>('/users/me'), apiGet<User>('/users/me')]);
@@ -196,6 +212,15 @@ describe('cliente HTTP', () => {
       status: 0,
       rawMessage: 'timeout',
       message: 'O servidor demorou para responder. Tente novamente.',
+    });
+
+    const controller = new AbortController();
+    controller.abort();
+    fetchSpy.mockRejectedValueOnce(new DOMException('Aborted', 'AbortError'));
+    await expect(apiGet('/products', { signal: controller.signal })).rejects.toMatchObject({
+      status: 0,
+      rawMessage: 'aborted',
+      message: 'Requisição cancelada.',
     });
 
     fetchSpy.mockResolvedValueOnce({
