@@ -1,6 +1,6 @@
 # Empório do Mercador — Frontend
 
-Interface autoral de e-commerce para a E-commerce API, com identidade visual de RPG de exploração (floresta, madeira, pedra, cobre, prata e ouro). Todo o catálogo, autenticação, pedidos, pagamentos e painéis administrativos consomem exclusivamente os endpoints existentes no backend; nenhum dado é inventado e o backend não foi alterado.
+Interface autoral de e-commerce para a E-commerce API, com identidade visual de RPG de exploração e um mundo pixel-art inspirado em Terraria: nove biomas, ciclo dinâmico de dia/noite, NPCs residentes, construções em madeira/pedra e um baú de relíquias decorativas. Todo o catálogo, autenticação, pedidos, pagamentos e painéis administrativos consomem exclusivamente os endpoints existentes no backend; nenhum dado comercial é inventado e o backend não foi alterado.
 
 ## Stack
 
@@ -35,7 +35,7 @@ O app abre em `http://localhost:5173`.
 
 | Rota | Acesso | Descrição |
 | --- | --- | --- |
-| `/` | Público | Home temática com destaques do catálogo ativo e entrada para as áreas da loja |
+| `/` | Público | Home com mundo interativo (ciclo dia/noite, explorador de 9 biomas, NPCs e baú de referências), destaques do catálogo ativo e entrada para as áreas da loja |
 | `/catalogo` | Público | Catálogo ativo com busca e ordenação locais sincronizadas na URL |
 | `/produto/:id` | Público | Detalhe do produto, quantidade de 1 a 100 e inclusão no saco |
 | `/carrinho` | Público | Saco local com edição de quantidades, remoção e resumo |
@@ -63,6 +63,14 @@ O app abre em `http://localhost:5173`.
 - **Administração de produtos:** a listagem da API só mostra ativos; inativos podem ser consultados pelo código via `GET /products/{id}`. O formulário não expõe campos inexistentes (imagem, estoque, categoria), valida preço em reais entre R$ 0,01 e R$ 100.000,00 com até duas casas decimais e envia `description: ""` ao limpar a descrição, pois o PATCH não aceita `null`. Não existem endpoints para excluir produtos; o fluxo é desativar/reativar.
 - **Administração de usuários:** somente listagem e edição de `full_name`/`email`. A API não permite criar, remover, alterar papel ou redefinir senha pelo painel, e a listagem não informa total conhecido — usa páginas de 50 com “Carregar mais usuários”. A edição do próprio administrador usa o mesmo fluxo de perfil do `AuthContext`.
 
+## Mundo, biomas e ciclo dia/noite
+
+- **Ciclo global:** `WorldProvider` mantém um dia completo em 240 s (4 min reais), começando às 9,5 h. `getSkyState(hour)` interpola cor de céu, brilho do dia, opacidade das estrelas e posição/elevação de sol e lua, expondo variáveis CSS (`--sky-*`, `--world-*`) aplicadas por `WorldFrame`. Com `prefers-reduced-motion`, o ciclo inicia pausado e as animações ambientais são desligadas pelo CSS global.
+- **Controles:** o relógio do mundo (`WorldCycleControls`) tem slider nativo acessível com `aria-valuetext`, presets (amanhecer, meio-dia, pôr do sol, noite) e botão para pausar ou voltar ao automático. O sol e a lua do herói (`HeroWorld`) também podem ser arrastados com ponteiro ou operados por teclado (`Setas`, `Home`, `End`); qualquer ajuste manual pausa o ciclo automático.
+- **Biomas:** `BiomeExplorer` apresenta nove cenários SVG originais em camadas — Floresta, Corrupção, Carmesim, Sagrado, Selva, Deserto, Neve, Oceano e Cavernas — com terreno, construções, tochas, baús, água, partículas e NPCs residentes com animação de idle e diálogos contextuais trocáveis por chips acessíveis. Os biomas são uma curadoria visual local da home; a API não possui categorias e os produtos exibidos (nomes, preços e links) vêm sempre do catálogo real, agrupados de forma determinística apenas para a vitrine.
+- **Itens de referência:** `ReferenceInventory` abre e fecha um baú com 21 relíquias decorativas originais inspiradas em itens clássicos (espadas, armas, acessórios, poções, moedas, minérios e olho suspeito). Cada slot tem tooltip/inspetor, raridade ilustrativa e aviso explícito de que nada ali está à venda; não há preço, estoque nem vínculo com a API.
+- **Arte e desempenho:** sprites e cenários são SVG pixel-art autorais com `shapeRendering="crispEdges"`, sem URLs externas ou assets protegidos. Cenários de bioma são memoizados por bioma e o céu é uma camada separada para reduzir rerenderizações; o parallax do herói é aplicado por variáveis CSS e as animações ambientais usam apenas transform/opacity.
+
 ## Estados de interface e acessibilidade
 
 Todas as telas preveem carregamento, erro com ação de tentar novamente, vazio e sucesso, com títulos em hierarquia de cabeçalhos e `aria-busy` nas áreas em atualização. O viewport de avisos é uma região rotulada (“Avisos do empório”); cada toast usa `role="alert"` para erro/aviso e `role="status"` para os demais, e pausa o temporizador com cursor ou foco sobre o aviso. Diálogos de confirmação usam `role="alertdialog"`, focam “Cancelar” ao abrir, prendem o Tab, fecham com `Escape` e devolvem o foco ao gatilho (ou a um destino seguro). Formulários associam rótulos, dicas e erros via `aria-describedby`, marcam `aria-invalid`, anunciam erros com `role="alert"` e focam o primeiro campo inválido. O tooltip do cartão é visual (`aria-hidden`) e a descrição acessível fica num texto `sr-only` associado ao link; `Escape` dispensa o visual sem remover a descrição. O CSS garante contraste nos painéis de pergaminho e chips de faixa, alvos de toque maiores em ponteiro coarse, layout do carrinho em coluna até 1180 px, `prefers-reduced-motion` sem atrasos e foco visível no conteúdo principal.
@@ -76,7 +84,7 @@ npm run lint
 npm run build
 ```
 
-A suíte Vitest (16 arquivos, 113 testes) cobre utilitários (formatação, carrinho, validação, busca/ordenação, JWT, sessão de pagamento), erros e traduções da API, cliente HTTP (deduplicação, limpeza de requisições em voo, autenticação, 401/429, timeout/cancelamento/resposta inválida), cache e TTL do catálogo, `AuthContext`/`CartContext`/`ToastContext` (incluindo 401 obsoleto, sincronização entre abas, logout, `addItem` síncrono, pausa de toast), `ProtectedRoute`, hooks de pedido e nomes (cooldown 429, cache 404), e fluxos de `CheckoutPage`, `OrdersPage`, `OrderDetailPage`, `PaymentPage`, `ProductForm`, `UserEditForm`, `AdminProductsPage`, `AdminUsersPage`, formulários, diálogos e tooltip.
+A suíte Vitest (17 arquivos, 126 testes) cobre utilitários (formatação, carrinho, validação, busca/ordenação, JWT, sessão de pagamento), erros e traduções da API, cliente HTTP (deduplicação, limpeza de requisições em voo, autenticação, 401/429, timeout/cancelamento/resposta inválida), cache e TTL do catálogo, `AuthContext`/`CartContext`/`ToastContext` (incluindo 401 obsoleto, sincronização entre abas, logout, `addItem` síncrono, pausa de toast), `ProtectedRoute`, hooks de pedido e nomes (cooldown 429, cache 404), fluxos de `CheckoutPage`, `OrdersPage`, `OrderDetailPage`, `PaymentPage`, `ProductForm`, `UserEditForm`, `AdminProductsPage`, `AdminUsersPage`, formulários, diálogos e tooltip, além do mundo da etapa 3 (fases do céu, agrupamento visual de produtos, controles do ciclo, teclado no sol/lua, exploração de biomas, diálogos, baú de referências e cena sem astros duplicados).
 
 ### Validação em navegador real (etapa 2)
 
@@ -84,18 +92,24 @@ A auditoria da etapa 2 executou Playwright 1.66.1 + Chromium headless instalados
 
 Limitações reais dessa validação: o backend limita 6 requisições/minuto/IP por rota, então o harness reinicia a cópia isolada entre fases; os fluxos com Stripe usaram chave `sk_test` e link de teste (nenhum pagamento real foi executado); o retorno do Stripe aponta para endpoints JSON do backend, exigindo verificação manual; e o `git push` depende de credenciais GitHub não disponíveis no ambiente. O backend permaneceu 100% intocado.
 
+### Validação em navegador real (etapa 3)
+
+A validação da etapa 3 repetiu o harness Playwright 1.66.1 + Chromium headless fora do repositório, contra a mesma cópia isolada do backend e sem alterações em `backend/`. Foram verificados: nove biomas e troca de residentes/diálogos; agrupamento visual com nomes, preços e links conferidos contra a API real; ciclo automático, pausa, retorno, presets, slider e teclado; arraste do sol e da lua em desktop e mobile; abertura/fechamento do baú, inspeção de relíquias e tooltips dentro do viewport; login de teste, catálogo, detalhe, saco, checkout e criação de pedido de teste até a página de pagamento, sem clicar em pagamento; e ausência de erros de console, respostas HTTP ≥ 400, falhas de requisição ou overflow horizontal em 1440, 1024, 768, 390 e 320 px. As capturas finais ficaram em `/tmp/opencode/screens/v3-final-*.png` e `/tmp/opencode/screens/v3-biome-*.png`; o harness e o relatório ficaram em `/tmp/opencode/`, fora do repositório.
+
 ## Estrutura
 
 ```text
 src/
   api/          cliente HTTP, erros traduzidos, token e serviços do contrato
   components/   layout, UI pixelada, arte SVG, autenticação e admin
+    world/      cena, céu, nove biomas, herói, explorador, controles e baú
   context/      sessão, carrinho e toasts
   hooks/        catálogo ativo, pedido e resolução de nomes dos itens
   pages/        páginas públicas, autenticadas e administrativas
-  styles/       tokens, base, layout e estilos por área
+  styles/       tokens, base, layout, estilos por área e mundo (`world.css`)
   test/         setup, fixtures e testes Vitest/Testing Library
   utils/        formatação, validação, carrinho, pedidos, pagamento, JWT e storage
+  world/        modelo de biomas/NPCs/céu e contexto global do ciclo dia/noite
 public/
   favicon.svg
   licenses/     licenças OFL das fontes
