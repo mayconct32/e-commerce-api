@@ -94,7 +94,6 @@ function ProductDetails({ product }: { product: Product }) {
           <span className={`badge ${product.is_active ? 'badge--active' : 'badge--inactive'}`}>
             {product.is_active ? 'Ativo no catálogo' : 'Inativo'}
           </span>
-          <span className={`band-chip band--${band.key}`}>Faixa visual: {band.label}</span>
         </div>
 
         {!product.is_active && (

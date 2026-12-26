@@ -4,6 +4,9 @@ export type SpriteName =
   | 'potion'
   | 'chest'
   | 'pickaxe'
+  | 'axe'
+  | 'lantern'
+  | 'arrow'
   | 'gem'
   | 'bow'
   | 'helmet'
@@ -19,10 +22,13 @@ const KEYWORD_RULES: Array<[RegExp, SpriteName]> = [
   [/po[cç][aã]o|potion|elixir|frasco|filtro/i, 'potion'],
   [/ba[uú]|chest|caixa|cofre|arca/i, 'chest'],
   [/escudo|shield|broquel/i, 'shield'],
-  [/picareta|pickaxe|machado|axe|enxada|martelo/i, 'pickaxe'],
-  [/pedra|min[eé]rio|gema|gem|cristal|diamante|rubi|esmeralda|quartzo|ametista/i, 'gem'],
-  [/arco|bow|flecha|besta/i, 'bow'],
+  [/lanterna|lantern|lampi[aã]o|tocha/i, 'lantern'],
+  [/machado|axe|enxada/i, 'axe'],
+  [/picareta|pickaxe|martelo/i, 'pickaxe'],
+  [/flecha|arrow|dardo|virote/i, 'arrow'],
   [/capacete|elmo|helmet|armadura|coroa/i, 'helmet'],
+  [/pedra|min[eé]rio|gema|gem|cristal|diamante|rubi|esmeralda|quartzo|ametista/i, 'gem'],
+  [/arco|bow|besta/i, 'bow'],
   [/cajado|staff|varinha|wand|orbe|bast[aã]o/i, 'staff'],
   [/livro|book|tomo|grim[oó]rio|manual|pergaminho/i, 'book'],
   [/bota|boot|cal[cç]ado|sand[aá]lia/i, 'boots'],
@@ -35,6 +41,9 @@ const SPRITE_ORDER: SpriteName[] = [
   'chest',
   'shield',
   'pickaxe',
+  'axe',
+  'lantern',
+  'arrow',
   'gem',
   'bow',
   'helmet',

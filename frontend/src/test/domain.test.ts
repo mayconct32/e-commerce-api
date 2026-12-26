@@ -9,6 +9,7 @@ import {
   paymentStatusDisplay,
 } from '../utils/orderStatus';
 import { getPriceBand } from '../utils/priceBand';
+import { pickSprite } from '../utils/productSprite';
 import { matchesQuery, normalizeText } from '../utils/search';
 
 describe('busca e ordenação locais do catálogo', () => {
@@ -97,5 +98,18 @@ describe('leitura do exp do JWT', () => {
     expect(getTokenExpiry('sem-pontos')).toBeNull();
     expect(getTokenExpiry('a.b.c')).toBeNull();
     expect(getTokenExpiry('a.!!!.c')).toBeNull();
+  });
+});
+
+describe('illustrações dos produtos', () => {
+  it('prioriza palavras-chave específicas e diferencia itens parecidos', () => {
+    expect(pickSprite({ id: 1, name: 'batata doce' })).toBe('produce');
+    expect(pickSprite({ id: 2, name: 'Machado de Cobre' })).toBe('axe');
+    expect(pickSprite({ id: 3, name: 'Poção de Musgo' })).toBe('potion');
+    expect(pickSprite({ id: 4, name: 'Arco de Caçador' })).toBe('bow');
+    expect(pickSprite({ id: 5, name: 'Lanterna de Minério' })).toBe('lantern');
+    expect(pickSprite({ id: 6, name: 'Armadura de Pedra' })).toBe('helmet');
+    expect(pickSprite({ id: 7, name: 'Cajado do Ermitão' })).toBe('staff');
+    expect(pickSprite({ id: 8, name: 'Flecha de Caça' })).toBe('arrow');
   });
 });
