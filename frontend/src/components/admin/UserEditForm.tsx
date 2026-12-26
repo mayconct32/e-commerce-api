@@ -47,6 +47,7 @@ export function UserEditForm({ user, onSaved, onCancel }: UserEditFormProps) {
     setFormNotice(null);
     if (nameError || emailError) {
       setFormError(null);
+      document.getElementById(nameError ? 'admin-user-name' : 'admin-user-email')?.focus();
       return;
     }
 
@@ -87,6 +88,12 @@ export function UserEditForm({ user, onSaved, onCancel }: UserEditFormProps) {
           mapped.email = 'Este e-mail já está cadastrado.';
         }
         setErrors(mapped);
+        const firstInvalid = mapped.fullName
+          ? 'admin-user-name'
+          : mapped.email
+            ? 'admin-user-email'
+            : null;
+        if (firstInvalid) document.getElementById(firstInvalid)?.focus();
       } else {
         setFormError('Não foi possível atualizar o usuário agora. Tente novamente.');
       }
@@ -165,7 +172,7 @@ export function UserEditForm({ user, onSaved, onCancel }: UserEditFormProps) {
             aria-describedby={errors.fullName ? 'admin-user-name-error' : undefined}
           />
           {errors.fullName && (
-            <span id="admin-user-name-error" className="field__error">
+            <span id="admin-user-name-error" className="field__error" role="alert">
               <Icon name="alert" size={14} />
               {errors.fullName}
             </span>
@@ -194,13 +201,17 @@ export function UserEditForm({ user, onSaved, onCancel }: UserEditFormProps) {
             spellCheck={false}
             required
             aria-invalid={errors.email ? 'true' : undefined}
-            aria-describedby={errors.email ? 'admin-user-email-error' : 'admin-user-email-hint'}
+            aria-describedby={
+              errors.email
+                ? 'admin-user-email-hint admin-user-email-error'
+                : 'admin-user-email-hint'
+            }
           />
           <span id="admin-user-email-hint" className="field__hint">
             Se alterar o e-mail, o usuário deverá usá-lo no próximo login.
           </span>
           {errors.email && (
-            <span id="admin-user-email-error" className="field__error">
+            <span id="admin-user-email-error" className="field__error" role="alert">
               <Icon name="alert" size={14} />
               {errors.email}
             </span>

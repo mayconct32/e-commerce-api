@@ -14,6 +14,7 @@ import { ProductArt } from '../../components/art/ProductArt';
 import { Icon } from '../../components/ui/Icon';
 import { LoadingBlock, PixelLoader } from '../../components/ui/PixelLoader';
 import { useToast } from '../../context/ToastContext';
+import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { getErrorMessage } from '../../utils/errors';
 import { formatBRL, pluralize } from '../../utils/format';
@@ -69,6 +70,17 @@ export default function AdminProductsPage() {
   const [lookupCode, setLookupCode] = useState('');
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [lookupBusy, setLookupBusy] = useState(false);
+
+  const {
+    dialogRef: confirmDialogRef,
+    cancelRef: confirmCancelRef,
+    handleKeyDown: handleConfirmKeyDown,
+  } = useConfirmDialog(
+    pendingDeactivateId !== null ? String(pendingDeactivateId) : null,
+    () => setPendingDeactivateId(null),
+    pendingDeactivateId !== null ? `admin-deactivate-btn-${pendingDeactivateId}` : '',
+    'admin-products-title',
+  );
 
   useEffect(() => {
     let active = true;
@@ -334,10 +346,16 @@ export default function AdminProductsPage() {
         </div>
 
         <div className="admin-layout">
-          <section className="panel admin-list-panel" aria-labelledby="admin-products-title">
+          <section
+            className="panel admin-list-panel"
+            aria-labelledby="admin-products-title"
+            aria-busy={current.status === 'loading'}
+          >
             <div className="admin-panel__head">
               <div>
-                <h2 id="admin-products-title">Produtos ativos</h2>
+                <h2 id="admin-products-title" tabIndex={-1}>
+                  Produtos ativos
+                </h2>
                 <p className="admin-panel__sub">
                   {current.status === 'ready'
                     ? `${current.total} ${pluralize(current.total, 'produto ativo', 'produtos ativos')} no servidor · ${current.products.length} ${pluralize(current.products.length, 'carregado', 'carregados')}`
@@ -459,7 +477,7 @@ export default function AdminProductsPage() {
                 <span className="state-panel__art" aria-hidden="true">
                   <Icon name="alert" size={40} />
                 </span>
-                <p className="state-panel__title">Não foi possível abrir os produtos</p>
+                <h3 className="state-panel__title">Não foi possível abrir os produtos</h3>
                 <p className="state-panel__text">{current.error}</p>
                 <div className="state-panel__actions">
                   <button type="button" className="btn btn--gold" onClick={handleRefresh}>
@@ -474,7 +492,7 @@ export default function AdminProductsPage() {
                 <span className="state-panel__art" aria-hidden="true">
                   <Icon name="package" size={42} />
                 </span>
-                <p className="state-panel__title">Nenhum produto ativo no catálogo</p>
+                <h3 className="state-panel__title">Nenhum produto ativo no catálogo</h3>
                 <p className="state-panel__text">
                   Use o formulário ao lado para cadastrar o primeiro produto. Produtos
                   cadastrados entram ativos imediatamente.
@@ -519,10 +537,12 @@ export default function AdminProductsPage() {
                           {confirming && (
                             <div
                               id={`admin-deactivate-confirm-${product.id}`}
+                              ref={confirmDialogRef}
                               className="admin-confirm"
                               role="alertdialog"
                               aria-labelledby={`admin-deactivate-title-${product.id}`}
                               aria-describedby={`admin-deactivate-desc-${product.id}`}
+                              onKeyDown={handleConfirmKeyDown}
                             >
                               <p
                                 id={`admin-deactivate-title-${product.id}`}
@@ -556,6 +576,7 @@ export default function AdminProductsPage() {
                                 </button>
                                 <button
                                   type="button"
+                                  ref={confirmCancelRef}
                                   className="btn btn--ghost btn--sm"
                                   onClick={() => setPendingDeactivateId(null)}
                                   disabled={busy}
@@ -578,6 +599,7 @@ export default function AdminProductsPage() {
                           </button>
                           <button
                             type="button"
+                            id={`admin-deactivate-btn-${product.id}`}
                             className="btn btn--ghost btn--sm admin-btn-danger"
                             onClick={() =>
                               setPendingDeactivateId(confirming ? null : product.id)

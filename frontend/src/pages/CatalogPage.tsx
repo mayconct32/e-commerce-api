@@ -167,7 +167,7 @@ export default function CatalogPage() {
           </div>
         </section>
 
-        <div className="catalog-legend" aria-label="Faixas visuais de preço">
+        <div className="catalog-legend" role="group" aria-label="Faixas visuais de preço">
           <span className="catalog-legend__label">
             Faixas visuais por preço (não indicam raridade):
           </span>
@@ -197,7 +197,7 @@ export default function CatalogPage() {
             <span className="state-panel__art" aria-hidden="true">
               <Icon name="alert" size={44} />
             </span>
-            <p className="state-panel__title">Não foi possível abrir o catálogo</p>
+            <h2 className="state-panel__title">Não foi possível abrir o catálogo</h2>
             <p className="state-panel__text">
               {error ?? 'O servidor não respondeu como esperado. Tente novamente.'}
             </p>
@@ -276,19 +276,15 @@ export default function CatalogPage() {
                   type="button"
                   className="btn btn--wood"
                   disabled={loadingMore}
+                  aria-busy={loadingMore}
                   onClick={() => void loadMore()}
                 >
                   {loadingMore ? (
-                    <>
-                      <PixelLoader label="Carregando mais itens" />
-                      Carregando mais itens…
-                    </>
+                    <PixelLoader label="Carregando mais itens" />
                   ) : (
-                    <>
-                      <Icon name="chevronDown" size={18} />
-                      Carregar mais itens
-                    </>
+                    <Icon name="chevronDown" size={18} />
                   )}
+                  Carregar mais itens
                 </button>
               </div>
             )}

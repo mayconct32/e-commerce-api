@@ -165,7 +165,11 @@ export default function AdminUsersPage() {
         </div>
 
         <div className="admin-layout">
-          <section className="panel admin-list-panel" aria-labelledby="admin-users-title">
+          <section
+            className="panel admin-list-panel"
+            aria-labelledby="admin-users-title"
+            aria-busy={current.status === 'loading'}
+          >
             <div className="admin-panel__head">
               <div>
                 <h2 id="admin-users-title">Usuários cadastrados</h2>
@@ -204,7 +208,7 @@ export default function AdminUsersPage() {
                 <span className="state-panel__art" aria-hidden="true">
                   <Icon name="alert" size={40} />
                 </span>
-                <p className="state-panel__title">Não foi possível abrir os usuários</p>
+                <h3 className="state-panel__title">Não foi possível abrir os usuários</h3>
                 <p className="state-panel__text">{current.error}</p>
                 <div className="state-panel__actions">
                   <button type="button" className="btn btn--gold" onClick={handleRefresh}>
@@ -219,7 +223,7 @@ export default function AdminUsersPage() {
                 <span className="state-panel__art" aria-hidden="true">
                   <Icon name="user" size={42} />
                 </span>
-                <p className="state-panel__title">Nenhum usuário listado</p>
+                <h3 className="state-panel__title">Nenhum usuário listado</h3>
                 <p className="state-panel__text">
                   A API não retornou contas. Novos cadastros são feitos pela tela pública de
                   cadastro.

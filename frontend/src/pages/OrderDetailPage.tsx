@@ -51,7 +51,11 @@ function OrderDetailContent({ order, onRefresh }: OrderDetailContentProps) {
       </header>
 
       <div className="order-detail-layout">
-        <section className="panel order-panel" aria-labelledby="order-items-title">
+        <section
+          className="panel order-panel"
+          aria-labelledby="order-items-title"
+          aria-busy={namesLoading}
+        >
           <div className="order-panel__head">
             <div>
               <h2 id="order-items-title">Itens do pedido</h2>

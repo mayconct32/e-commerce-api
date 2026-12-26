@@ -30,7 +30,7 @@ export function ProtectedRoute({ requireAdmin = false }: ProtectedRouteProps) {
             <span className="state-panel__art" aria-hidden="true">
               <Icon name="alert" size={44} />
             </span>
-            <p className="state-panel__title">Não foi possível conferir sua sessão</p>
+            <h1 className="state-panel__title">Não foi possível conferir sua sessão</h1>
             <p className="state-panel__text">
               {bootstrapError ??
                 'O servidor não respondeu como esperado. Verifique sua conexão e tente novamente.'}
@@ -66,7 +66,7 @@ export function ProtectedRoute({ requireAdmin = false }: ProtectedRouteProps) {
             <span className="state-panel__art" aria-hidden="true">
               <Icon name="lock" size={44} />
             </span>
-            <p className="state-panel__title">Sala restrita do mercador</p>
+            <h1 className="state-panel__title">Sala restrita do mercador</h1>
             <p className="state-panel__text">
               Sua conta não tem o papel de administrador. Se o papel tiver mudado no servidor,
               saia e entre novamente para atualizar a sessão.

@@ -71,7 +71,7 @@ export function PasswordInput({
         </span>
       )}
       {error && (
-        <span id={`${inputId}-error`} className="field__error">
+        <span id={`${inputId}-error`} className="field__error" role="alert">
           <Icon name="alert" size={14} />
           {error}
         </span>

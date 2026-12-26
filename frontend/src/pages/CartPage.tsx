@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { useActiveCatalog } from '../hooks/useActiveCatalog';
+import { useConfirmDialog } from '../hooks/useConfirmDialog';
 import { usePageTitle } from '../hooks/usePageTitle';
 import {
   MAX_CART_DISTINCT_ITEMS,
@@ -149,8 +150,23 @@ function CartContents() {
   const { items, count, subtotalCents, updateQuantity, removeItem, clear, syncItems } = useCart();
   const { isAuthenticated } = useAuth();
   const { pushToast } = useToast();
-  const { status: catalogStatus, catalog, error: catalogError } = useActiveCatalog();
+  const {
+    status: catalogStatus,
+    catalog,
+    error: catalogError,
+    reload: reloadCatalog,
+  } = useActiveCatalog();
   const [confirmClear, setConfirmClear] = useState(false);
+  const {
+    dialogRef: confirmDialogRef,
+    cancelRef: confirmCancelRef,
+    handleKeyDown: handleConfirmKeyDown,
+  } = useConfirmDialog(
+    confirmClear ? 'cart-clear' : null,
+    () => setConfirmClear(false),
+    'cart-clear-btn',
+    'cart-empty-title',
+  );
 
   useEffect(() => {
     if (catalogStatus === 'ready' && catalog) {
@@ -173,6 +189,9 @@ function CartContents() {
     pushToast('Saco esvaziado. Os itens guardados neste navegador foram removidos.', {
       tone: 'info',
     });
+    window.setTimeout(() => {
+      document.getElementById('cart-empty-title')?.focus();
+    }, 0);
   }
 
   return (
@@ -182,12 +201,13 @@ function CartContents() {
         {formatCents(subtotalCents)}.
       </p>
 
-      <div className="cart-layout">
+      <div className="cart-layout" aria-busy={catalogStatus === 'loading'}>
         <div className="cart-main">
           <div className="cart-main__head">
             <h2>Itens no saco</h2>
             <button
               type="button"
+              id="cart-clear-btn"
               className="btn btn--ghost btn--sm cart-clear-btn"
               aria-expanded={confirmClear}
               aria-controls="cart-clear-confirm"
@@ -201,10 +221,12 @@ function CartContents() {
           {confirmClear && (
             <div
               id="cart-clear-confirm"
+              ref={confirmDialogRef}
               className="cart-confirm"
               role="alertdialog"
               aria-labelledby="cart-clear-title"
               aria-describedby="cart-clear-desc"
+              onKeyDown={handleConfirmKeyDown}
             >
               <p id="cart-clear-title" className="cart-confirm__title">
                 Esvaziar o saco?
@@ -219,8 +241,8 @@ function CartContents() {
                 </button>
                 <button
                   type="button"
+                  ref={confirmCancelRef}
                   className="btn btn--ghost btn--sm"
-                  autoFocus
                   onClick={() => setConfirmClear(false)}
                 >
                   Manter itens
@@ -289,14 +311,21 @@ function CartContents() {
             </p>
           )}
           {catalogStatus === 'error' && (
-            <p className="cart-summary__sync cart-summary__sync--error" role="status">
+            <div className="cart-summary__sync cart-summary__sync--error" role="status">
               <Icon name="alert" size={15} />
               <span>
                 Não foi possível conferir os preços atuais no catálogo
                 {catalogError ? `: ${catalogError}` : '.'} O total será confirmado pelo
                 servidor ao criar o pedido.
               </span>
-            </p>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={reloadCatalog}
+              >
+                Tentar novamente
+              </button>
+            </div>
           )}
 
           <div className="cart-summary__actions">
@@ -376,7 +405,9 @@ export default function CartPage() {
             <span className="state-panel__art cart-empty__art" aria-hidden="true">
               <Icon name="cart" size={58} />
             </span>
-            <h2 className="state-panel__title">Seu saco está vazio</h2>
+            <h2 id="cart-empty-title" tabIndex={-1} className="state-panel__title">
+              Seu saco está vazio
+            </h2>
             <p className="state-panel__text">
               Nada foi guardado ainda. Passeie pelo balcão, escolha seus itens e volte aqui
               para fechar o pedido.

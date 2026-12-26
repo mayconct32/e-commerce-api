@@ -282,6 +282,40 @@ describe('AdminProductsPage', () => {
     expect(countCalls(fetchSpy, (url, init) => url.endsWith('/products/1') && init?.method === 'PATCH')).toBe(1);
   });
 
+  it('mantém foco no diálogo de desativação, fecha com Escape e devolve o foco ao gatilho', async () => {
+    const active = makeProduct({ id: 1, name: 'Espada de Cobre' });
+    mockFetch((url, init) => {
+      if (url.includes('/products?') && init?.method === 'GET') {
+        return jsonResponse([active], { headers: { 'X-Total-Count': '1' } });
+      }
+      return errorResponse(500, `rota inesperada: ${url}`);
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/produtos']}>
+        <ToastProvider>
+          <Routes>
+            <Route path="/admin/produtos" element={<AdminProductsPage />} />
+          </Routes>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+
+    const trigger = await screen.findByRole('button', { name: /Desativar/i });
+    await userEvent.click(trigger);
+    const dialog = screen.getByRole('alertdialog');
+    const cancel = screen.getByRole('button', { name: 'Cancelar' });
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+    expect(document.activeElement).toBe(cancel);
+
+    await userEvent.tab();
+    expect(dialog).toContainElement(document.activeElement as HTMLElement);
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it('consulta produto inativo pelo código e valida código inválido', async () => {
     const active = makeProduct({ id: 1, name: 'Espada de Cobre' });
     const inactive = makeProduct({ id: 99, name: 'Relíquia Antiga', is_active: false });

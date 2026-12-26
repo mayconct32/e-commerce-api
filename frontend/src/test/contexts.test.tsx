@@ -1,8 +1,9 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CartProvider, useCart } from '../context/CartContext';
 import { ToastProvider, useToast } from '../context/ToastContext';
+import { useState } from 'react';
 import {
   CART_STORAGE_KEY,
   saveCart,
@@ -50,12 +51,39 @@ function CartProbe() {
 function ToastProbe() {
   const { pushToast } = useToast();
   return (
-    <button
-      type="button"
-      onClick={() => pushToast('Produto guardado no saco.', { tone: 'success' })}
-    >
-      avisar
-    </button>
+    <div>
+      <button
+        type="button"
+        onClick={() => pushToast('Produto guardado no saco.', { tone: 'success' })}
+      >
+        avisar
+      </button>
+      <button
+        type="button"
+        onClick={() => pushToast('Não foi possível salvar.', { tone: 'error', durationMs: 1000 })}
+      >
+        avisar erro
+      </button>
+    </div>
+  );
+}
+
+function AddItemProbe() {
+  const cart = useCart();
+  const [result, setResult] = useState('');
+  function handleAddTwice() {
+    const first = cart.addItem({ id: 3, name: 'Poção', price: 5.5 }, 2);
+    const second = cart.addItem({ id: 3, name: 'Poção', price: 5.5 }, 2);
+    const quantity = second.items.find((item) => item.productId === 3)?.quantity ?? 0;
+    setResult(`${first.ok ? 'ok' : first.reason}|${quantity}`);
+  }
+  return (
+    <div>
+      <button type="button" onClick={handleAddTwice}>
+        adicionar duas vezes
+      </button>
+      <p data-testid="add-result">{result}</p>
+    </div>
   );
 }
 
@@ -134,6 +162,16 @@ describe('CartProvider', () => {
     });
     expect(screen.getByTestId('count')).toHaveTextContent('0');
   });
+
+  it('devolve o resultado de addItem de forma síncrona mesmo em chamadas seguidas', async () => {
+    render(
+      <CartProvider>
+        <AddItemProbe />
+      </CartProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'adicionar duas vezes' }));
+    expect(screen.getByTestId('add-result')).toHaveTextContent('ok|4');
+  });
 });
 
 describe('ToastProvider', () => {
@@ -147,9 +185,37 @@ describe('ToastProvider', () => {
     await userEvent.click(screen.getByRole('button', { name: 'avisar' }));
     const toast = await screen.findByText('Produto guardado no saco.');
     expect(toast.closest('[role="status"]')).toHaveTextContent('Sucesso: Produto guardado no saco.');
-    expect(screen.getByLabelText('Avisos do empório')).toHaveAttribute('aria-live', 'polite');
+    expect(screen.getByRole('region', { name: 'Avisos do empório' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }));
     expect(screen.queryByText('Produto guardado no saco.')).not.toBeInTheDocument();
+  });
+
+  it('anuncia erro como alerta e pausa o temporizador com foco ou cursor sobre o aviso', () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <ToastProvider>
+          <ToastProbe />
+        </ToastProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'avisar erro' }));
+      const toast = screen.getByRole('alert');
+      expect(toast).toHaveTextContent('Erro: Não foi possível salvar.');
+
+      fireEvent.mouseEnter(toast);
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(screen.getByText('Não foi possível salvar.')).toBeInTheDocument();
+
+      fireEvent.mouseLeave(toast);
+      act(() => {
+        vi.advanceTimersByTime(1001);
+      });
+      expect(screen.queryByText('Não foi possível salvar.')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

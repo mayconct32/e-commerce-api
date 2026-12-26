@@ -81,6 +81,12 @@ export function ProductForm({ editing, onSaved, onCancelEdit }: ProductFormProps
     setFormNotice(null);
     if (Object.keys(nextErrors).length > 0 || priceCheck.value === null) {
       setFormError(null);
+      const firstInvalid = nextErrors.name
+        ? 'admin-product-name'
+        : nextErrors.description
+          ? 'admin-product-description'
+          : 'admin-product-price';
+      document.getElementById(firstInvalid)?.focus();
       return;
     }
 
@@ -130,6 +136,14 @@ export function ProductForm({ editing, onSaved, onCancelEdit }: ProductFormProps
         if (error.fieldErrors.description) mapped.description = error.fieldErrors.description;
         if (error.fieldErrors.price) mapped.price = error.fieldErrors.price;
         setErrors(mapped);
+        const firstInvalid = mapped.name
+          ? 'admin-product-name'
+          : mapped.description
+            ? 'admin-product-description'
+            : mapped.price
+              ? 'admin-product-price'
+              : null;
+        if (firstInvalid) document.getElementById(firstInvalid)?.focus();
       } else {
         setFormError(
           editing
@@ -216,7 +230,7 @@ export function ProductForm({ editing, onSaved, onCancelEdit }: ProductFormProps
             aria-describedby={errors.name ? 'admin-product-name-error' : undefined}
           />
           {errors.name && (
-            <span id="admin-product-name-error" className="field__error">
+            <span id="admin-product-name-error" className="field__error" role="alert">
               <Icon name="alert" size={14} />
               {errors.name}
             </span>
@@ -252,7 +266,7 @@ export function ProductForm({ editing, onSaved, onCancelEdit }: ProductFormProps
             Opcional, até {MAX_DESCRIPTION.toLocaleString('pt-BR')} caracteres.
           </span>
           {errors.description && (
-            <span id="admin-product-description-error" className="field__error">
+            <span id="admin-product-description-error" className="field__error" role="alert">
               <Icon name="alert" size={14} />
               {errors.description}
             </span>
@@ -287,7 +301,7 @@ export function ProductForm({ editing, onSaved, onCancelEdit }: ProductFormProps
             De R$ 0,01 a R$ 100.000,00, com até duas casas decimais.
           </span>
           {errors.price && (
-            <span id="admin-product-price-error" className="field__error">
+            <span id="admin-product-price-error" className="field__error" role="alert">
               <Icon name="alert" size={14} />
               {errors.price}
             </span>

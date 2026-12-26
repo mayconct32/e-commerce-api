@@ -188,7 +188,7 @@ export default function HomePage() {
       </section>
 
       {status === 'loading' && (
-        <section className="section" aria-label="Carregando produtos">
+        <section className="section" aria-label="Carregando produtos" aria-busy="true">
           <div className="container">
             <div className="loading-block">
               <PixelLoader label="O mercador está abrindo as prateleiras…" />
@@ -211,7 +211,7 @@ export default function HomePage() {
               <span className="state-panel__art" aria-hidden="true">
                 <Icon name="alert" size={44} />
               </span>
-              <p className="state-panel__title">O mercador não conseguiu abrir as prateleiras</p>
+              <h2 className="state-panel__title">O mercador não conseguiu abrir as prateleiras</h2>
               <p className="state-panel__text">
                 {error ?? 'Não foi possível carregar o catálogo agora.'}
               </p>
@@ -232,7 +232,7 @@ export default function HomePage() {
               <span className="state-panel__art" aria-hidden="true">
                 <Icon name="package" size={46} />
               </span>
-              <p className="state-panel__title">O balcão está sendo arrumado</p>
+              <h2 className="state-panel__title">O balcão está sendo arrumado</h2>
               <p className="state-panel__text">
                 Ainda não há produtos ativos cadastrados no servidor. Volte em instantes ou
                 tente atualizar o catálogo.
@@ -255,8 +255,8 @@ export default function HomePage() {
                 <p className="eyebrow">Prateleira principal</p>
                 <h2 id="prateleira-title">No balcão agora</h2>
                 <p className="section__lead">
-                  Os primeiros itens ativos do catálogo, exatamente como o servidor devolve. Passe
-                  o cursor sobre um slot para ler a descrição.
+                  Os primeiros itens ativos do catálogo, exatamente como o servidor devolve.
+                  Selecione um slot para ler a descrição.
                 </p>
               </div>
               <Link to="/catalogo" className="link-arrow">
@@ -286,7 +286,7 @@ export default function HomePage() {
                   anunciado — sem raridade, sorteio ou desconto inventado.
                 </p>
               </div>
-              <div className="band-legend" aria-label="Legenda de faixas visuais por preço">
+              <div className="band-legend" role="group" aria-label="Legenda de faixas visuais por preço">
                 <span className="band-legend__label">Faixa visual:</span>
                 <span className="band-legend__item band--copper">Cobre</span>
                 <span className="band-legend__item band--silver">Prata</span>
@@ -294,15 +294,13 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className={`relic-layout${relics.length === 1 ? ' relic-layout--single' : ''}`}>
+            <div className="relic-layout">
               <RelicFeature product={relics[0]!} />
-              {relics.length > 1 && (
-                <div className="relic-list">
-                  {relics.slice(1).map((product) => (
-                    <ProductCard key={product.id} product={product} className="item-slot--wide" />
-                  ))}
-                </div>
-              )}
+              <div className="relic-list">
+                {relics.slice(1).map((product) => (
+                  <ProductCard key={product.id} product={product} className="item-slot--wide" />
+                ))}
+              </div>
             </div>
           </div>
         </section>

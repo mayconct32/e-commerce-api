@@ -190,7 +190,7 @@ export default function OrdersPage() {
         </header>
 
         {current.status === 'loading' && (
-          <>
+          <div aria-busy="true">
             <LoadingBlock label="Carregando seus pedidos…" />
             <div className="orders-skeleton" aria-hidden="true">
               {[0, 1].map((key) => (
@@ -201,7 +201,7 @@ export default function OrdersPage() {
                 </div>
               ))}
             </div>
-          </>
+          </div>
         )}
 
         {current.status === 'error' && (
@@ -298,15 +298,10 @@ export default function OrdersPage() {
                   className="btn btn--ghost"
                   onClick={() => void handleLoadMore()}
                   disabled={more.loading}
+                  aria-busy={more.loading}
                 >
-                  {more.loading ? (
-                    <>
-                      <PixelLoader label="Carregando mais pedidos" />
-                      Carregando mais pedidos…
-                    </>
-                  ) : (
-                    'Carregar mais pedidos'
-                  )}
+                  {more.loading && <PixelLoader label="Carregando mais pedidos" />}
+                  Carregar mais pedidos
                 </button>
               </div>
             )}

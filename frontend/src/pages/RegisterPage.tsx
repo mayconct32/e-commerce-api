@@ -81,6 +81,14 @@ export default function RegisterPage() {
     setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       setFormError(null);
+      const firstInvalid = nextErrors.fullName
+        ? 'register-name'
+        : nextErrors.email
+          ? 'register-email'
+          : nextErrors.password
+            ? 'register-password'
+            : 'register-confirm-password';
+      document.getElementById(firstInvalid)?.focus();
       return;
     }
 
@@ -120,6 +128,14 @@ export default function RegisterPage() {
           mapped.email = 'Este e-mail já está cadastrado.';
         }
         setFieldErrors(mapped);
+        const firstInvalid = mapped.fullName
+          ? 'register-name'
+          : mapped.email
+            ? 'register-email'
+            : mapped.password
+              ? 'register-password'
+              : null;
+        if (firstInvalid) document.getElementById(firstInvalid)?.focus();
       } else {
         setFormError('Não foi possível criar a conta agora. Tente novamente em instantes.');
       }
@@ -185,7 +201,7 @@ export default function RegisterPage() {
                   aria-describedby={fieldErrors.fullName ? 'register-name-error' : undefined}
                 />
                 {fieldErrors.fullName && (
-                  <span id="register-name-error" className="field__error">
+                  <span id="register-name-error" className="field__error" role="alert">
                     <Icon name="alert" size={14} />
                     {fieldErrors.fullName}
                   </span>
@@ -217,7 +233,7 @@ export default function RegisterPage() {
                   aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
                 />
                 {fieldErrors.email && (
-                  <span id="register-email-error" className="field__error">
+                  <span id="register-email-error" className="field__error" role="alert">
                     <Icon name="alert" size={14} />
                     {fieldErrors.email}
                   </span>

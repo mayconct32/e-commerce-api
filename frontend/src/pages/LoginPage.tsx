@@ -58,6 +58,9 @@ export default function LoginPage() {
     setFieldErrors(nextErrors);
     if (nextErrors.email || nextErrors.password) {
       setFormError(null);
+      document
+        .getElementById(nextErrors.email ? 'login-email' : 'login-password')
+        ?.focus();
       return;
     }
 
@@ -76,6 +79,12 @@ export default function LoginPage() {
         if (error.fieldErrors.password) {
           setFieldErrors((current) => ({ ...current, password: error.fieldErrors.password }));
         }
+        const firstInvalid = error.fieldErrors.username
+          ? 'login-email'
+          : error.fieldErrors.password
+            ? 'login-password'
+            : null;
+        if (firstInvalid) document.getElementById(firstInvalid)?.focus();
       } else {
         setFormError('Não foi possível entrar agora. Tente novamente em instantes.');
       }
@@ -150,7 +159,7 @@ export default function LoginPage() {
                   aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
                 />
                 {fieldErrors.email && (
-                  <span id="login-email-error" className="field__error">
+                  <span id="login-email-error" className="field__error" role="alert">
                     <Icon name="alert" size={14} />
                     {fieldErrors.email}
                   </span>

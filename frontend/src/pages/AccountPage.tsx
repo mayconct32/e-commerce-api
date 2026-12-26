@@ -43,7 +43,10 @@ export default function AccountPage() {
     if (nameError) nextErrors.fullName = nameError;
     if (emailError) nextErrors.email = emailError;
     setFieldErrors(nextErrors);
-    if (nameError || emailError) return;
+    if (nameError || emailError) {
+      document.getElementById(nameError ? 'account-name' : 'account-email')?.focus();
+      return;
+    }
 
     const payload: UserUpdatePayload = {};
     if (trimmedName !== currentUser.full_name) payload.full_name = trimmedName;
@@ -72,6 +75,12 @@ export default function AccountPage() {
           mapped.email = 'Este e-mail já está cadastrado.';
         }
         setFieldErrors(mapped);
+        const firstInvalid = mapped.fullName
+          ? 'account-name'
+          : mapped.email
+            ? 'account-email'
+            : null;
+        if (firstInvalid) document.getElementById(firstInvalid)?.focus();
       } else {
         setFormError('Não foi possível atualizar o perfil agora. Tente novamente.');
       }
@@ -196,7 +205,7 @@ export default function AccountPage() {
                   aria-describedby={fieldErrors.fullName ? 'account-name-error' : undefined}
                 />
                 {fieldErrors.fullName && (
-                  <span id="account-name-error" className="field__error">
+                  <span id="account-name-error" className="field__error" role="alert">
                     <Icon name="alert" size={14} />
                     {fieldErrors.fullName}
                   </span>
@@ -224,17 +233,21 @@ export default function AccountPage() {
                   spellCheck={false}
                   required
                   aria-invalid={fieldErrors.email ? 'true' : undefined}
-                  aria-describedby={fieldErrors.email ? 'account-email-error' : undefined}
+                  aria-describedby={
+                    fieldErrors.email
+                      ? 'account-email-hint account-email-error'
+                      : 'account-email-hint'
+                  }
                 />
+                <span id="account-email-hint" className="field__hint">
+                  Se alterar o e-mail, use o novo endereço nos próximos logins.
+                </span>
                 {fieldErrors.email && (
-                  <span id="account-email-error" className="field__error">
+                  <span id="account-email-error" className="field__error" role="alert">
                     <Icon name="alert" size={14} />
                     {fieldErrors.email}
                   </span>
                 )}
-                <span className="field__hint">
-                  Se alterar o e-mail, use o novo endereço nos próximos logins.
-                </span>
               </div>
 
               <div className="form-actions">

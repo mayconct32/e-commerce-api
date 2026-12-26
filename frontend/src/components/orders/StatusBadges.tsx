@@ -11,7 +11,7 @@ export function OrderStatusBadges({ order }: OrderStatusBadgesProps) {
   const paymentStatus = paymentStatusDisplay(order.payment_status);
 
   return (
-    <div className="order-badges" aria-label="Estado do pedido e do pagamento">
+    <div className="order-badges" role="group" aria-label="Estado do pedido e do pagamento">
       <span className={`badge ${orderStatus.tone}`}>{orderStatus.label}</span>
       <span className={`badge ${paymentStatus.tone}`}>{paymentStatus.label}</span>
     </div>

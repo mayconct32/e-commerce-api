@@ -106,7 +106,11 @@ export default function CheckoutPage() {
         ) : (
           <form className="checkout-layout" onSubmit={handleSubmit} noValidate>
             <div className="checkout-main">
-              <section className="panel checkout-card" aria-labelledby="checkout-items-title">
+              <section
+                className="panel checkout-card"
+                aria-labelledby="checkout-items-title"
+                aria-busy={syncing}
+              >
                 <div className="checkout-card__head">
                   <div>
                     <h2 id="checkout-items-title">Itens do pedido</h2>

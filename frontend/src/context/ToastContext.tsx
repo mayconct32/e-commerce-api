@@ -53,13 +53,34 @@ function ToastItem({
   toast: Toast;
   onDismiss: (id: number) => void;
 }) {
+  const [paused, setPaused] = useState(false);
+  const remainingRef = useRef(toast.durationMs);
+
   useEffect(() => {
-    const timer = window.setTimeout(() => onDismiss(toast.id), toast.durationMs);
-    return () => window.clearTimeout(timer);
-  }, [toast.id, toast.durationMs, onDismiss]);
+    if (paused) return;
+    const startedAt = Date.now();
+    const timer = window.setTimeout(() => onDismiss(toast.id), remainingRef.current);
+    return () => {
+      window.clearTimeout(timer);
+      remainingRef.current = Math.max(0, remainingRef.current - (Date.now() - startedAt));
+    };
+  }, [paused, onDismiss, toast.id]);
+
+  const assertive = toast.tone === 'error' || toast.tone === 'warn';
 
   return (
-    <div className={`toast toast--${toast.tone}`} role="status">
+    <div
+      className={`toast toast--${toast.tone}`}
+      role={assertive ? 'alert' : 'status'}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setPaused(false);
+        }
+      }}
+    >
       <span className="toast__icon" aria-hidden="true">
         <Icon name={TONE_ICON[toast.tone]} size={20} />
       </span>
@@ -105,7 +126,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="toast-viewport" aria-live="polite" aria-label="Avisos do empório">
+      <div className="toast-viewport" role="region" aria-label="Avisos do empório">
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} onDismiss={dismiss} />
         ))}

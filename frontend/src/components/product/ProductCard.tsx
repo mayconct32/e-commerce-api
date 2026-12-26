@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { memo, useId, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Product } from '../../api/types';
 import { formatBRL } from '../../utils/format';
@@ -11,15 +11,33 @@ interface ProductCardProps {
   className?: string;
 }
 
-export function ProductCard({ product, className }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({ product, className }: ProductCardProps) {
   const band = getPriceBand(product.price);
   const rawId = useId();
-  const tooltipId = `product-tip-${product.id}-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const descriptionId = `product-desc-${product.id}-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const description = product.description?.trim() || 'O mercador ainda não descreveu este item.';
+  const [tooltipDismissed, setTooltipDismissed] = useState(false);
+
+  function handleKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
+    if (event.key === 'Escape') setTooltipDismissed(true);
+  }
 
   return (
-    <article className={`item-slot band--${band.key}${className ? ` ${className}` : ''}`}>
-      <Link to={`/produto/${product.id}`} className="item-slot__link" aria-describedby={tooltipId}>
+    <article
+      className={`item-slot band--${band.key}${tooltipDismissed ? ' item-slot--tooltip-dismissed' : ''}${className ? ` ${className}` : ''}`}
+      onKeyDown={handleKeyDown}
+      onMouseLeave={() => setTooltipDismissed(false)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setTooltipDismissed(false);
+        }
+      }}
+    >
+      <Link
+        to={`/produto/${product.id}`}
+        className="item-slot__link"
+        aria-describedby={descriptionId}
+      >
         <span className="item-slot__card">
           <span className="item-slot__art">
             <ProductArt product={product} />
@@ -35,7 +53,11 @@ export function ProductCard({ product, className }: ProductCardProps) {
         </span>
       </Link>
 
-      <div role="tooltip" id={tooltipId} className="item-tooltip">
+      <span id={descriptionId} className="sr-only">
+        {description}
+      </span>
+
+      <div className="item-tooltip" aria-hidden="true">
         <p className="item-tooltip__name">{product.name}</p>
         <div className="item-tooltip__meta">
           <span className={`band-chip band--${band.key}`}>{band.label}</span>
@@ -49,7 +71,7 @@ export function ProductCard({ product, className }: ProductCardProps) {
       </div>
     </article>
   );
-}
+});
 
 export function ProductCardSkeleton() {
   return (
