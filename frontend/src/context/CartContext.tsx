@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -39,8 +40,19 @@ const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(() => loadCart());
+  const itemsRef = useRef(items);
+  const skipNextPersistRef = useRef(false);
+
+  const applyItems = useCallback((next: CartItem[]) => {
+    itemsRef.current = next;
+    setItems(next);
+  }, []);
 
   useEffect(() => {
+    if (skipNextPersistRef.current) {
+      skipNextPersistRef.current = false;
+      return;
+    }
     saveCart(items);
   }, [items]);
 
@@ -48,47 +60,55 @@ export function CartProvider({ children }: { children: ReactNode }) {
     function handleStorage(event: StorageEvent) {
       if (event.key !== CART_STORAGE_KEY) return;
       if (event.newValue === null) {
-        setItems([]);
+        skipNextPersistRef.current = true;
+        applyItems([]);
         return;
       }
       try {
         const parsed = JSON.parse(event.newValue) as unknown;
-        setItems(normalizeCart(parsed));
+        skipNextPersistRef.current = true;
+        applyItems(normalizeCart(parsed));
       } catch {
         // Conteúdo inválido de outra aba: ignora.
       }
     }
     window.addEventListener('storage', handleStorage);
     return () => window.removeEventListener('storage', handleStorage);
-  }, []);
+  }, [applyItems]);
 
   const addItem = useCallback(
-    (product: Pick<Product, 'id' | 'name' | 'price'>, quantity = 1) => {
-      let result: CartMutationResult = { ok: false, reason: 'invalid_product', items: [] };
-      setItems((current) => {
-        result = addItemToCart(current, product, quantity);
-        return result.items;
-      });
+    (product: Pick<Product, 'id' | 'name' | 'price'>, quantity = 1): CartMutationResult => {
+      const result = addItemToCart(itemsRef.current, product, quantity);
+      applyItems(result.items);
       return result;
     },
-    [],
+    [applyItems],
   );
 
-  const updateQuantity = useCallback((productId: number, quantity: number) => {
-    setItems((current) => updateQuantityInCart(current, productId, quantity));
-  }, []);
+  const updateQuantity = useCallback(
+    (productId: number, quantity: number) => {
+      applyItems(updateQuantityInCart(itemsRef.current, productId, quantity));
+    },
+    [applyItems],
+  );
 
-  const removeItem = useCallback((productId: number) => {
-    setItems((current) => removeItemFromCart(current, productId));
-  }, []);
+  const removeItem = useCallback(
+    (productId: number) => {
+      applyItems(removeItemFromCart(itemsRef.current, productId));
+    },
+    [applyItems],
+  );
 
   const clear = useCallback(() => {
-    setItems(clearItems());
-  }, []);
+    applyItems(clearItems());
+  }, [applyItems]);
 
-  const syncItems = useCallback((products: Array<Pick<Product, 'id' | 'name' | 'price'>>) => {
-    setItems((current) => syncProducts(current, products));
-  }, []);
+  const syncItems = useCallback(
+    (products: Array<Pick<Product, 'id' | 'name' | 'price'>>) => {
+      applyItems(syncProducts(itemsRef.current, products));
+    },
+    [applyItems],
+  );
 
   const value = useMemo<CartContextValue>(
     () => ({
