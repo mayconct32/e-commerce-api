@@ -1,15 +1,21 @@
 import { describe, expect, it, vi } from 'vitest';
-import { makeOrder } from './fixtures';
+import { makeOrder, mockFetch, errorResponse, jsonResponse } from './fixtures';
 import type { PaymentLink } from '../api/types';
 import {
   clearStoredPaymentSession,
+  clearStoredPaymentSessions,
   getStoredPaymentSession,
   normalizePaymentSession,
   PAYMENT_SESSIONS_KEY,
+  paymentLinkMatchesOrder,
   savePaymentSession,
   updateStoredPaymentVerification,
 } from '../utils/paymentSession';
-import { lookupMissingProductNames, uniqueOrderProductIds } from '../utils/orderItems';
+import {
+  lookupMissingProductNames,
+  resetProductLookupState,
+  uniqueOrderProductIds,
+} from '../utils/orderItems';
 
 function makeLink(overrides: Partial<PaymentLink> = {}): PaymentLink {
   return {
@@ -72,7 +78,35 @@ describe('persistência local da sessão de pagamento', () => {
       savePaymentSession(makeLink({ provider_payment_link_id: '   ' })),
     ).toThrow(/inválido/i);
     expect(() => savePaymentSession(makeLink({ order_id: 0 }))).toThrow(/inválido/i);
+    expect(() => savePaymentSession(makeLink({ payment_link: 'http://checkout.stripe.com/c/pay/cs_1' }))).toThrow(/inválido/i);
+    expect(() =>
+      savePaymentSession(makeLink({ payment_link: 'https://checkout.stripe.com.evil.example/c/pay/cs_1' })),
+    ).toThrow(/inválido/i);
+    expect(() =>
+      savePaymentSession(makeLink({ payment_link: 'https://checkout.stripe.com@evil.example/c/pay/cs_1' })),
+    ).toThrow(/inválido/i);
+    expect(() =>
+      savePaymentSession(makeLink({ payment_link: 'https://evil.example/checkout.stripe.com/c/pay/cs_1' })),
+    ).toThrow(/inválido/i);
     expect(getStoredPaymentSession(10)).toBeNull();
+  });
+
+  it('confere vínculo do link com pedido, valor e moeda oficiais', () => {
+    const order = makeOrder({ id: 10, total: 39.8 });
+    expect(paymentLinkMatchesOrder(makeLink(), order)).toBe(true);
+    expect(paymentLinkMatchesOrder(makeLink({ order_id: 11 }), order)).toBe(false);
+    expect(paymentLinkMatchesOrder(makeLink({ amount: 39.81 }), order)).toBe(false);
+    expect(paymentLinkMatchesOrder(makeLink({ currency: 'USD' }), order)).toBe(false);
+  });
+
+  it('remove todas as sessões locais no logout explícito', () => {
+    savePaymentSession(makeLink({ order_id: 10 }));
+    savePaymentSession(makeLink({ order_id: 11, provider_payment_link_id: 'cs_11' }));
+    expect(getStoredPaymentSession(10)).not.toBeNull();
+    expect(getStoredPaymentSession(11)).not.toBeNull();
+    clearStoredPaymentSessions();
+    expect(getStoredPaymentSession(10)).toBeNull();
+    expect(getStoredPaymentSession(11)).toBeNull();
   });
 
   it('ignora armazenamento corrompido ou com versão desconhecida', () => {
@@ -158,7 +192,8 @@ describe('resolução de itens de pedido', () => {
     expect(uniqueOrderProductIds(order.items)).toEqual([3, 1]);
   });
 
-  it('limita as consultas extras e para imediatamente em 429', async () => {
+  it('limita as consultas extras e para imediatamente em 429 com cooldown', async () => {
+    resetProductLookupState();
     const { getProductById } = await import('../api/products');
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(JSON.stringify({ detail: 'rate limit' }), { status: 429 }),
@@ -170,5 +205,28 @@ describe('resolução de itens de pedido', () => {
     expect(result.warning).toContain('Muitas requisições');
     expect(result.names).toEqual({});
     expect(typeof getProductById).toBe('function');
+
+    const cooled = await lookupMissingProductNames([4], 4);
+    expect(cooled.blocked).toBe(true);
+    expect(cooled.attemptedIds).toEqual([]);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    resetProductLookupState();
+  });
+
+  it('não repete consulta de produto removido (404) e segue para o próximo', async () => {
+    resetProductLookupState();
+    const fetchSpy = mockFetch((url) => {
+      if (url.endsWith('/products/91')) return errorResponse(404, 'product not found');
+      return jsonResponse({ id: 92, name: 'Produto 92', price: 10, description: null, is_active: true, created_at: '2026-01-01T00:00:00Z' });
+    });
+    const result = await lookupMissingProductNames([91, 92], 4);
+    expect(result.names[92]).toBe('Produto 92');
+    expect(result.blocked).toBe(false);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    const again = await lookupMissingProductNames([91], 4);
+    expect(again.attemptedIds).toEqual([91]);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    resetProductLookupState();
   });
 });

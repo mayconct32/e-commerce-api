@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProductById, invalidateProductCaches } from '../api/products';
 import type { OrderItem } from '../api/types';
+import { resetProductLookupState } from '../utils/orderItems';
 import { useOrder } from '../hooks/useOrder';
 import { useOrderProductNames } from '../hooks/useOrderProductNames';
 import {
@@ -21,6 +22,11 @@ function productFor(id: number) {
 }
 
 describe('useOrderProductNames', () => {
+  beforeEach(() => {
+    resetProductLookupState();
+    invalidateProductCaches();
+  });
+
   it('usa cache local e faz no máximo 4 consultas extras', async () => {
     invalidateProductCaches();
     mockFetch((url) => {
@@ -78,6 +84,33 @@ describe('useOrderProductNames', () => {
     expect(result.current.warning).toBeNull();
     expect(result.current.unresolvedCount).toBe(1);
     expect(result.current.loading).toBe(false);
+  });
+
+  it('guarda 404 em cache negativo e não repete a consulta', async () => {
+    const fetchSpy = mockFetch(() => errorResponse(404, 'product not found'));
+    const { lookupMissingProductNames } = await import('../utils/orderItems');
+    const first = await lookupMissingProductNames([77]);
+    expect(first.attemptedIds).toEqual([77]);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    const second = await lookupMissingProductNames([77]);
+    expect(second.attemptedIds).toEqual([77]);
+    expect(second.names).toEqual({});
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('aplica cooldown global após 429 sem tentar o servidor de novo', async () => {
+    const fetchSpy = mockFetch(() => errorResponse(429, 'rate limit'));
+    const { lookupMissingProductNames } = await import('../utils/orderItems');
+    const first = await lookupMissingProductNames([81]);
+    expect(first.blocked).toBe(true);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    const second = await lookupMissingProductNames([82]);
+    expect(second.blocked).toBe(true);
+    expect(second.attemptedIds).toEqual([]);
+    expect(second.warning).toContain('Muitas requisições');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 });
 

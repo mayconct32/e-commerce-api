@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ApiError } from '../api/errors';
 import { createPaymentLink, verifyPayment } from '../api/payments';
-import type { OrderItem, PaymentVerification } from '../api/types';
+import type { Order, OrderItem, PaymentLink, PaymentVerification } from '../api/types';
 import { ProductArt } from '../components/art/ProductArt';
 import { OrderStatusBadges } from '../components/orders/StatusBadges';
 import { Icon } from '../components/ui/Icon';
@@ -20,13 +20,26 @@ import {
   paymentStatusDisplay,
 } from '../utils/orderStatus';
 import {
+  clearStoredPaymentSession,
   getStoredPaymentSession,
+  paymentLinkMatchesOrder,
   savePaymentSession,
+  storedSessionMatchesOrder,
   updateStoredPaymentVerification,
   type StoredPaymentSession,
 } from '../utils/paymentSession';
 
 const EMPTY_ORDER_ITEMS: OrderItem[] = [];
+
+function saveValidatedLink(link: PaymentLink, order: Order): StoredPaymentSession {
+  if (!paymentLinkMatchesOrder(link, order)) {
+    throw new ApiError(
+      0,
+      'O link de pagamento devolvido não corresponde a este pedido. Recarregue a página e tente novamente.',
+    );
+  }
+  return savePaymentSession(link);
+}
 
 interface PaymentFailure {
   message: string;
@@ -110,9 +123,9 @@ function InvalidPaymentPage() {
           <div className="state-panel__art" aria-hidden="true">
             <Icon name="alert" size={44} />
           </div>
-          <h2 id="payment-invalid-title" className="state-panel__title">
+          <h1 id="payment-invalid-title" className="state-panel__title">
             Endereço de pagamento inválido
-          </h2>
+          </h1>
           <p className="state-panel__text">
             O código do pedido no endereço não é válido. Abra o pagamento a partir de um pedido
             da sua conta.
@@ -146,25 +159,43 @@ function PaymentContent({ orderId }: { orderId: number }) {
   const [verifyError, setVerifyError] = useState<PaymentFailure | null>(null);
   const [verifySuccess, setVerifySuccess] = useState<PaymentVerification | null>(null);
   const autoRequestedRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const awaiting = order !== null && isOrderAwaitingPayment(order);
   const locallyPaid = verifySuccess !== null && verifySuccess.payment_status === 'PAID';
   const paid = locallyPaid || (order !== null && isPaymentConfirmed(order));
-  const shouldAutoCreate = orderStatus === 'ready' && awaiting && !session && !locallyPaid;
+  const validSession =
+    session !== null && (order === null || storedSessionMatchesOrder(session, order))
+      ? session
+      : null;
+  const shouldAutoCreate = orderStatus === 'ready' && awaiting && !validSession && !locallyPaid;
 
   usePageTitle(order ? `Pagamento · Pedido #${order.id}` : `Pagamento · Pedido #${orderId}`);
 
   useEffect(() => {
-    if (!shouldAutoCreate || autoRequestedRef.current) return;
+    if (!shouldAutoCreate || !order || autoRequestedRef.current) return;
     autoRequestedRef.current = true;
+    const currentOrder = order;
+    if (session && !storedSessionMatchesOrder(session, currentOrder)) {
+      clearStoredPaymentSession(orderId);
+    }
 
     createPaymentLink(orderId)
       .then((link) => {
-        const saved = savePaymentSession(link);
+        if (!mountedRef.current) return;
+        const saved = saveValidatedLink(link, currentOrder);
         setSession(saved);
         setLinkState({ status: 'ready' });
       })
       .catch((error: unknown) => {
+        if (!mountedRef.current) return;
         setLinkState({
           status: 'error',
           ...describePaymentFailure(
@@ -173,7 +204,7 @@ function PaymentContent({ orderId }: { orderId: number }) {
           ),
         });
       });
-  }, [orderId, shouldAutoCreate]);
+  }, [orderId, shouldAutoCreate, order, session]);
 
   const namesEnabled = orderStatus === 'ready' && awaiting;
   const {
@@ -186,16 +217,18 @@ function PaymentContent({ orderId }: { orderId: number }) {
   const generating = linkState.status === 'loading';
 
   async function handleRegenerate() {
-    if (generating || verifying) return;
+    if (generating || verifying || !order) return;
     setLinkState({ status: 'loading' });
     setVerifyError(null);
     try {
       const link = await createPaymentLink(orderId);
-      const saved = savePaymentSession(link);
+      if (!mountedRef.current) return;
+      const saved = saveValidatedLink(link, order);
       setSession(saved);
       setLinkState({ status: 'ready' });
       pushToast('Link de pagamento atualizado.', { tone: 'success' });
     } catch (error) {
+      if (!mountedRef.current) return;
       setLinkState({
         status: 'error',
         ...describePaymentFailure(
@@ -207,17 +240,19 @@ function PaymentContent({ orderId }: { orderId: number }) {
   }
 
   async function handleVerify() {
-    if (verifying || generating || !session) return;
+    if (verifying || generating || !validSession) return;
     setVerifying(true);
     setVerifyError(null);
     try {
-      const result = await verifyPayment(orderId, session.providerPaymentLinkId);
+      const result = await verifyPayment(orderId, validSession.providerPaymentLinkId);
+      if (!mountedRef.current) return;
       const updated = updateStoredPaymentVerification(orderId, result);
       if (updated) setSession(updated);
       setVerifySuccess(result);
       pushToast(`Pagamento confirmado! Pedido #${orderId} atualizado.`, { tone: 'success' });
       reload();
     } catch (error) {
+      if (!mountedRef.current) return;
       setVerifyError(
         describePaymentFailure(
           error,
@@ -225,7 +260,7 @@ function PaymentContent({ orderId }: { orderId: number }) {
         ),
       );
     } finally {
-      setVerifying(false);
+      if (mountedRef.current) setVerifying(false);
     }
   }
 
@@ -318,7 +353,11 @@ function PaymentContent({ orderId }: { orderId: number }) {
 
         {orderStatus === 'ready' && order && (
           <div className="payment-layout">
-            <section className="panel payment-order-panel" aria-labelledby="payment-order-title">
+            <section
+              className="panel payment-order-panel"
+              aria-labelledby="payment-order-title"
+              aria-busy={namesLoading}
+            >
               <div className="payment-order-panel__head">
                 <div>
                   <p className="eyebrow">Recibo</p>
@@ -472,7 +511,8 @@ function PaymentContent({ orderId }: { orderId: number }) {
                     Checkout e o valor oficial é {formatBRL(order.total)}.
                   </p>
 
-                  {linkState.status === 'loading' && (
+                  {(linkState.status === 'loading' ||
+                    (linkState.status === 'ready' && validSession === null)) && (
                     <div className="payment-loading" role="status">
                       <PixelLoader label="Preparando link de pagamento" />
                       <p className="payment-loading__title">Preparando link seguro…</p>
@@ -531,10 +571,10 @@ function PaymentContent({ orderId }: { orderId: number }) {
                     </>
                   )}
 
-                  {linkState.status === 'ready' && session && (
+                  {linkState.status === 'ready' && validSession && (
                     <>
                       <a
-                        href={session.paymentLink}
+                        href={validSession.paymentLink}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="btn btn--gold btn--lg btn--block"
@@ -555,7 +595,7 @@ function PaymentContent({ orderId }: { orderId: number }) {
                           </span>
                           <span>
                             <strong>Conclua o pagamento no Stripe Checkout</strong> com o valor
-                            oficial de {formatBRL(session.amount)}.
+                            oficial de {formatBRL(order.total)}.
                           </span>
                         </li>
                         <li>
@@ -605,7 +645,9 @@ function PaymentContent({ orderId }: { orderId: number }) {
                         type="button"
                         className="btn btn--green btn--lg btn--block"
                         onClick={() => void handleVerify()}
-                        disabled={verifying || generating || !session.providerPaymentLinkId}
+                        disabled={
+                          verifying || generating || !validSession.providerPaymentLinkId
+                        }
                         aria-describedby="payment-verify-note"
                       >
                         {verifying ? (

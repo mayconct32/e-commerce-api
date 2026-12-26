@@ -315,4 +315,58 @@ describe('PaymentPage', () => {
     ).toBeInTheDocument();
     expect(countCalls(secondFetch, (url) => url.endsWith('/payments/create-link'))).toBe(0);
   });
+
+  it('rejeita link devolvido que não corresponde ao pedido ou ao valor oficial', async () => {
+    const pending = makeOrder({ id: 7, items: [{ product_id: 1, quantity: 2, unit_price: 19.9 }] });
+    const fetchSpy = mockFetch((url, init) => {
+      if (url.endsWith('/orders/7') && init?.method === 'GET') return jsonResponse(pending);
+      if (url.endsWith('/products/1')) return jsonResponse(makeProduct({ id: 1 }));
+      if (url.endsWith('/payments/create-link') && init?.method === 'POST') {
+        return jsonResponse(link({ amount: 1 }));
+      }
+      return errorResponse(500, `rota inesperada: ${url}`);
+    });
+
+    renderPayment(7);
+
+    expect(
+      await screen.findByText(/não corresponde a este pedido/i),
+    ).toBeInTheDocument();
+    expect(getStoredPaymentSession(7)).toBeNull();
+    expect(screen.queryByRole('link', { name: /Abrir pagamento no Stripe/i })).not.toBeInTheDocument();
+    expect(countCalls(fetchSpy, (url) => url.endsWith('/payments/create-link'))).toBe(1);
+  });
+
+  it('descarta sessão local de outro valor e gera um novo link coerente', async () => {
+    savePaymentSession({
+      order_id: 7,
+      amount: 10,
+      currency: 'BRL',
+      payment_link: 'https://checkout.stripe.com/c/pay/cs_antigo',
+      provider_payment_link_id: 'plink_antigo',
+    });
+    const pending = makeOrder({ id: 7, items: [{ product_id: 1, quantity: 2, unit_price: 19.9 }] });
+    const fetchSpy = mockFetch((url, init) => {
+      if (url.endsWith('/orders/7') && init?.method === 'GET') return jsonResponse(pending);
+      if (url.endsWith('/products/1')) return jsonResponse(makeProduct({ id: 1 }));
+      if (url.endsWith('/payments/create-link') && init?.method === 'POST') {
+        return jsonResponse(
+          link({
+            payment_link: 'https://checkout.stripe.com/c/pay/cs_novo',
+            provider_payment_link_id: 'plink_novo',
+          }),
+        );
+      }
+      return errorResponse(500, `rota inesperada: ${url}`);
+    });
+
+    renderPayment(7);
+
+    expect(await screen.findByRole('link', { name: /Abrir pagamento no Stripe/i })).toHaveAttribute(
+      'href',
+      'https://checkout.stripe.com/c/pay/cs_novo',
+    );
+    expect(countCalls(fetchSpy, (url) => url.endsWith('/payments/create-link'))).toBe(1);
+    expect(getStoredPaymentSession(7)?.providerPaymentLinkId).toBe('plink_novo');
+  });
 });

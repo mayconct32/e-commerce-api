@@ -1,4 +1,5 @@
-import { readStorage, writeStorage } from './storage';
+import { readStorage, removeStorage, writeStorage } from './storage';
+import { toCents } from './format';
 import type { PaymentLink, PaymentVerification } from '../api/types';
 
 export const PAYMENT_SESSIONS_KEY = 'emporio.payments.v1';
@@ -27,13 +28,42 @@ interface PaymentSessionsPayload {
   sessions: Record<string, StoredPaymentSession>;
 }
 
-function isSafePaymentUrl(value: string): boolean {
+const PAYMENT_LINK_HOSTS = new Set(['checkout.stripe.com']);
+
+/** Só aceita links HTTPS do Stripe Checkout, sem credenciais embutidas na URL. */
+export function isSafePaymentUrl(value: string): boolean {
   try {
     const url = new URL(value);
-    return url.protocol === 'https:' || url.protocol === 'http:';
+    if (url.protocol !== 'https:') return false;
+    if (url.username !== '' || url.password !== '') return false;
+    if (!PAYMENT_LINK_HOSTS.has(url.hostname.toLowerCase())) return false;
+    return url.pathname.length > 1;
   } catch {
     return false;
   }
+}
+
+/** Confere se o link do provedor pertence ao pedido, ao valor e à moeda oficiais. */
+export function paymentLinkMatchesOrder(
+  link: Pick<PaymentLink, 'order_id' | 'amount' | 'currency'>,
+  order: { id: number; total: number },
+): boolean {
+  return (
+    link.order_id === order.id &&
+    Number.isFinite(link.amount) &&
+    toCents(link.amount) === toCents(order.total) &&
+    link.currency.trim().toUpperCase() === 'BRL'
+  );
+}
+
+export function storedSessionMatchesOrder(
+  session: Pick<StoredPaymentSession, 'orderId' | 'amount' | 'currency'>,
+  order: { id: number; total: number },
+): boolean {
+  return paymentLinkMatchesOrder(
+    { order_id: session.orderId, amount: session.amount, currency: session.currency },
+    order,
+  );
 }
 
 function normalizeVerification(raw: unknown): StoredPaymentVerification | undefined {
@@ -192,4 +222,9 @@ export function clearStoredPaymentSession(orderId: number): void {
   if (!(String(orderId) in sessions)) return;
   delete sessions[String(orderId)];
   persistSessions(sessions);
+}
+
+/** Remove todas as sessões de pagamento locais (logout explícito). */
+export function clearStoredPaymentSessions(): void {
+  removeStorage(PAYMENT_SESSIONS_KEY);
 }
