@@ -23,10 +23,6 @@ export function getMe(): Promise<User> {
   return apiGet<User>('/users/me', { auth: true });
 }
 
-export function getUser(userId: number): Promise<User> {
-  return apiGet<User>(`/users/${userId}`, { auth: true });
-}
-
 export function updateUser(userId: number, payload: UserUpdatePayload): Promise<User> {
   return apiPatch<User>(`/users/${userId}`, payload, { auth: true });
 }
