@@ -206,6 +206,31 @@
   color: var(--parchment-ink-soft);
 }
 
+/* Estados e botões fantasma sobre pergaminho precisam de tinta escura. */
+.panel--parchment .state-panel__art {
+  color: var(--parchment-ink-soft);
+}
+
+.panel--parchment .state-panel__title {
+  color: var(--parchment-ink);
+}
+
+.panel--parchment .state-panel__text {
+  color: var(--parchment-ink-soft);
+}
+
+.panel--parchment .btn--ghost {
+  color: var(--parchment-ink);
+  border-color: var(--parchment-ink-soft);
+  background-color: rgba(43, 30, 18, 0.06);
+}
+
+.panel--parchment .btn--ghost:hover {
+  color: var(--parchment-ink);
+  background-color: rgba(43, 30, 18, 0.14);
+  border-color: var(--parchment-ink);
+}
+
 .panel--wood {
   background-color: var(--wood-700);
   background-image: repeating-linear-gradient(
@@ -342,33 +367,6 @@
 
 .input-prefix .input {
   border-left: 0;
-}
-
-.checkbox-field {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  cursor: pointer;
-}
-
-.checkbox-field input[type='checkbox'] {
-  width: 22px;
-  height: 22px;
-  margin-top: 0.15rem;
-  flex: none;
-  accent-color: var(--gold-500);
-  cursor: pointer;
-}
-
-.checkbox-field__text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.checkbox-field__label {
-  font-weight: 700;
-  color: var(--text);
 }
 
 .form-actions {
@@ -537,7 +535,7 @@
 /* ===== Faixa de preço ===== */
 .band-chip {
   --band-accent: var(--band-copper);
-  --band-bg: rgba(227, 155, 109, 0.12);
+  --band-bg: var(--panel-950);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -561,17 +559,17 @@
 
 .band-chip.band--copper {
   --band-accent: var(--band-copper);
-  --band-bg: rgba(227, 155, 109, 0.12);
+  --band-bg: var(--panel-950);
 }
 
 .band-chip.band--silver {
   --band-accent: var(--band-silver);
-  --band-bg: rgba(200, 214, 218, 0.12);
+  --band-bg: var(--panel-950);
 }
 
 .band-chip.band--gold {
   --band-accent: var(--band-gold);
-  --band-bg: rgba(255, 212, 94, 0.12);
+  --band-bg: var(--panel-950);
 }
 
 .band-text {
@@ -857,5 +855,15 @@
 
   .btn--sm {
     min-height: 44px;
+  }
+
+  .product-buy__feedback-link a,
+  .check-field {
+    min-height: 44px;
+  }
+
+  .check-field input[type='checkbox'] {
+    width: 24px;
+    height: 24px;
   }
 }

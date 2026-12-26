@@ -284,10 +284,6 @@
   align-items: stretch;
 }
 
-.relic-layout--single {
-  grid-template-columns: 1fr;
-}
-
 .relic-list {
   display: flex;
   flex-direction: column;

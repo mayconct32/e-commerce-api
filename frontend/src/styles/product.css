@@ -138,7 +138,7 @@
   position: absolute;
   left: 50%;
   bottom: calc(100% - 6px);
-  z-index: 60;
+  z-index: 140;
   width: min(290px, 78vw);
   padding: 0.75rem 0.85rem;
   color: var(--text);
@@ -162,7 +162,14 @@
 .item-slot:focus-within .item-tooltip {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
   transform: translate(-50%, 0);
+}
+
+.item-slot--tooltip-dismissed .item-tooltip {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .item-tooltip__name {
@@ -170,7 +177,7 @@
   font-size: 1.16rem;
   font-weight: 700;
   line-height: 1.08;
-  color: var(--band-accent, var(--gold-300));
+  color: var(--band-accent, var(--gold-200));
   overflow-wrap: anywhere;
 }
 

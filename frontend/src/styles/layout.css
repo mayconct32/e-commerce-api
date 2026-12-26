@@ -32,6 +32,11 @@
   outline: none;
 }
 
+.site-main:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
+}
+
 /* ===== Marca ===== */
 .logo {
   display: inline-flex;
