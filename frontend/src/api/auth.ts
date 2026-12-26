@@ -1,4 +1,5 @@
 import { apiGet, apiPatch, apiPost, apiPostForm } from './client';
+import { ApiError } from './errors';
 import type {
   AuthResponse,
   RegisterPayload,
@@ -10,13 +11,27 @@ export function registerUser(payload: RegisterPayload): Promise<User> {
   return apiPost<User>('/users', payload, { auth: false });
 }
 
+async function requireAuthResponse(request: Promise<AuthResponse>): Promise<AuthResponse> {
+  const response = await request;
+  if (
+    !response ||
+    typeof response.access_token !== 'string' ||
+    response.access_token.trim() === ''
+  ) {
+    throw new ApiError(0, 'O servidor devolveu uma sessão inválida. Tente novamente.');
+  }
+  return response;
+}
+
 export function loginUser(email: string, password: string): Promise<AuthResponse> {
   const form = new URLSearchParams({ username: email, password });
-  return apiPostForm<AuthResponse>('/users/auth/token', form, { auth: false });
+  return requireAuthResponse(apiPostForm<AuthResponse>('/users/auth/token', form, { auth: false }));
 }
 
 export function refreshAccessToken(): Promise<AuthResponse> {
-  return apiPost<AuthResponse>('/users/auth/refresh-token', undefined, { auth: true });
+  return requireAuthResponse(
+    apiPost<AuthResponse>('/users/auth/refresh-token', undefined, { auth: true }),
+  );
 }
 
 export function getMe(): Promise<User> {

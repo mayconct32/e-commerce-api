@@ -1,11 +1,12 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { apiGet } from '../api/client';
-import { tokenStore } from '../api/token';
+import { TOKEN_STORAGE_KEY, tokenStore } from '../api/token';
 import { ProtectedRoute } from '../components/auth/ProtectedRoute';
 import { AuthProvider, useAuth } from '../context/AuthContext';
+import { getStoredPaymentSession, savePaymentSession } from '../utils/paymentSession';
 import {
   errorResponse,
   headerValue,
@@ -182,6 +183,13 @@ describe('AuthContext', () => {
 
   it('encerra a sessão quando uma rota protegida responde 401', async () => {
     tokenStore.set(makeToken());
+    savePaymentSession({
+      order_id: 5,
+      amount: 10,
+      currency: 'BRL',
+      payment_link: 'https://checkout.stripe.com/c/pay/cs_5',
+      provider_payment_link_id: 'cs_5',
+    });
     mockFetch((url) => {
       if (url.endsWith('/users/me')) return jsonResponse(makeUser());
       return errorResponse(401, 'invalid or expired token');
@@ -195,6 +203,108 @@ describe('AuthContext', () => {
 
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'));
     await userEvent.click(screen.getByRole('button', { name: 'consultar protegido' }));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('anonymous'));
+    expect(tokenStore.get()).toBeNull();
+    // Expiração/401 não é logout explícito: as sessões de pagamento locais permanecem.
+    expect(getStoredPaymentSession(5)).not.toBeNull();
+  });
+
+  it('ignora 401 de um token antigo quando a sessão atual já foi renovada', async () => {
+    const oldToken = makeToken();
+    const newToken = makeToken(240);
+    tokenStore.set(oldToken);
+    let resolveProtected: ((value: Response) => void) | null = null;
+    const fetchSpy = mockFetch((url) => {
+      if (url.endsWith('/users/me')) return jsonResponse(makeUser());
+      return new Promise<Response>((resolve) => {
+        resolveProtected = resolve;
+      });
+    });
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'));
+    const clickPromise = userEvent.click(screen.getByRole('button', { name: 'consultar protegido' }));
+    await waitFor(() => expect(resolveProtected).not.toBeNull());
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+
+    tokenStore.set(newToken);
+    resolveProtected!(errorResponse(401, 'invalid or expired token'));
+    await clickPromise;
+    await new Promise((resolve) => window.setTimeout(resolve, 10));
+
+    expect(screen.getByTestId('status')).toHaveTextContent('authenticated');
+    expect(tokenStore.get()).toBe(newToken);
+  });
+
+  it('sincroniza login e logout feitos em outra aba', async () => {
+    const newToken = makeToken();
+    const fetchSpy = mockFetch(() => jsonResponse(makeUser({ full_name: 'Ana em outra aba' })));
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+    expect(screen.getByTestId('status')).toHaveTextContent('anonymous');
+
+    localStorage.setItem(TOKEN_STORAGE_KEY, newToken);
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: TOKEN_STORAGE_KEY, newValue: newToken }),
+      );
+    });
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'));
+    expect(screen.getByTestId('user')).toHaveTextContent('Ana em outra aba');
+    expect(screen.getByTestId('token')).toHaveTextContent(newToken);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: TOKEN_STORAGE_KEY, newValue: null }));
+    });
+    expect(screen.getByTestId('status')).toHaveTextContent('anonymous');
+    expect(screen.getByTestId('token')).toHaveTextContent('sem token');
+  });
+
+  it('limpa sessões de pagamento locais no logout explícito', async () => {
+    tokenStore.set(makeToken());
+    savePaymentSession({
+      order_id: 6,
+      amount: 20,
+      currency: 'BRL',
+      payment_link: 'https://checkout.stripe.com/c/pay/cs_6',
+      provider_payment_link_id: 'cs_6',
+    });
+    mockFetch(() => jsonResponse(makeUser()));
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('authenticated'));
+    expect(getStoredPaymentSession(6)).not.toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'sair' }));
+    expect(screen.getByTestId('status')).toHaveTextContent('anonymous');
+    expect(getStoredPaymentSession(6)).toBeNull();
+  });
+
+  it('rejeita resposta de login sem access_token válido', async () => {
+    mockFetch(() => jsonResponse({ access_token: '   ', token_type: 'bearer' }));
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'entrar' }));
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('anonymous'));
     expect(tokenStore.get()).toBeNull();
   });

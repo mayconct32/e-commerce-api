@@ -10,9 +10,10 @@ import {
 import { getMe, loginUser, refreshAccessToken, updateUser } from '../api/auth';
 import { setUnauthorizedHandler } from '../api/client';
 import { ApiError } from '../api/errors';
-import { tokenStore } from '../api/token';
+import { TOKEN_STORAGE_KEY, tokenStore } from '../api/token';
 import type { User, UserUpdatePayload } from '../api/types';
 import { getTokenExpiry } from '../utils/jwt';
+import { clearStoredPaymentSessions } from '../utils/paymentSession';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'error';
 
@@ -111,10 +112,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clearSession]);
 
   useEffect(() => {
-    return setUnauthorizedHandler(() => {
+    return setUnauthorizedHandler((failedToken) => {
+      // Um 401 de requisição antiga (token já renovado/trocado) não pode derrubar a sessão atual.
+      if (failedToken !== null && tokenStore.get() !== failedToken) return;
       clearSession();
     });
   }, [clearSession]);
+
+  // Mantém a sessão sincronizada entre abas (login, logout, renovação de token).
+  useEffect(() => {
+    function handleStorage(event: StorageEvent) {
+      if (event.key !== TOKEN_STORAGE_KEY) return;
+      const nextToken = event.newValue && event.newValue.length > 0 ? event.newValue : null;
+      if (!nextToken) {
+        setToken(null);
+        setUser(null);
+        setBootstrapError(null);
+        setStatus('anonymous');
+        return;
+      }
+      setToken(nextToken);
+      setStatus('loading');
+      setBootstrapError(null);
+      getMe()
+        .then((profile) => {
+          if (tokenStore.get() !== nextToken) return;
+          setUser(profile);
+          setStatus('authenticated');
+        })
+        .catch((error: unknown) => {
+          if (tokenStore.get() !== nextToken) return;
+          if (isAuthFailure(error)) {
+            tokenStore.clear();
+            setToken(null);
+            setUser(null);
+            setStatus('anonymous');
+            return;
+          }
+          const message =
+            error instanceof ApiError
+              ? error.message
+              : 'Não foi possível restaurar sua sessão. Tente novamente.';
+          setBootstrapError(message);
+          setStatus('error');
+        });
+    }
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const login = useCallback(
     async (email: string, password: string): Promise<User> => {
@@ -149,6 +194,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [user],
   );
+
+  const logout = useCallback(() => {
+    clearStoredPaymentSessions();
+    clearSession();
+  }, [clearSession]);
 
   // Renovação proativa do JWT antes de expirar, sem loop agressivo em 429/queda.
   useEffect(() => {
@@ -233,11 +283,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin: status === 'authenticated' && user?.role === 'admin',
       bootstrapError,
       login,
-      logout: clearSession,
+      logout,
       retryBootstrap: runBootstrap,
       updateProfile,
     }),
-    [status, user, token, bootstrapError, login, clearSession, runBootstrap, updateProfile],
+    [status, user, token, bootstrapError, login, logout, runBootstrap, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
