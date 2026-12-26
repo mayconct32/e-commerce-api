@@ -259,6 +259,15 @@ export function DesertBiome() {
           <rect x={580} y={358} width={90} height={3} />
           <rect x={826} y={364} width={64} height={3} />
         </g>
+        {/* Afloramentos de areia endurecida entre as dunas */}
+        <g>
+          <rect x={418} y={386} width={54} height={14} fill="#8f6a35" />
+          <rect x={424} y={382} width={38} height={6} fill="#b58a4b" />
+          <rect x={432} y={390} width={10} height={4} fill="#6f5129" />
+          <rect x={452} y={388} width={12} height={4} fill="#6f5129" />
+          <rect x={650} y={390} width={44} height={12} fill="#8f6a35" />
+          <rect x={656} y={386} width={30} height={5} fill="#b58a4b" />
+        </g>
       </g>
 
       <DriftMotes color="#ffe3a3" count={13} yMin={180} yMax={396} seed={7} />

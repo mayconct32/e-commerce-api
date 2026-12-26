@@ -262,7 +262,7 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     tagline: 'Areia, cactos, palmeiras e ruínas de arenito',
     description:
       'Dunas douradas se perdem no horizonte, cactos marcam o caminho e uma construção de arenito guarda uma entrada para as profundezas. O calor dança sobre a areia.',
-    materialLabel: 'Areia · Arenito · Madeira de palmeira',
+    materialLabel: 'Areia · Areia endurecida · Arenito · Madeira de palmeira',
     accent: '#ecc56d',
     accentDark: '#6b4d24',
     skyTint: '#f0c079',
@@ -319,7 +319,7 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     tagline: 'Minérios, tochas, trilhos e ecos na pedra',
     description:
       'Depois da camada de terra, a pedra se abre em túneis, veios de minério, cristais e bolsões de água. Tochas e cogumelos brilhantes disputam a escuridão com os ecos da mina.',
-    materialLabel: 'Pedra · Minérios · Madeira · Tocha',
+    materialLabel: 'Pedra · Argila · Minérios · Obsidiana · Hellstone',
     accent: '#f3b85b',
     accentDark: '#3c2a25',
     skyTint: '#1a1d2e',

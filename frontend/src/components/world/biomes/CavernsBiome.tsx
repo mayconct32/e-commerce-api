@@ -346,6 +346,19 @@ export function CavernsBiome() {
       </g>
 
       <UndergroundCabin />
+      {/* Vasos de argila e veio de hellstone junto à lava */}
+      <g>
+        <rect x={604} y={378} width={16} height={18} fill="#3a231a" />
+        <rect x={606} y={380} width={12} height={14} fill="#9a5a3c" />
+        <rect x={608} y={376} width={8} height={4} fill="#c47a52" />
+        <rect x={622} y={386} width={12} height={10} fill="#8a4f35" />
+        <rect x={624} y={384} width={8} height={3} fill="#b96f4a" />
+      </g>
+      <g>
+        <rect x={594} y={394} width={20} height={10} fill="#3a1614" />
+        <rect x={597} y={396} width={6} height={5} fill="#b83a22" />
+        <rect x={606} y={398} width={5} height={4} fill="#ff8a3d" />
+      </g>
       <SceneNpc npc="demolitionist" x={688} baseY={366} scale={1.78} />
       <SceneNpc npc="goblinTinkerer" x={760} baseY={366} scale={1.58} />
 
