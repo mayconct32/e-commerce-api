@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { WorldFrame } from '../world/WorldFrame';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
@@ -11,7 +12,7 @@ export function AppLayout() {
   }, [pathname]);
 
   return (
-    <div className="app-shell">
+    <WorldFrame>
       <a className="skip-link" href="#conteudo">
         Pular para o conteúdo
       </a>
@@ -20,6 +21,6 @@ export function AppLayout() {
         <Outlet />
       </main>
       <Footer />
-    </div>
+    </WorldFrame>
   );
 }

@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import type { Product } from '../api/types';
-import { HeroScene } from '../components/art/HeroScene';
-import { MerchantSprite } from '../components/art/MerchantSprite';
 import { ProductArt } from '../components/art/ProductArt';
 import { ProductCard, ProductCardSkeleton } from '../components/product/ProductCard';
+import { BiomeExplorer } from '../components/world/BiomeExplorer';
+import { HeroWorld } from '../components/world/HeroWorld';
+import { ReferenceInventory } from '../components/world/ReferenceInventory';
+import { WorldCycleControls } from '../components/world/WorldCycleControls';
 import { Icon } from '../components/ui/Icon';
 import { PixelLoader } from '../components/ui/PixelLoader';
 import { useCart } from '../context/CartContext';
@@ -96,10 +98,7 @@ export default function HomePage() {
   return (
     <>
       <section className="hero" aria-labelledby="hero-title">
-        <HeroScene />
-        <div className="hero__merchant" aria-hidden="true">
-          <MerchantSprite />
-        </div>
+        <HeroWorld />
         <div className="hero__inner container">
           <div className="hero__sign">
             <p className="eyebrow eyebrow--gold">Mercado de aventureiros</p>
@@ -143,6 +142,9 @@ export default function HomePage() {
                 Catálogo ativo da API
               </li>
             </ul>
+          </div>
+          <div className="hero__clock-wrap">
+            <WorldCycleControls helpId="hero-world-help" />
           </div>
         </div>
       </section>
@@ -274,6 +276,29 @@ export default function HomePage() {
         </section>
       )}
 
+      {status === 'ready' && (
+        <section
+          className="section section--biomes home-biomes"
+          id="biomas"
+          aria-labelledby="biomas-title"
+        >
+          <div className="container">
+            <div className="section__head">
+              <div className="section__intro">
+                <p className="eyebrow">Mapa do mundo</p>
+                <h2 id="biomas-title">Nove cantos, um só empório</h2>
+                <p className="section__lead">
+                  Escolha um bioma para ver o cenário em camadas, conversar com quem mora nele
+                  e espiar os produtos reais que aparecem no balcão daquele canto. O relógio do
+                  mundo no topo comanda o céu de todos eles.
+                </p>
+              </div>
+            </div>
+            <BiomeExplorer products={products} />
+          </div>
+        </section>
+      )}
+
       {hasProducts && relics.length >= 2 && (
         <section className="section section--deep home-relics" aria-labelledby="relicas-title">
           <div className="container">
@@ -353,6 +378,23 @@ export default function HomePage() {
           </div>
         </section>
       )}
+
+      <section className="section home-vault" aria-labelledby="vault-title">
+        <div className="container">
+          <div className="section__head">
+            <div className="section__intro">
+              <p className="eyebrow">Inventário de referência</p>
+              <h2 id="vault-title">O baú de relíquias</h2>
+              <p className="section__lead">
+                Um baú decorativo para matar a saudade de itens clássicos do mundo de Terraria.
+                Abra, passe o mouse ou foque um slot para examinar cada relíquia — e lembre-se:
+                nada aqui está à venda.
+              </p>
+            </div>
+          </div>
+          <ReferenceInventory />
+        </div>
+      </section>
 
       <section className="section section--soil home-how" id="como-funciona" aria-labelledby="como-title">
         <div className="container">
