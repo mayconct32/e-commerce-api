@@ -96,7 +96,7 @@ export default function LoginPage() {
   return (
     <div className="page-shell auth-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <span aria-current="page">Entrar</span>
@@ -105,11 +105,9 @@ export default function LoginPage() {
         <div className="auth-layout">
           <section className="auth-card panel" aria-labelledby="login-title">
             <header className="auth-card__head">
-              <p className="eyebrow">Sua conta</p>
-              <h1 id="login-title">Entrar na conta</h1>
+              <h1 id="login-title">Entrar</h1>
               <p className="auth-card__lead">
-                Seu saco e seus pedidos esperam por você. Entre para finalizar compras e
-                acompanhar o que já pediu ao mercador.
+                Entre para finalizar pedidos e ver seu histórico.
               </p>
             </header>
 
@@ -120,7 +118,7 @@ export default function LoginPage() {
                 </span>
                 <div className="alert__body">
                   <span className="alert__title">Conta criada</span>
-                  Entre com seu e-mail e senha para começar a montar o saco.
+                  Entre com seu e-mail e senha.
                 </div>
               </div>
             )}
@@ -200,7 +198,7 @@ export default function LoginPage() {
             <footer className="auth-footer">
               <span>Novo por aqui?</span>
               <Link to={registerTo} className="link-quiet">
-                Criar uma conta de aventureiro
+                Criar conta
               </Link>
             </footer>
 
@@ -211,8 +209,8 @@ export default function LoginPage() {
           </section>
 
           <AuthAside
-            title="Sua jornada fica guardada"
-            text="Entre para fechar o pedido, pagar com segurança e rever seu histórico sem perder o que já separou no saco."
+            npcs={['merchant', 'guide', 'nurse']}
+            creatures={['bunny', 'blueSlime']}
           />
         </div>
       </div>

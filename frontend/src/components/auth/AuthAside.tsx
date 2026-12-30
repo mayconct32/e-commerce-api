@@ -1,41 +1,51 @@
-import { MerchantSprite } from '../art/MerchantSprite';
+import type { CreatureId } from '../../world/creatures';
+import type { NpcId } from '../../world/world';
+import { CreatureSprite } from '../art/CreatureSprite';
+import { NpcSprite } from '../art/NpcSprite';
 import { Icon } from '../ui/Icon';
 
 interface AuthAsideProps {
-  title: string;
-  text: string;
+  npcs?: NpcId[];
+  creatures?: CreatureId[];
 }
 
-export function AuthAside({ title, text }: AuthAsideProps) {
+export function AuthAside({
+  npcs = ['merchant', 'guide'],
+  creatures = ['bunny'],
+}: AuthAsideProps) {
   return (
-    <aside className="auth-aside panel panel--wood" aria-label="Sobre sua conta no empório">
-      <div className="auth-aside__sprite" aria-hidden="true">
-        <MerchantSprite />
+    <aside className="auth-aside panel panel--wood" aria-label="Conta do empório">
+      <div className="auth-aside__scene" aria-hidden="true">
+        <div className="auth-aside__actors">
+          {npcs.map((npc) => (
+            <div key={npc} className={`auth-aside__actor auth-aside__actor--${npc}`}>
+              <NpcSprite npc={npc} />
+            </div>
+          ))}
+        </div>
+        <div className="auth-aside__critters">
+          {creatures.map((creature) => (
+            <div key={creature} className={`auth-aside__critter auth-aside__critter--${creature}`}>
+              <CreatureSprite creature={creature} />
+            </div>
+          ))}
+        </div>
+        <div className="auth-aside__ground" />
       </div>
-      <p className="eyebrow">Do balcão para a estrada</p>
-      <h2>{title}</h2>
-      <p className="auth-aside__text">{text}</p>
+
+      <h2>Conta do empório</h2>
       <ul className="auth-aside__list">
         <li>
           <Icon name="cart" size={18} />
-          <span>
-            <strong>Saco guardado neste navegador.</strong> Monte sua lista antes ou depois de
-            entrar; os itens continuam aqui.
-          </span>
+          <strong>Saco salvo neste navegador</strong>
         </li>
         <li>
           <Icon name="package" size={18} />
-          <span>
-            <strong>Pedidos com valores confirmados pelo servidor.</strong> Preços e total são
-            recalculados na criação do pedido.
-          </span>
+          <strong>Histórico de pedidos</strong>
         </li>
         <li>
           <Icon name="shield" size={18} />
-          <span>
-            <strong>Pagamento via Stripe Checkout.</strong> Em reais, sem cupons, frete ou
-            assinatura nesta loja.
-          </span>
+          <strong>Pagamento via Stripe</strong>
         </li>
       </ul>
     </aside>

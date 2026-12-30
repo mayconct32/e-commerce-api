@@ -147,7 +147,7 @@ export default function RegisterPage() {
   return (
     <div className="page-shell auth-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <span aria-current="page">Criar conta</span>
@@ -156,12 +156,8 @@ export default function RegisterPage() {
         <div className="auth-layout">
           <section className="auth-card panel" aria-labelledby="register-title">
             <header className="auth-card__head">
-              <p className="eyebrow">Nova conta</p>
-              <h1 id="register-title">Criar conta de aventureiro</h1>
-              <p className="auth-card__lead">
-                Uma conta comum é suficiente para montar pedidos, pagar e acompanhar seu
-                histórico. O papel vem definido pelo servidor.
-              </p>
+              <h1 id="register-title">Criar conta</h1>
+              <p className="auth-card__lead">Salve pedidos e pague com Stripe.</p>
             </header>
 
             {formError && (
@@ -192,7 +188,7 @@ export default function RegisterPage() {
                       setFieldErrors((current) => ({ ...current, fullName: undefined }));
                     }
                   }}
-                  placeholder="Como o mercador deve chamar você"
+                  placeholder="Seu nome"
                   autoComplete="name"
                   maxLength={100}
                   required
@@ -291,7 +287,7 @@ export default function RegisterPage() {
             <footer className="auth-footer">
               <span>Já tem uma conta?</span>
               <Link to={loginTo} className="link-quiet">
-                Entrar no empório
+                Entrar
               </Link>
             </footer>
 
@@ -302,8 +298,8 @@ export default function RegisterPage() {
           </section>
 
           <AuthAside
-            title="Prepare o saco antes da estrada"
-            text="Sua conta guarda pedidos e pagamentos. O saco de compras fica neste navegador e segue com você depois do login."
+            npcs={['merchant', 'zoologist', 'golfer']}
+            creatures={['bunny', 'squirrel']}
           />
         </div>
       </div>
