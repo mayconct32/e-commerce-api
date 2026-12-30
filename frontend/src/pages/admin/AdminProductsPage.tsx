@@ -12,6 +12,7 @@ import { AdminNav } from '../../components/admin/AdminNav';
 import { ProductForm } from '../../components/admin/ProductForm';
 import { ProductArt } from '../../components/art/ProductArt';
 import { Icon } from '../../components/ui/Icon';
+import { PageMascot } from '../../components/world/PageMascot';
 import { LoadingBlock, PixelLoader } from '../../components/ui/PixelLoader';
 import { useToast } from '../../context/ToastContext';
 import { useConfirmDialog } from '../../hooks/useConfirmDialog';
@@ -316,7 +317,7 @@ export default function AdminProductsPage() {
   return (
     <div className="page-shell admin-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <Link to="/conta">Minha conta</Link>
@@ -324,13 +325,17 @@ export default function AdminProductsPage() {
           <span aria-current="page">Administração · Produtos</span>
         </nav>
 
-        <header className="page-title-block">
-          <p className="eyebrow">Sala restrita do mercador</p>
-          <h1>Administração de produtos</h1>
-          <p>
-            Cadastre novos itens, atualize nome, descrição ou preço e desative produtos que não
-            devem mais aparecer no catálogo. A API não possui imagens, estoque nem categorias.
-          </p>
+        <header className="page-title-block page-title-block--mascot">
+          <div className="page-title-block__text">
+            <p className="eyebrow">Sala restrita do mercador</p>
+            <h1>Administração de produtos</h1>
+            <p>
+              Cadastre novos itens, atualize nome, descrição ou preço e desative produtos que
+              não devem mais aparecer no catálogo. A API não possui imagens, estoque nem
+              categorias.
+            </p>
+          </div>
+          <PageMascot npc="goblinTinkerer" />
         </header>
 
         <AdminNav />

@@ -252,7 +252,7 @@ export function ProductForm({ editing, onSaved, onCancelEdit }: ProductFormProps
                 setErrors((current) => ({ ...current, description: undefined }));
               }
             }}
-            placeholder="Conte o que este item faz ou traz para a jornada."
+            placeholder="Descrição do item."
             maxLength={MAX_DESCRIPTION}
             rows={4}
             aria-invalid={errors.description ? 'true' : undefined}

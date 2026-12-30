@@ -5,6 +5,7 @@ import type { User } from '../../api/types';
 import { AdminNav } from '../../components/admin/AdminNav';
 import { UserEditForm } from '../../components/admin/UserEditForm';
 import { Icon } from '../../components/ui/Icon';
+import { PageMascot } from '../../components/world/PageMascot';
 import { LoadingBlock, PixelLoader } from '../../components/ui/PixelLoader';
 import { useAuth } from '../../context/AuthContext';
 import { usePageTitle } from '../../hooks/usePageTitle';
@@ -135,7 +136,7 @@ export default function AdminUsersPage() {
   return (
     <div className="page-shell admin-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <Link to="/conta">Minha conta</Link>
@@ -143,13 +144,17 @@ export default function AdminUsersPage() {
           <span aria-current="page">Administração · Usuários</span>
         </nav>
 
-        <header className="page-title-block">
-          <p className="eyebrow">Sala restrita do mercador</p>
-          <h1>Administração de usuários</h1>
-          <p>
-            Consulte as contas cadastradas e atualize nome completo ou e-mail quando necessário.
-            A API não permite criar, remover, alterar papel ou redefinir senha por este painel.
-          </p>
+        <header className="page-title-block page-title-block--mascot">
+          <div className="page-title-block__text">
+            <p className="eyebrow">Sala restrita do mercador</p>
+            <h1>Administração de usuários</h1>
+            <p>
+              Consulte as contas cadastradas e atualize nome completo ou e-mail quando
+              necessário. A API não permite criar, remover, alterar papel ou redefinir senha
+              por este painel.
+            </p>
+          </div>
+          <PageMascot npc="zoologist" />
         </header>
 
         <AdminNav />
