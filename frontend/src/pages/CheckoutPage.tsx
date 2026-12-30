@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/errors';
 import { createOrder } from '../api/orders';
+import { NpcSprite } from '../components/art/NpcSprite';
 import { ProductArt } from '../components/art/ProductArt';
+import { PageMascot } from '../components/world/PageMascot';
 import { Icon } from '../components/ui/Icon';
 import { PixelLoader } from '../components/ui/PixelLoader';
 import { useActiveCatalog } from '../hooks/useActiveCatalog';
@@ -64,7 +66,7 @@ export default function CheckoutPage() {
   return (
     <div className="page-shell checkout-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <Link to="/carrinho">Saco</Link>
@@ -72,13 +74,12 @@ export default function CheckoutPage() {
           <span aria-current="page">Checkout</span>
         </nav>
 
-        <header className="page-title-block">
-          <p className="eyebrow">Fechar pedido</p>
-          <h1>Checkout</h1>
-          <p>
-            Revise os itens do saco antes de confirmar. O pedido é registrado pelo servidor e o
-            pagamento fica para a próxima etapa, na página do pedido.
-          </p>
+        <header className="page-title-block page-title-block--mascot">
+          <div className="page-title-block__text">
+            <h1>Checkout</h1>
+            <p>Revise os itens antes de confirmar o pedido.</p>
+          </div>
+          <PageMascot npc="tavernkeep" />
         </header>
 
         {items.length === 0 ? (
@@ -90,8 +91,7 @@ export default function CheckoutPage() {
               Seu saco está vazio
             </h2>
             <p className="state-panel__text">
-              Não há itens para transformar em pedido. Escolha produtos no catálogo antes de
-              passar pelo checkout.
+              Escolha produtos no catálogo antes de passar pelo checkout.
             </p>
             <div className="state-panel__actions">
               <Link to="/catalogo" className="btn btn--gold">
@@ -211,7 +211,7 @@ export default function CheckoutPage() {
                 <h2 id="checkout-account-title">Pedido para</h2>
                 <div className="checkout-account__row">
                   <span className="checkout-account__icon" aria-hidden="true">
-                    <Icon name="user" size={22} />
+                    <NpcSprite npc="guide" />
                   </span>
                   <div className="checkout-account__who">
                     <p className="checkout-account__name">{user?.full_name ?? 'Sua conta'}</p>
@@ -224,17 +224,14 @@ export default function CheckoutPage() {
                 <p className="checkout-note">
                   <Icon name="info" size={16} />
                   <span>
-                    Nesta loja a API registra apenas itens e quantidades. Não há endereço de
-                    entrega, frete nem cupom no pedido; o total oficial é calculado pelo servidor
-                    com os preços atuais dos produtos.
+                    Sem endereço, frete ou cupom. O total oficial é recalculado pelo servidor.
                   </span>
                 </p>
               </section>
             </div>
 
-            <aside className="panel checkout-summary" aria-labelledby="checkout-summary-title">
-              <p className="eyebrow">Quase lá</p>
-              <h2 id="checkout-summary-title">Resumo do saco</h2>
+            <aside className="panel panel--wood checkout-summary" aria-labelledby="checkout-summary-title">
+              <h2 id="checkout-summary-title">Resumo</h2>
 
               <dl className="checkout-summary__rows">
                 <div>
@@ -257,8 +254,7 @@ export default function CheckoutPage() {
               </dl>
 
               <p className="checkout-summary__note">
-                O valor acima é uma estimativa do saco local. O total oficial aparece na página do
-                pedido depois que o servidor recalcular os preços.
+                O total oficial é recalculado pelo servidor ao criar o pedido.
               </p>
 
               {submitError && (
@@ -296,8 +292,7 @@ export default function CheckoutPage() {
 
               <p className="checkout-summary__steps">
                 <Icon name="shield" size={15} />
-                Ao confirmar, você vai para a página de pagamento do pedido, onde o link do Stripe
-                é gerado e verificado por você.
+                Depois de confirmar, você abre o pagamento do Stripe na página do pedido.
               </p>
 
               <Link to="/carrinho" className="link-arrow checkout-back">
