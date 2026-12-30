@@ -21,6 +21,7 @@ import './styles/orders.css';
 import './styles/payment.css';
 import './styles/admin.css';
 import './styles/world.css';
+import './styles/terraria.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(
