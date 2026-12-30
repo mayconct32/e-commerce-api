@@ -6,6 +6,7 @@ import type { Order, OrderItem, PaymentLink, PaymentVerification } from '../api/
 import { ProductArt } from '../components/art/ProductArt';
 import { OrderStatusBadges } from '../components/orders/StatusBadges';
 import { Icon } from '../components/ui/Icon';
+import { PageMascot } from '../components/world/PageMascot';
 import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
 import { useToast } from '../context/ToastContext';
 import { useOrder } from '../hooks/useOrder';
@@ -112,7 +113,7 @@ function InvalidPaymentPage() {
   return (
     <div className="page-shell payment-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <Link to="/pedidos">Meus pedidos</Link>
@@ -270,7 +271,7 @@ function PaymentContent({ orderId }: { orderId: number }) {
   return (
     <div className="page-shell payment-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <Link to="/pedidos">Meus pedidos</Link>
@@ -280,13 +281,15 @@ function PaymentContent({ orderId }: { orderId: number }) {
           <span aria-current="page">Pagamento</span>
         </nav>
 
-        <header className="page-title-block">
-          <p className="eyebrow">Pagamento do pedido</p>
-          <h1>Pagamento do pedido #{orderId}</h1>
-          <p>
-            Gere ou reabra o link do Stripe Checkout e, depois de pagar, volte para verificar
-            manualmente. A verificação não é automática ao carregar a página.
-          </p>
+        <header className="page-title-block page-title-block--mascot">
+          <div className="page-title-block__text">
+            <h1>Pagamento do pedido #{orderId}</h1>
+            <p>
+              Gere ou reabra o link do Stripe Checkout e, depois de pagar, volte para verificar
+              manualmente. A verificação não é automática ao carregar a página.
+            </p>
+          </div>
+          <PageMascot npc="merchant" />
         </header>
 
         {verifySuccess && (
@@ -504,7 +507,6 @@ function PaymentContent({ orderId }: { orderId: number }) {
                 </>
               ) : awaiting ? (
                 <>
-                  <p className="eyebrow">Pagamento seguro</p>
                   <h2 id="payment-panel-title">Finalizar no Stripe</h2>
                   <p className="payment-panel__lead">
                     O pedido está aguardando pagamento. O link é criado pelo servidor no Stripe
@@ -515,7 +517,7 @@ function PaymentContent({ orderId }: { orderId: number }) {
                     (linkState.status === 'ready' && validSession === null)) && (
                     <div className="payment-loading" role="status">
                       <PixelLoader label="Preparando link de pagamento" />
-                      <p className="payment-loading__title">Preparando link seguro…</p>
+                      <p className="payment-loading__title">Preparando link…</p>
                       <p className="payment-loading__text">
                         O servidor consulta o Stripe para criar ou reaproveitar o link deste
                         pedido. Isso pode levar alguns segundos.

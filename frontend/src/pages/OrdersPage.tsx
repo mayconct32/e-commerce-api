@@ -5,6 +5,7 @@ import type { Order } from '../api/types';
 import { ProductArt } from '../components/art/ProductArt';
 import { OrderStatusBadges } from '../components/orders/StatusBadges';
 import { Icon } from '../components/ui/Icon';
+import { PageMascot } from '../components/world/PageMascot';
 import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { getErrorMessage } from '../utils/errors';
@@ -174,19 +175,18 @@ export default function OrdersPage() {
   return (
     <div className="page-shell orders-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <span aria-current="page">Meus pedidos</span>
         </nav>
 
-        <header className="page-title-block">
-          <p className="eyebrow">Histórico do empório</p>
-          <h1>Meus pedidos</h1>
-          <p>
-            Acompanhe o estado dos pedidos e do pagamento. Nada é consultado automaticamente:
-            use “Atualizar pedidos” quando quiser conferir novamente.
-          </p>
+        <header className="page-title-block page-title-block--mascot">
+          <div className="page-title-block__text">
+            <h1>Meus pedidos</h1>
+            <p>O pagamento não é consultado automaticamente. Use “Atualizar pedidos”.</p>
+          </div>
+          <PageMascot npc="tavernkeep" />
         </header>
 
         {current.status === 'loading' && (
@@ -233,8 +233,7 @@ export default function OrdersPage() {
               Nenhum pedido ainda
             </h2>
             <p className="state-panel__text">
-              Quando você confirmar os itens do saco no checkout, o pedido aparece aqui com o
-              total oficial calculado pelo servidor.
+              Quando você confirmar os itens do saco, o pedido aparece aqui.
             </p>
             <div className="state-panel__actions">
               <Link to="/catalogo" className="btn btn--gold">
@@ -277,9 +276,8 @@ export default function OrdersPage() {
             <p className="orders-cache-note">
               <Icon name="info" size={15} />
               <span>
-                Os nomes dos itens vêm do cache do catálogo neste navegador; quando algum não
-                está disponível, o pedido mostra o código do produto. Abra os detalhes para
-                consultar nomes ausentes, com limite de requisições extras.
+                Nomes dos itens vêm do cache local do catálogo; códigos aparecem quando o nome
+                não está disponível.
               </span>
             </p>
 

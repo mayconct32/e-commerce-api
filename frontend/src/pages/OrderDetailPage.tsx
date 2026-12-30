@@ -3,6 +3,7 @@ import type { Order } from '../api/types';
 import { ProductArt } from '../components/art/ProductArt';
 import { OrderStatusBadges } from '../components/orders/StatusBadges';
 import { Icon } from '../components/ui/Icon';
+import { PageMascot } from '../components/world/PageMascot';
 import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
 import { useOrder } from '../hooks/useOrder';
 import { useOrderProductNames } from '../hooks/useOrderProductNames';
@@ -38,16 +39,19 @@ function OrderDetailContent({ order, onRefresh }: OrderDetailContentProps) {
 
   return (
     <>
-      <header className="page-title-block">
-        <p className="eyebrow">Recibo do empório</p>
-        <h1>Pedido #{order.id}</h1>
-        <p>
-          Feito em {formatDateTime(order.created_at)}. Confira os itens registrados e o total
-          oficial calculado pelo servidor.
-        </p>
-        <div className="order-detail__badges">
-          <OrderStatusBadges order={order} />
+      <header className="page-title-block page-title-block--mascot">
+        <div className="page-title-block__text">
+          <p className="eyebrow">Recibo do empório</p>
+          <h1>Pedido #{order.id}</h1>
+          <p>
+            Feito em {formatDateTime(order.created_at)}. Confira os itens registrados e o total
+            oficial calculado pelo servidor.
+          </p>
+          <div className="order-detail__badges">
+            <OrderStatusBadges order={order} />
+          </div>
         </div>
+        <PageMascot npc="tavernkeep" />
       </header>
 
       <div className="order-detail-layout">
@@ -280,7 +284,7 @@ export default function OrderDetailPage() {
   return (
     <div className="page-shell order-detail-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <Link to="/pedidos">Meus pedidos</Link>
