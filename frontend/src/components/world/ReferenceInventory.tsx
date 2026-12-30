@@ -1,51 +1,51 @@
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { Product } from '../../api/types';
+import { formatBRL } from '../../utils/format';
 import {
   REFERENCE_ITEMS,
   REFERENCE_RARITY_LABEL,
   ReferenceItemSprite,
+  findReferenceItem,
   type ReferenceItemId,
 } from '../art/ReferenceItemSprite';
+import { Icon } from '../ui/Icon';
 
 function ChestIcon({ open }: { open: boolean }) {
   return (
-    <svg
+    <img
       className={`vault-chest${open ? ' vault-chest--open' : ''}`}
-      viewBox="0 0 32 28"
-      width="38"
-      height="34"
-      shapeRendering="crispEdges"
+      src={open ? '/terraria/ui/chest-gold.png' : '/terraria/ui/chest.png'}
+      alt=""
+      width={44}
+      height={38}
+      draggable={false}
       aria-hidden="true"
-      focusable="false"
-    >
-      <rect x={2} y={12} width={28} height={14} fill="#1c110b" />
-      <rect x={4} y={14} width={24} height={10} fill="#85552f" />
-      <rect x={6} y={16} width={20} height={3} fill="#a56d3f" />
-      <rect x={4} y={14} width={4} height={10} fill="#e0aa35" />
-      <rect x={24} y={14} width={4} height={10} fill="#e0aa35" />
-      <rect x={14} y={17} width={4} height={5} fill="#ffe08a" />
-      <g transform={open ? 'rotate(-22 4 13)' : undefined}>
-        <rect x={2} y={5} width={28} height={9} fill="#1c110b" />
-        <rect x={4} y={7} width={24} height={5} fill={open ? '#9d6a3e' : '#8a5a33'} />
-        <rect x={4} y={7} width={4} height={5} fill="#e0aa35" />
-        <rect x={24} y={7} width={4} height={5} fill="#e0aa35" />
-        <rect x={14} y={10} width={4} height={4} fill="#ffe08a" />
-      </g>
-      {open && (
-        <g className="vault-chest__glow">
-          <rect x={8} y={11} width={16} height={2} fill="#ffe08a" opacity={0.65} />
-          <rect x={11} y={8} width={3} height={3} fill="#9fe8ff" opacity={0.85} />
-          <rect x={18} y={7} width={2} height={4} fill="#f4a7dd" opacity={0.8} />
-        </g>
-      )}
-    </svg>
+    />
   );
 }
 
-export function ReferenceInventory() {
+interface ReferenceInventoryProps {
+  products?: Product[];
+}
+
+export function ReferenceInventory({ products = [] }: ReferenceInventoryProps) {
   const [selectedId, setSelectedId] = useState<ReferenceItemId>('nightsEdge');
   const [chestOpen, setChestOpen] = useState(true);
   const gridId = useId();
   const selected = REFERENCE_ITEMS.find((item) => item.id === selectedId) ?? REFERENCE_ITEMS[0]!;
+
+  const productByReference = useMemo(() => {
+    const map = new Map<ReferenceItemId, Product>();
+    for (const product of products) {
+      if (!product.is_active) continue;
+      const reference = findReferenceItem(product.name);
+      if (reference) map.set(reference.id, product);
+    }
+    return map;
+  }, [products]);
+
+  const selectedProduct = productByReference.get(selected.id);
 
   return (
     <div className="reference-vault">
@@ -59,27 +59,19 @@ export function ReferenceInventory() {
         >
           <ChestIcon open={chestOpen} />
           <span>
-            <strong>{chestOpen ? 'Fechar o baú de referências' : 'Abrir o baú de referências'}</strong>
-            <small>{chestOpen ? 'Clique para guardar as relíquias' : 'Clique para espiar o conteúdo'}</small>
+            <strong>{chestOpen ? 'Fechar o baú de relíquias' : 'Abrir o baú de relíquias'}</strong>
+            <span className="reference-vault__count">{REFERENCE_ITEMS.length} itens</span>
           </span>
         </button>
-        <p className="reference-vault__notice">
-          <strong>Não está à venda.</strong> Esta prateleira é uma homenagem visual com sprites
-          originais inspirados em itens clássicos de Terraria. Nenhum item daqui tem preço,
-          estoque ou relação com a API do catálogo.
-        </p>
       </div>
 
       <div id={gridId} className="reference-vault__content" hidden={!chestOpen}>
         {chestOpen && (
           <>
-            <div
-              className="reference-grid"
-              role="group"
-              aria-label="Relíquias decorativas de referência"
-            >
+            <div className="reference-grid" role="group" aria-label="Itens do catálogo no baú">
               {REFERENCE_ITEMS.map((item, index) => {
                 const active = item.id === selected.id;
+                const product = productByReference.get(item.id);
                 return (
                   <button
                     key={item.id}
@@ -88,7 +80,7 @@ export function ReferenceInventory() {
                       active ? ' reference-slot--selected' : ''
                     }`}
                     aria-pressed={active}
-                    aria-label={`Examinar ${item.name} (${item.originalName}) — relíquia decorativa`}
+                    aria-label={`Examinar ${item.name} (${item.originalName})`}
                     data-col7={index % 7}
                     data-col5={index % 5}
                     onClick={() => setSelectedId(item.id)}
@@ -99,10 +91,9 @@ export function ReferenceInventory() {
                     <ReferenceItemSprite id={item.id} className="reference-slot__art" />
                     <span className="reference-slot__tooltip" aria-hidden="true">
                       <strong>{item.name}</strong>
-                      <span>{item.originalName}</span>
-                      <small>
-                        {REFERENCE_RARITY_LABEL[item.rarity]} · decorativo
-                      </small>
+                      <span>
+                        {product ? formatBRL(product.price) : item.originalName}
+                      </span>
                     </span>
                   </button>
                 );
@@ -112,27 +103,36 @@ export function ReferenceInventory() {
             <aside
               className={`reference-inspector reference-inspector--${selected.rarity}`}
               aria-live="polite"
-              aria-label="Item decorativo selecionado"
+              aria-label="Item selecionado"
             >
               <div className="reference-inspector__frame">
                 <span className="reference-inspector__rarity">
                   {REFERENCE_RARITY_LABEL[selected.rarity]}
                 </span>
                 <ReferenceItemSprite id={selected.id} className="reference-inspector__art" />
-                <span className="reference-inspector__slot-label" aria-hidden="true">
-                  Slot demonstrativo
-                </span>
               </div>
               <div className="reference-inspector__text">
-                <p className="eyebrow">Relíquia de referência</p>
                 <h3>{selected.name}</h3>
                 <p className="reference-inspector__original">{selected.originalName}</p>
                 <p className="reference-inspector__kind">{selected.kind}</p>
                 <p className="reference-inspector__description">{selected.description}</p>
-                <p className="reference-inspector__note">
-                  Raridade e descrição são apenas ilustrativas. Para comprar algo de verdade,
-                  volte ao catálogo do empório.
-                </p>
+                {selectedProduct && (
+                  <div className="reference-inspector__buy">
+                    <span className="coin-price reference-inspector__price">
+                      <Icon name="coin" size={16} className="coin-price__icon" />
+                      <span className="coin-price__value">
+                        {formatBRL(selectedProduct.price)}
+                      </span>
+                    </span>
+                    <Link
+                      to={`/produto/${selectedProduct.id}`}
+                      className="btn btn--gold btn--sm"
+                    >
+                      Ver item
+                      <Icon name="arrowRight" size={15} />
+                    </Link>
+                  </div>
+                )}
               </div>
             </aside>
           </>

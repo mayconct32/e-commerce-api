@@ -1,15 +1,14 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { REFERENCE_ITEMS } from '../components/art/ReferenceItemSprite';
 import { BiomeExplorer } from '../components/world/BiomeExplorer';
 import { BiomeScene } from '../components/world/BiomeScene';
 import { HeroWorld } from '../components/world/HeroWorld';
 import { ReferenceInventory } from '../components/world/ReferenceInventory';
-import { WorldCycleControls } from '../components/world/WorldCycleControls';
 import { WorldFrame } from '../components/world/WorldFrame';
-import { WorldProvider } from '../world/WorldContext';
+import { WorldProvider, useWorld } from '../world/WorldContext';
 import {
   BIOMES,
   BIOME_ORDER,
@@ -54,10 +53,10 @@ describe('modelo do mundo', () => {
     });
   });
 
-  it('mantém nove biomas com residentes válidos e doze NPCs catalogados', () => {
+  it('mantém nove biomas com residentes válidos e dezoito NPCs catalogados', () => {
     expect(BIOME_ORDER).toHaveLength(9);
     expect(new Set(BIOME_ORDER).size).toBe(9);
-    expect(Object.keys(NPCS)).toHaveLength(12);
+    expect(Object.keys(NPCS)).toHaveLength(18);
 
     for (const id of BIOME_ORDER) {
       const biome = BIOMES[id];
@@ -126,6 +125,15 @@ describe('modelo do mundo', () => {
   });
 });
 
+function WorldProbe() {
+  const { auto, sky } = useWorld();
+  return (
+    <output data-testid="world-probe" data-auto={String(auto)}>
+      {sky.phaseLabel} · {sky.timeLabel}
+    </output>
+  );
+}
+
 describe('ciclo do mundo e controles acessíveis', () => {
   it('renderiza o contêiner mundial com variáveis de céu e fase', () => {
     render(
@@ -141,65 +149,67 @@ describe('ciclo do mundo e controles acessíveis', () => {
     expect(shell?.getAttribute('style')).toContain('--world-canvas');
   });
 
-  it('muda horário por presets, slider e retoma o modo automático', async () => {
-    render(
-      <WorldProvider initialHour={9.5} initialAuto={false}>
-        <WorldCycleControls />
+  it('avança o dia e a noite automaticamente, sem painel de controle', () => {
+    vi.useFakeTimers();
+    let now = 0;
+    const nowSpy = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const { container } = render(
+      <WorldProvider initialHour={9.5}>
+        <WorldProbe />
       </WorldProvider>,
     );
 
-    expect(screen.getByText('Manhã')).toBeInTheDocument();
-    expect(screen.getByText('09:30')).toBeInTheDocument();
-    expect(screen.getByText('Manual')).toBeInTheDocument();
+    expect(screen.getByTestId('world-probe')).toHaveAttribute('data-auto', 'true');
+    expect(screen.getByTestId('world-probe')).toHaveTextContent('09:30');
+    expect(container.querySelector('.world-clock')).toBeNull();
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Noite' }));
-    expect(screen.getByText('Noite', { selector: 'strong' })).toBeInTheDocument();
-    expect(screen.getByText('22:00')).toBeInTheDocument();
+    now = 1000;
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(screen.getByTestId('world-probe')).toHaveTextContent('09:36');
 
-    const slider = screen.getByRole('slider', { name: 'Horário do mundo' });
-    fireEvent.change(slider, { target: { value: '18.2' } });
-    expect(screen.getByText('Pôr do sol', { selector: 'strong' })).toBeInTheDocument();
-    expect(screen.getByText('18:12')).toBeInTheDocument();
-    expect(slider).toHaveAttribute('aria-valuetext', '18:12, Pôr do sol');
-
-    await userEvent.click(screen.getByRole('button', { name: 'Voltar ao automático' }));
-    expect(screen.getByText('Automático')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Pausar ciclo/i })).toBeInTheDocument();
+    nowSpy.mockRestore();
+    vi.useRealTimers();
   });
 
-  it('permite controlar o sol e a lua pelo teclado no herói', async () => {
-    render(
+  it('exibe no herói a cena autêntica de Terraria, sem sol ou lua', () => {
+    const { container } = render(
       <WorldProvider initialHour={12} initialAuto={false}>
         <HeroWorld />
       </WorldProvider>,
     );
-    const sun = screen.getByRole('slider', { name: /Sol:/i });
-    expect(sun).toHaveAttribute('aria-valuenow', '12');
 
-    sun.focus();
-    await userEvent.keyboard('{ArrowRight}');
-    expect(screen.getByRole('slider', { name: /Sol:/i })).toHaveAttribute('aria-valuenow', '12.5');
-    expect(screen.getByRole('slider', { name: /Sol:/i })).toHaveAttribute(
-      'aria-valuetext',
-      '12:30, Tarde',
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument();
+    expect(container.querySelector('.world-sky, .world-astro, .hero__astro')).toBeNull();
+    const scene = container.querySelector('.biome-scene');
+    expect(scene).toHaveAttribute('data-biome', 'forest');
+    expect(scene).toHaveAttribute('data-phase', 'afternoon');
+    expect(container.querySelector('.hero__merchant')).toHaveAttribute(
+      'src',
+      '/terraria/npc/merchant.png',
     );
-
-    await userEvent.keyboard('{End}');
-    expect(screen.getByRole('slider', { name: /Lua:/i })).toHaveAttribute('aria-valuenow', '18');
+    expect(container.querySelector('.hero__chest')).toHaveAttribute(
+      'src',
+      '/terraria/ui/chest-gold.png',
+    );
+    expect(container.querySelector('.hero__logo')).toHaveAttribute(
+      'src',
+      '/terraria/ui/terraria-logo.png',
+    );
+    expect(container.querySelector('.hero__merchant-bubble')).toBeNull();
   });
 
-  it('mostra a lua à noite e ajusta o horário lunar com o teclado', async () => {
-    render(
+  it('mantém a cena noturna do herói sem desenhar astros', () => {
+    const { container } = render(
       <WorldProvider initialHour={22} initialAuto={false}>
         <HeroWorld />
       </WorldProvider>,
     );
-    const moon = screen.getByRole('slider', { name: /Lua:/i });
-    expect(moon).toHaveAttribute('aria-valuenow', '22');
-    moon.focus();
-    await userEvent.keyboard('{ArrowLeft}');
-    expect(moon).toHaveAttribute('aria-valuenow', '21.5');
-    expect(screen.getByText(/Noite na floresta/i)).toBeInTheDocument();
+
+    expect(container.querySelector('.world-astro--moon, .hero__astro')).toBeNull();
+    expect(container.querySelector('.biome-scene')).toHaveAttribute('data-phase', 'night');
   });
 });
 
@@ -226,24 +236,24 @@ describe('explorador de biomas', () => {
       'aria-pressed',
       'true',
     );
-    expect(screen.getByText(/A API não possui categorias/i)).toBeInTheDocument();
+    expect(screen.queryByText(/A API não possui categorias/i)).not.toBeInTheDocument();
     expect(screen.getByText('Espada de Cobre')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Deserto/i }));
     expect(screen.getByRole('heading', { name: /Deserto/i })).toBeInTheDocument();
-    expect(screen.getByText(/Areia por todo lado/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Areia por todo lado/i)).not.toBeInTheDocument();
     expect(document.querySelector('.biome-scene')).toHaveAttribute('data-biome', 'desert');
 
     await userEvent.click(screen.getByRole('button', { name: /Floresta/i }));
     const residents = screen.getByRole('group', { name: /Moradores de Floresta/i });
-    const guideButton = within(residents).getByRole('button', { name: /^Guia/ });
+    const guideButton = within(residents).getByRole('button', { name: 'Guia' });
     await userEvent.click(guideButton);
-    expect(screen.getByText(/Siga pelas trilhas/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Siga pelas trilhas/i)).not.toBeInTheDocument();
     expect(guideButton).toHaveAttribute('aria-pressed', 'true');
 
     const productLink = screen.getByRole('link', { name: /Espada de Cobre/i });
     expect(productLink).toHaveAttribute('href', '/produto/1');
-    expect(screen.getByText(/preços e disponibilidade vêm sempre do catálogo real/i)).toBeInTheDocument();
+    expect(screen.queryByText(/preços e disponibilidade vêm sempre/i)).not.toBeInTheDocument();
   });
 
   it('exibe estado vazio quando o catálogo ainda não tem itens para o bioma', async () => {
@@ -254,21 +264,26 @@ describe('explorador de biomas', () => {
         </WorldProvider>
       </MemoryRouter>,
     );
-    expect(screen.getByText(/O catálogo ainda não trouxe itens ativos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum item deste bioma por enquanto/i)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Cavernas/i }));
-    expect(screen.getByText(/O catálogo ainda não trouxe itens ativos/i)).toBeInTheDocument();
+    expect(screen.getByText(/Nenhum item deste bioma por enquanto/i)).toBeInTheDocument();
   });
 });
 
-describe('baú de referências decorativas', () => {
-  it('abre e fecha, seleciona relíquias e deixa claro que não estão à venda', async () => {
-    render(<ReferenceInventory />);
+describe('baú de relíquias do catálogo', () => {
+  it('abre, fecha e seleciona itens reais do catálogo sem textos redundantes', async () => {
+    const zenith = makeProduct({ id: 5, name: 'Zênite', price: 1199.9 });
+    render(
+      <MemoryRouter>
+        <ReferenceInventory products={[zenith]} />
+      </MemoryRouter>,
+    );
 
-    expect(screen.getByText(/Não está à venda/i)).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /relíquia decorativa/i })).toHaveLength(21);
+    expect(screen.queryByText(/Não está à venda/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Examinar/i })).toHaveLength(21);
     expect(screen.getByRole('heading', { name: 'Gume da Noite' })).toBeInTheDocument();
 
-    const toggle = screen.getByRole('button', { name: /Fechar o baú de referências/i });
+    const toggle = screen.getByRole('button', { name: /Fechar o baú de relíquias/i });
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('button', { name: /Examinar Zênite/i })).not.toBeInTheDocument();
@@ -278,25 +293,29 @@ describe('baú de referências decorativas', () => {
     expect(screen.getByRole('heading', { name: 'Zênite' })).toBeInTheDocument();
     expect(screen.getByText('Zenith', { selector: '.reference-inspector__original' })).toBeInTheDocument();
     expect(screen.getByText('Lendário')).toBeInTheDocument();
-    expect(screen.getByText(/Raridade e descrição são apenas ilustrativas/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ver item/i })).toHaveAttribute('href', '/produto/5');
+    expect(screen.queryByText(/Raridade e descrição são apenas ilustrativas/i)).not.toBeInTheDocument();
   });
 });
 
 describe('cena de bioma', () => {
-  it('desenha o céu fora das cavernas e oculta astros quando solicitado', () => {
+  it('usa fundos oficiais de Terraria e monta as cavernas sem astros', () => {
     const sky = getSkyState(12);
-    const { rerender, container } = render(
-      <BiomeScene biome="forest" sky={sky} hideAstro />,
-    );
-    expect(container.querySelector('.biome-scene')).toHaveAttribute('data-biome', 'forest');
-    expect(container.querySelector('.world-sky')).toBeInTheDocument();
-    expect(container.querySelector('.world-astro')).toBeNull();
+    const { rerender, container } = render(<BiomeScene biome="forest" sky={sky} />);
+    const forest = container.querySelector('.biome-scene');
+    expect(forest).toHaveAttribute('data-biome', 'forest');
+    expect(forest).toHaveAttribute('data-phase', 'afternoon');
+    expect(container.querySelector('.world-sky, .world-astro, .hero__astro')).toBeNull();
+    expect(container.querySelector('.biome-scene__art')).toBeInTheDocument();
+    expect(container.querySelector('.biome-scene__prop')).toBeNull();
 
     rerender(<BiomeScene biome="caverns" sky={sky} />);
     expect(container.querySelector('.biome-scene')).toHaveAttribute('data-biome', 'caverns');
-    expect(container.querySelector('.world-sky')).toBeNull();
-
-    rerender(<BiomeScene biome="forest" sky={sky} />);
-    expect(container.querySelector('.world-astro--sun')).toBeInTheDocument();
+    expect(container.querySelector('.world-astro--sun')).toBeNull();
+    expect(container.querySelector('.biome-scene__cavern-floor')).toBeInTheDocument();
+    expect(container.querySelector('.biome-scene__prop--chest')).toHaveAttribute(
+      'src',
+      '/terraria/ui/chest-gold.png',
+    );
   });
 });

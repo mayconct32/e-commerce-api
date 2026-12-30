@@ -1,71 +1,75 @@
-import { memo, useId, type ComponentType, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import type { BiomeId, SkyState } from '../../world/world';
-import { SkyLayer } from './sceneKit';
-import { ForestBiome } from './biomes/ForestBiome';
-import { CorruptionBiome } from './biomes/CorruptionBiome';
-import { CrimsonBiome } from './biomes/CrimsonBiome';
-import { HallowBiome } from './biomes/HallowBiome';
-import { JungleBiome } from './biomes/JungleBiome';
-import { DesertBiome } from './biomes/DesertBiome';
-import { SnowBiome } from './biomes/SnowBiome';
-import { OceanBiome } from './biomes/OceanBiome';
-import { CavernsBiome } from './biomes/CavernsBiome';
-
-const TERRAINS: Record<BiomeId, ComponentType> = {
-  forest: memo(ForestBiome),
-  corruption: memo(CorruptionBiome),
-  crimson: memo(CrimsonBiome),
-  hallow: memo(HallowBiome),
-  jungle: memo(JungleBiome),
-  desert: memo(DesertBiome),
-  snow: memo(SnowBiome),
-  ocean: memo(OceanBiome),
-  caverns: memo(CavernsBiome),
-};
 
 interface BiomeSceneProps {
   biome: BiomeId;
   sky: SkyState;
-  /** Oculta sol/lua do SVG (a home usa um astro HTML arrastável). */
+  /** Mantido por compatibilidade: os astros foram removidos da cena. */
   hideAstro?: boolean;
   className?: string;
+  /** Mantido por compatibilidade com o componente SVG anterior. */
   preserveAspectRatio?: string;
 }
 
-export function BiomeScene({
-  biome,
-  sky,
-  hideAstro = false,
-  className,
-  preserveAspectRatio = 'xMidYMax slice',
-}: BiomeSceneProps) {
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
-  const Terrain = TERRAINS[biome];
-  const isCaverns = biome === 'caverns';
-  const terrainStyle: CSSProperties = {
-    filter: isCaverns
-      ? `brightness(${(0.93 + sky.daylight * 0.07).toFixed(3)})`
-      : `brightness(${(0.7 + sky.daylight * 0.3).toFixed(3)}) saturate(${(
-          0.82 +
-          sky.daylight * 0.18
-        ).toFixed(3)})`,
-  };
+/**
+ * Cena de bioma com fundos oficiais de Terraria. O horário do mundo apenas
+ * escurece ou ilumina a arte, sem desenhar sol ou lua.
+ */
+export function BiomeScene({ biome, sky, className }: BiomeSceneProps) {
+  const nightOpacity = Math.max(0, Math.min(0.72, (1 - sky.daylight) * 0.78));
+  const style = {
+    '--scene-night': nightOpacity.toFixed(3),
+    '--scene-light': sky.daylight.toFixed(3),
+  } as CSSProperties;
 
   return (
-    <svg
+    <div
       className={`biome-scene biome-scene--${biome}${className ? ` ${className}` : ''}`}
-      viewBox="0 0 960 420"
-      preserveAspectRatio={preserveAspectRatio}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-      focusable="false"
       data-biome={biome}
       data-phase={sky.phase}
+      style={style}
+      aria-hidden="true"
     >
-      {!isCaverns && <SkyLayer sky={sky} biome={biome} hideAstro={hideAstro} uid={uid} />}
-      <g className="world-terrain" style={terrainStyle}>
-        <Terrain />
-      </g>
-    </svg>
+      <div className="biome-scene__art" />
+      <div className="biome-scene__night" />
+
+      {biome === 'caverns' && (
+        <>
+          <div className="biome-scene__cavern-floor" />
+          <img
+            className="biome-scene__prop biome-scene__prop--torch biome-scene__prop--torch-a"
+            src="/terraria/ui/torch.png"
+            alt=""
+            draggable={false}
+          />
+          <img
+            className="biome-scene__prop biome-scene__prop--torch biome-scene__prop--torch-b"
+            src="/terraria/ui/torch.png"
+            alt=""
+            draggable={false}
+          />
+          <img
+            className="biome-scene__prop biome-scene__prop--chest"
+            src="/terraria/ui/chest-gold.png"
+            alt=""
+            draggable={false}
+          />
+          <img
+            className="biome-scene__prop biome-scene__prop--ore"
+            src="/terraria/items/demonite-ore.png"
+            alt=""
+            draggable={false}
+          />
+          <img
+            className="biome-scene__prop biome-scene__prop--crystal"
+            src="/terraria/items/life-crystal.png"
+            alt=""
+            draggable={false}
+          />
+        </>
+      )}
+
+      <div className="biome-scene__vignette" />
+    </div>
   );
 }

@@ -9,9 +9,11 @@ import {
   type BiomeId,
   type NpcId,
 } from '../../world/world';
+import { useMusic } from '../../music/MusicContext';
 import { useWorld } from '../../world/WorldContext';
 import { formatBRL } from '../../utils/format';
 import { ProductArt } from '../art/ProductArt';
+import { CreatureSprite } from '../art/CreatureSprite';
 import { NpcSprite } from '../art/NpcSprite';
 import { Icon } from '../ui/Icon';
 import { BiomeGlyph } from './BiomeGlyph';
@@ -23,12 +25,18 @@ interface BiomeExplorerProps {
 
 export function BiomeExplorer({ products }: BiomeExplorerProps) {
   const { sky } = useWorld();
+  const { isPlaying: musicPlaying, playBiome } = useMusic();
   const [activeBiome, setActiveBiome] = useState<BiomeId>('forest');
   const [selectedNpc, setSelectedNpc] = useState<NpcId>('merchant');
+
+  function handleBiomeSelect(id: BiomeId) {
+    setActiveBiome(id);
+    setSelectedNpc(BIOMES[id].residents[0]!.npc);
+    if (musicPlaying) playBiome(id);
+  }
   const grouped = useMemo(() => groupProductsByBiome(products), [products]);
   const biome = BIOMES[activeBiome];
   const resident = biome.residents.find((item) => item.npc === selectedNpc) ?? biome.residents[0]!;
-  const npc = NPCS[resident.npc];
   const biomeProducts = grouped[activeBiome];
   const preview = biomeProducts.slice(0, 3);
   const hiddenCount = Math.max(0, biomeProducts.length - preview.length);
@@ -49,7 +57,7 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
               type="button"
               className={`biome-tab${active ? ' biome-tab--active' : ''}`}
               aria-pressed={active}
-              onClick={() => setActiveBiome(id)}
+              onClick={() => handleBiomeSelect(id)}
             >
               <BiomeGlyph biome={id} className="biome-tab__glyph" />
               <span className="biome-tab__label">{item.name}</span>
@@ -62,24 +70,11 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
         <div className="biome-stage">
           <div className="biome-stage__scene">
             <BiomeScene biome={activeBiome} sky={sky} />
-            <div className="biome-stage__badge" aria-hidden="true">
-              <Icon name={sky.phase === 'night' ? 'moon' : 'sun'} size={14} />
-              <span>
-                {sky.phaseLabel} · {sky.timeLabel}
-              </span>
+            <div className="biome-stage__creature" aria-hidden="true">
+              <CreatureSprite creature={biome.creature} />
             </div>
-          </div>
-
-          <div className="biome-dialogue" aria-live="polite">
-            <div className="biome-dialogue__portrait" aria-hidden="true">
+            <div className="biome-stage__actor" aria-hidden="true">
               <NpcSprite npc={resident.npc} />
-            </div>
-            <div className="biome-dialogue__text">
-              <p className="biome-dialogue__name">
-                {npc.name}
-                <span>{npc.originalName}</span>
-              </p>
-              <p className="biome-dialogue__quote">“{resident.line}”</p>
             </div>
           </div>
 
@@ -93,7 +88,7 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
                   type="button"
                   className={`biome-resident${active ? ' biome-resident--active' : ''}`}
                   aria-pressed={active}
-                  aria-label={`${profile.name} — ${profile.role}`}
+                  aria-label={profile.name}
                   onClick={() => setSelectedNpc(item.npc)}
                 >
                   <span className="biome-resident__portrait" aria-hidden="true">
@@ -101,7 +96,6 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
                   </span>
                   <span className="biome-resident__label">
                     <strong>{profile.name}</strong>
-                    <small>{profile.role}</small>
                   </span>
                 </button>
               );
@@ -109,8 +103,7 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
           </div>
         </div>
 
-        <aside className="biome-panel" aria-label={`Detalhes do bioma ${biome.name}`}>
-          <p className="eyebrow">Bioma em foco</p>
+        <aside className="biome-panel" aria-label={`Bioma ${biome.name}`}>
           <div className="biome-panel__heading">
             <h3>
               {biome.name}
@@ -119,16 +112,13 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
             <BiomeGlyph biome={activeBiome} className="biome-panel__glyph" />
           </div>
           <p className="biome-panel__tagline">{biome.tagline}</p>
-          <p className="biome-panel__description">{biome.description}</p>
-          <p className="biome-panel__material">
-            <Icon name="leaf" size={14} />
-            <span>{biome.materialLabel}</span>
-          </p>
 
           <div className="biome-panel__goods">
             <div className="biome-panel__goods-head">
-              <h4>No balcão deste canto</h4>
-              <span>{biomeProducts.length} {biomeProducts.length === 1 ? 'item' : 'itens'}</span>
+              <h4>Itens do bioma</h4>
+              <span>
+                {biomeProducts.length} {biomeProducts.length === 1 ? 'item' : 'itens'}
+              </span>
             </div>
             {preview.length > 0 ? (
               <ul className="biome-goods">
@@ -145,10 +135,7 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
                 ))}
               </ul>
             ) : (
-              <p className="biome-panel__empty">
-                O catálogo ainda não trouxe itens ativos para este canto do mapa. A trilha
-                visual continua aberta.
-              </p>
+              <p className="biome-panel__empty">Nenhum item deste bioma por enquanto.</p>
             )}
             {hiddenCount > 0 && (
               <p className="biome-panel__more">
@@ -160,11 +147,6 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
               <Icon name="arrowRight" size={15} />
             </Link>
           </div>
-
-          <p className="biome-panel__disclaimer">
-            Os biomas são uma curadoria visual local da home. A API não possui categorias: nomes,
-            preços e disponibilidade vêm sempre do catálogo real.
-          </p>
         </aside>
       </div>
     </div>

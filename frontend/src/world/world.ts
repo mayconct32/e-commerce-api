@@ -1,3 +1,5 @@
+import type { CreatureId } from './creatures';
+
 export type BiomeId =
   | 'forest'
   | 'corruption'
@@ -21,7 +23,13 @@ export type NpcId =
   | 'mechanic'
   | 'clothier'
   | 'travelingMerchant'
-  | 'angler';
+  | 'angler'
+  | 'zoologist'
+  | 'golfer'
+  | 'partyGirl'
+  | 'tavernkeep'
+  | 'truffle'
+  | 'pirate';
 
 export type DayPhase = 'dawn' | 'morning' | 'afternoon' | 'dusk' | 'night';
 
@@ -38,85 +46,127 @@ export const NPCS: Record<NpcId, NpcProfile> = {
     id: 'merchant',
     name: 'Mercador',
     originalName: 'Merchant',
-    role: 'Dono do balcão e guia das trocas',
+    role: 'Vende itens no balcão',
     accent: '#e8b23a',
   },
   guide: {
     id: 'guide',
     name: 'Guia',
     originalName: 'Guide',
-    role: 'Conhece cada trilha e cada bioma',
+    role: 'Aponta caminhos e receitas',
     accent: '#8fbe4f',
   },
   nurse: {
     id: 'nurse',
     name: 'Enfermeira',
     originalName: 'Nurse',
-    role: 'Cuida de quem volta da exploração',
+    role: 'Cura ferimentos por moedas',
     accent: '#f2a0b5',
   },
   armsDealer: {
     id: 'armsDealer',
     name: 'Vendedor de Armas',
     originalName: 'Arms Dealer',
-    role: 'Especialista em lâminas e pólvora',
+    role: 'Vende armas e munição',
     accent: '#e0715c',
   },
   demolitionist: {
     id: 'demolitionist',
     name: 'Demolidor',
     originalName: 'Demolitionist',
-    role: 'Abre caminho na pedra com bom humor',
+    role: 'Vende explosivos',
     accent: '#ff9a4d',
   },
   goblinTinkerer: {
     id: 'goblinTinkerer',
     name: 'Goblin Engenheiro',
     originalName: 'Goblin Tinkerer',
-    role: 'Conserta engrenagens e inventa apetrechos',
+    role: 'Recombina acessórios',
     accent: '#9fcf63',
   },
   dryad: {
     id: 'dryad',
     name: 'Dríade',
     originalName: 'Dryad',
-    role: 'Fala pelo que cresce e floresce',
+    role: 'Vende sementes e itens naturais',
     accent: '#8fe36a',
   },
   wizard: {
     id: 'wizard',
     name: 'Mago',
     originalName: 'Wizard',
-    role: 'Estuda estrelas e cristais antigos',
+    role: 'Vende magias e livros',
     accent: '#8ab9ff',
   },
   mechanic: {
     id: 'mechanic',
     name: 'Mecânica',
     originalName: 'Mechanic',
-    role: 'Monta armadilhas, trilhos e relógios',
+    role: 'Vende fios e mecanismos',
     accent: '#ffb04f',
   },
   clothier: {
     id: 'clothier',
     name: 'Alfaiate',
     originalName: 'Clothier',
-    role: 'Costura mantos para noites longas',
+    role: 'Vende roupas e chapéus',
     accent: '#b991cf',
   },
   travelingMerchant: {
     id: 'travelingMerchant',
     name: 'Mercador Viajante',
     originalName: 'Traveling Merchant',
-    role: 'Traz novidades de terras distantes',
+    role: 'Aparece com estoque variado',
     accent: '#f2c14e',
   },
   angler: {
     id: 'angler',
     name: 'Pescador',
     originalName: 'Angler',
-    role: 'Conhece cada peixe e cada maré',
+    role: 'Pede peixes e dá recompensas',
     accent: '#ffd45e',
+  },
+  zoologist: {
+    id: 'zoologist',
+    name: 'Zoóloga',
+    originalName: 'Zoologist',
+    role: 'Registra criaturas no bestiário',
+    accent: '#d9a35f',
+  },
+  golfer: {
+    id: 'golfer',
+    name: 'Golfista',
+    originalName: 'Golfer',
+    role: 'Vende tacadas e ferramentas de golfe',
+    accent: '#8fce7a',
+  },
+  partyGirl: {
+    id: 'partyGirl',
+    name: 'Garota da Festa',
+    originalName: 'Party Girl',
+    role: 'Vende itens de festa',
+    accent: '#ff8ac2',
+  },
+  tavernkeep: {
+    id: 'tavernkeep',
+    name: 'Taberneiro',
+    originalName: 'Tavernkeep',
+    role: 'Defende a taverna e vende canecas',
+    accent: '#d6a15c',
+  },
+  truffle: {
+    id: 'truffle',
+    name: 'Cogumelo',
+    originalName: 'Truffle',
+    role: 'Vende itens de cogumelo',
+    accent: '#7fb6ff',
+  },
+  pirate: {
+    id: 'pirate',
+    name: 'Pirata',
+    originalName: 'Pirate',
+    role: 'Vende armas e mapas do mar',
+    accent: '#e57a5f',
   },
 };
 
@@ -134,6 +184,7 @@ export interface BiomeDefinition {
   materialLabel: string;
   accent: string;
   accentDark: string;
+  creature: CreatureId;
   skyTint: string;
   skyTintOpacity: number;
   residents: BiomeResident[];
@@ -156,22 +207,26 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     id: 'forest',
     name: 'Floresta',
     originalName: 'Forest',
-    tagline: 'Clareiras, carvalhos e o primeiro balcão',
-    description:
-      'A clareira onde a jornada começa: grama verde, terra fofa, cogumelos e uma casa de madeira com tochas acesas. É aqui que o Mercador pendura a placa do empório.',
+    tagline: 'Grama, terra e madeira',
+    description: 'Clareira de grama, terra e árvores com casa de madeira.',
     materialLabel: 'Terra · Grama · Madeira',
     accent: '#8fbe4f',
     accentDark: '#355f2a',
+    creature: 'bunny',
     skyTint: '#9fd4c8',
     skyTintOpacity: 0.06,
     residents: [
       {
         npc: 'merchant',
-        line: 'Chegou na hora certa! O sol está alto e o balcão está aberto. Escolha com calma: guardo tudo no seu saco.',
+        line: 'O catálogo fica no balcão. Escolha os itens e monte o saco.',
       },
       {
         npc: 'guide',
-        line: 'Siga pelas trilhas à direita e você encontra a Corrupção. Antes disso, vale conferir o que já está no catálogo.',
+        line: 'Cada bioma tem moradores próprios. Troque de aba para ver a cena.',
+      },
+      {
+        npc: 'zoologist',
+        line: 'O bestiário registra cada criatura encontrada pelo mundo.',
       },
     ],
   },
@@ -179,18 +234,18 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     id: 'corruption',
     name: 'Corrupção',
     originalName: 'The Corruption',
-    tagline: 'Ebonstone, árvores retorcidas e abismos',
-    description:
-      'O chão fica roxo e rachado, os troncos se curvam como dedos e um abismo cospe uma luz fria lá do fundo. Até as sombras parecem observar a trilha.',
+    tagline: 'Pedra negra e árvores retorcidas',
+    description: 'Chão roxo, ebonstone e abismos com luz fria.',
     materialLabel: 'Ebonstone · Grama roxa · Madeira retorcida',
     accent: '#b486e8',
     accentDark: '#3c245c',
+    creature: 'eaterOfSouls',
     skyTint: '#7a54a8',
     skyTintOpacity: 0.24,
     residents: [
       {
         npc: 'clothier',
-        line: 'Tecido grosso para noites assim. Se ouvir um sussurro vindo do abismo, não responda — apenas siga em direção ao balcão.',
+        line: 'Tecido grosso para noite fria. O abismo fica depois da curva.',
       },
     ],
   },
@@ -198,18 +253,18 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     id: 'crimson',
     name: 'Carmesim',
     originalName: 'The Crimson',
-    tagline: 'Crimstone, veias e corações pulsantes',
-    description:
-      'Um terreno vermelho e orgânico que parece respirar. Veias atravessam a crimstone, árvores carregam brotos e um coração gigante bate no fundo de uma cavidade.',
+    tagline: 'Pedra vermelha e veias',
+    description: 'Terreno vermelho com crimstone, veias e corações.',
     materialLabel: 'Crimstone · Grama carmesim · Tecido vivo',
     accent: '#f27a6b',
     accentDark: '#5e1f24',
+    creature: 'crimera',
     skyTint: '#a73d47',
     skyTintOpacity: 0.24,
     residents: [
       {
         npc: 'armsDealer',
-        line: 'Lugar estranho para montar um posto de tiro, eu sei. Mas aqui até a pedra range. Teste uma lâmina do catálogo antes de descer mais.',
+        line: 'Aqui até a pedra range. Teste uma lâmina antes de descer.',
       },
     ],
   },
@@ -217,22 +272,26 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     id: 'hallow',
     name: 'Sagrado',
     originalName: 'The Hallow',
-    tagline: 'Pearlstone, cristais e flores de arco-íris',
-    description:
-      'Cristais brotam do pearlstone, as árvores têm copas cor-de-rosa e azul e pequenos pontos de luz flutuam no ar. Até a noite por aqui parece encantada.',
+    tagline: 'Cristais e flores coloridas',
+    description: 'Pearlstone, árvores cor-de-rosa e pontos de luz no ar.',
     materialLabel: 'Pearlstone · Cristal · Madeira encantada',
     accent: '#f4a7dd',
     accentDark: '#4a376e',
+    creature: 'pixie',
     skyTint: '#e6a6d8',
     skyTintOpacity: 0.14,
     residents: [
       {
         npc: 'wizard',
-        line: 'Os cristais guardam a luz do dia mesmo depois que o sol se põe. Se precisar de conselho, pergunte ao espelho — ou ao catálogo.',
+        line: 'Os cristais guardam luz depois do pôr do sol.',
       },
       {
         npc: 'nurse',
-        line: 'Voltou inteiro da exploração? Ótimo. Beba água, respire fundo e não tente carregar relíquias demais na mochila.',
+        line: 'Voltou inteiro da exploração? Beba água e descanse.',
+      },
+      {
+        npc: 'partyGirl',
+        line: 'Hoje tem festa no Sagrado. Confete não causa dano.',
       },
     ],
   },
@@ -240,18 +299,22 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     id: 'jungle',
     name: 'Selva',
     originalName: 'Jungle',
-    tagline: 'Madeira rica, cipós e templos esquecidos',
-    description:
-      'Árvores enormes sustentam um teto de folhas, cipós balançam sobre o lamaçal e flores gigantes escondem passagens antigas. Cada canto está vivo — e úmido.',
+    tagline: 'Cipós, lama e madeira rica',
+    description: 'Árvores enormes, cipós, lama e templos antigos.',
     materialLabel: 'Madeira rica · Lama · Tijolo de selva',
     accent: '#b7e36a',
     accentDark: '#2b5223',
+    creature: 'plantera',
     skyTint: '#6eb26e',
     skyTintOpacity: 0.16,
     residents: [
       {
         npc: 'dryad',
-        line: 'A selva cresce sobre o que foi esquecido. Ande devagar, escute as folhas e leve só o que a trilha permite carregar.',
+        line: 'A selva cresce sobre ruínas. Ande devagar e escute as folhas.',
+      },
+      {
+        npc: 'truffle',
+        line: 'Cogumelos brilham no escuro. Traga mudas para plantar.',
       },
     ],
   },
@@ -259,18 +322,22 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     id: 'desert',
     name: 'Deserto',
     originalName: 'Desert',
-    tagline: 'Areia, cactos, palmeiras e ruínas de arenito',
-    description:
-      'Dunas douradas se perdem no horizonte, cactos marcam o caminho e uma construção de arenito guarda uma entrada para as profundezas. O calor dança sobre a areia.',
+    tagline: 'Areia, cactos e ruínas',
+    description: 'Dunas, cactos, palmeiras e arenito sob o calor.',
     materialLabel: 'Areia · Areia endurecida · Arenito · Madeira de palmeira',
     accent: '#ecc56d',
     accentDark: '#6b4d24',
+    creature: 'vulture',
     skyTint: '#f0c079',
     skyTintOpacity: 0.1,
     residents: [
       {
         npc: 'travelingMerchant',
-        line: 'Areia por todo lado, mas eu conheço uma rota boa. Hoje trouxe histórias; as mercadorias de verdade estão no catálogo do empório.',
+        line: 'Areia por todo lado, mas a rota do empório é boa.',
+      },
+      {
+        npc: 'golfer',
+        line: 'Campo aberto, tacada longa. Só cuidado com os buracos.',
       },
     ],
   },
@@ -278,18 +345,18 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     id: 'snow',
     name: 'Neve',
     originalName: 'Snow',
-    tagline: 'Neve, gelo, pinheiros e cabanas boreais',
-    description:
-      'Montanhas geladas cortam o céu, pinheiros carregam neve nos galhos e um lago congelado reflete a luz do sol ou da lua. A cabana de madeira boreal mantém o fogo aceso.',
+    tagline: 'Neve, gelo e pinheiros',
+    description: 'Montanhas geladas, pinheiros e lago congelado.',
     materialLabel: 'Bloco de neve · Gelo · Madeira boreal',
     accent: '#b9e6f7',
     accentDark: '#355a73',
+    creature: 'deerclops',
     skyTint: '#bcdbf2',
     skyTintOpacity: 0.12,
     residents: [
       {
         npc: 'mechanic',
-        line: 'Cuidado com o gelo fino. Se um trilho ou engrenagem quebrar, traga aqui: eu conserto. Se for comprar, o caminho é o balcão.',
+        line: 'Cuidado com o gelo fino. Trilhos e fios eu conserto.',
       },
     ],
   },
@@ -297,18 +364,22 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     id: 'ocean',
     name: 'Oceano',
     originalName: 'Ocean',
-    tagline: 'Ondas, palmeiras e o fim do mapa',
-    description:
-      'Onde a areia encontra a água salgada, um píer de madeira avança sobre as ondas. Gaivotas cruzam o céu, conchas enfeitam a praia e o horizonte parece não ter fim.',
+    tagline: 'Areia, água salgada e palmeiras',
+    description: 'Praia de areia, píer de madeira e mar aberto.',
     materialLabel: 'Areia · Madeira de palmeira · Coral',
     accent: '#6fd5e8',
     accentDark: '#20536b',
+    creature: 'dukeFishron',
     skyTint: '#82cfe8',
     skyTintOpacity: 0.12,
     residents: [
       {
         npc: 'angler',
-        line: 'Dizem que no fim do mundo sempre tem um peixe maior. Enquanto ele não aparece, dá para garantir o equipamento no catálogo.',
+        line: 'No fim do mapa sempre tem um peixe maior. Traga isca.',
+      },
+      {
+        npc: 'pirate',
+        line: 'Canhão bom é canhão limpo. O mar guarda o resto.',
       },
     ],
   },
@@ -316,22 +387,26 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     id: 'caverns',
     name: 'Cavernas',
     originalName: 'Underground & Caverns',
-    tagline: 'Minérios, tochas, trilhos e ecos na pedra',
-    description:
-      'Depois da camada de terra, a pedra se abre em túneis, veios de minério, cristais e bolsões de água. Tochas e cogumelos brilhantes disputam a escuridão com os ecos da mina.',
+    tagline: 'Pedra, minérios e tochas',
+    description: 'Túneis de pedra, veios de minério, água e tochas.',
     materialLabel: 'Pedra · Argila · Minérios · Obsidiana · Hellstone',
     accent: '#f3b85b',
     accentDark: '#3c2a25',
+    creature: 'mimic',
     skyTint: '#1a1d2e',
     skyTintOpacity: 0.4,
     residents: [
       {
         npc: 'demolitionist',
-        line: 'Se a parede atrapalhar, é só chamar. Só não acenda nada antes de sair da caverna, combinado?',
+        line: 'Se a parede atrapalhar, é só chamar. Acenda longe da pedra.',
       },
       {
         npc: 'goblinTinkerer',
-        line: 'Engrenagem boa é engrenagem que não explode duas vezes. O que você procura hoje: minério, cristal ou uma boa compra?',
+        line: 'Engrenagem boa não explode duas vezes. O que você procura?',
+      },
+      {
+        npc: 'tavernkeep',
+        line: 'A taverna fica logo depois da curva. Traga canecas vazias.',
       },
     ],
   },

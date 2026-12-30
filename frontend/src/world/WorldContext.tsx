@@ -24,15 +24,10 @@ interface WorldContextValue {
 
 const WorldContext = createContext<WorldContextValue | null>(null);
 
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 interface WorldProviderProps {
   children: ReactNode;
   initialHour?: number;
-  /** Padrão: ligado, exceto quando o sistema pede movimento reduzido. */
+  /** Padrão: ligado, para o dia e a noite passarem sozinhos. */
   initialAuto?: boolean;
 }
 
@@ -42,7 +37,7 @@ export function WorldProvider({
   initialAuto,
 }: WorldProviderProps) {
   const [hour, setHour] = useState(() => normalizeHour(initialHour));
-  const [auto, setAutoState] = useState(() => initialAuto ?? !prefersReducedMotion());
+  const [auto, setAutoState] = useState(() => initialAuto ?? true);
 
   useEffect(() => {
     if (!auto) return;
