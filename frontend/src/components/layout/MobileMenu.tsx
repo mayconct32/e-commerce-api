@@ -73,7 +73,7 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
   function handleLogout() {
     onClose();
     logout();
-    pushToast('Você saiu da conta. Até a próxima jornada!', { tone: 'info' });
+    pushToast('Sessão encerrada.', { tone: 'info' });
     navigate('/');
   }
 
@@ -180,9 +180,7 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
             )}
           </div>
 
-          <p className="mobile-nav__foot">
-            O mercador aguarda no balcão. Preços em reais e pagamento seguro via Stripe.
-          </p>
+          <p className="mobile-nav__foot">Preços em reais · pagamento via Stripe</p>
         </div>
       </div>
     </div>

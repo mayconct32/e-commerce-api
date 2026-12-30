@@ -23,7 +23,7 @@ export function Header() {
   function handleLogout() {
     logout();
     navigate('/');
-    pushToast('Você saiu da conta. Até a próxima jornada!', { tone: 'info' });
+    pushToast('Você saiu da conta.', { tone: 'info' });
   }
 
   const firstName = user?.full_name.trim().split(/\s+/)[0] ?? '';

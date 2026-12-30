@@ -16,10 +16,7 @@ export function Footer() {
             <Link to="/" className="brand-link" aria-label="Empório do Mercador, página inicial">
               <Logo />
             </Link>
-            <p>
-              Um balcão para quem vive entre clareiras, cavernas e longas estradas. Escolha seus
-              itens, guarde no saco e pague com segurança pelo Stripe.
-            </p>
+            <p>Catálogo de fã para testar o pagamento com Stripe.</p>
           </div>
 
           <nav aria-label="Navegação do rodapé">
@@ -68,21 +65,16 @@ export function Footer() {
           </nav>
 
           <div>
-            <h2 className="site-footer__heading">Notas do pergaminho</h2>
+            <h2 className="site-footer__heading">Créditos</h2>
             <p className="site-footer__note">
-              Preços em reais, sujeitos à confirmação do servidor ao criar o pedido. Não há
-              cupons, frete ou assinatura nesta loja.
-            </p>
-            <p className="site-footer__note">
-              Projeto autoral de estudo, inspirado na estética de RPGs de exploração. Sem vínculo
-              com Terraria ou Re-Logic.
+              Projeto de estudo, feito por fãs e sem fins comerciais. Personagens, imagens e
+              músicas pertencem à Re-Logic e aos compositores originais.
             </p>
           </div>
         </div>
 
         <div className="site-footer__bottom">
           <span>© {year} Empório do Mercador</span>
-          <span>Feito de blocos, moedas e código.</span>
         </div>
       </div>
     </footer>

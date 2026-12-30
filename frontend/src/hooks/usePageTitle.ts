@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-export const DEFAULT_PAGE_TITLE = 'Empório do Mercador · Itens para a sua jornada';
+export const DEFAULT_PAGE_TITLE = 'Empório do Mercador · Catálogo de Terraria';
 
 export function usePageTitle(title?: string): void {
   useEffect(() => {
