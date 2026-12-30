@@ -5,6 +5,10 @@ import { formatBRL } from '../../utils/format';
 import { getPriceBand } from '../../utils/priceBand';
 import { Icon } from '../ui/Icon';
 import { ProductArt } from '../art/ProductArt';
+import {
+  findReferenceItem,
+  REFERENCE_RARITY_LABEL,
+} from '../art/ReferenceItemSprite';
 
 interface ProductCardProps {
   product: Product;
@@ -13,9 +17,10 @@ interface ProductCardProps {
 
 export const ProductCard = memo(function ProductCard({ product, className }: ProductCardProps) {
   const band = getPriceBand(product.price);
+  const reference = findReferenceItem(product.name);
   const rawId = useId();
   const descriptionId = `product-desc-${product.id}-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const description = product.description?.trim() || 'O mercador ainda não descreveu este item.';
+  const description = product.description?.trim() || 'Sem descrição.';
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
@@ -24,7 +29,10 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
 
   return (
     <article
-      className={`item-slot band--${band.key}${tooltipDismissed ? ' item-slot--tooltip-dismissed' : ''}${className ? ` ${className}` : ''}`}
+      className={`item-slot band--${band.key}${
+        reference ? ` rarity--${reference.rarity}` : ''
+      }${tooltipDismissed ? ' item-slot--tooltip-dismissed' : ''}${className ? ` ${className}` : ''}`}
+      data-reference={reference?.id}
       onKeyDown={handleKeyDown}
       onMouseLeave={() => setTooltipDismissed(false)}
       onBlur={(event) => {
@@ -60,12 +68,23 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
       <div className="item-tooltip" aria-hidden="true">
         <p className="item-tooltip__name">{product.name}</p>
         <div className="item-tooltip__meta">
-          <span className={`band-chip band--${band.key}`}>{band.label}</span>
+          {reference ? (
+            <span className={`rarity-chip rarity-chip--${reference.rarity}`}>
+              {REFERENCE_RARITY_LABEL[reference.rarity]}
+            </span>
+          ) : (
+            <span className={`band-chip band--${band.key}`}>{band.label}</span>
+          )}
           <span className="item-tooltip__price">{formatBRL(product.price)}</span>
         </div>
+        {reference && (
+          <p className="item-tooltip__kind">
+            {reference.kind} · {reference.originalName}
+          </p>
+        )}
         <p className="item-tooltip__desc">{description}</p>
         <p className="item-tooltip__hint">
-          Clique para inspecionar
+          Ver item
           <Icon name="chevronRight" size={12} />
         </p>
       </div>

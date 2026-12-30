@@ -77,7 +77,7 @@ export function makeProduct(overrides: Partial<Product> = {}): Product {
   return {
     id: 1,
     name: 'Espada de Cobre',
-    description: 'Uma lâmina simples e confiável para quem está começando.',
+    description: 'Espada curta de cobre. Dano corpo a corpo de 7.',
     price: 19.9,
     is_active: true,
     created_at: '2026-01-10T12:00:00Z',
