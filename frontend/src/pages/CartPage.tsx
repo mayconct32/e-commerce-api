@@ -1,6 +1,8 @@
 import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { ProductArt } from '../components/art/ProductArt';
+import { findReferenceItem } from '../components/art/ReferenceItemSprite';
+import { PageMascot } from '../components/world/PageMascot';
 import { Icon } from '../components/ui/Icon';
 import { PixelLoader } from '../components/ui/PixelLoader';
 import { useAuth } from '../context/AuthContext';
@@ -29,6 +31,7 @@ interface CartItemRowProps {
 function CartItemRow({ item, unavailable, onQuantity, onRemove }: CartItemRowProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const band = getPriceBand(item.price);
+  const reference = findReferenceItem(item.name);
   const inputId = `cart-qty-${item.productId}`;
   const lineTotalCents = toCents(item.price) * item.quantity;
 
@@ -53,7 +56,9 @@ function CartItemRow({ item, unavailable, onQuantity, onRemove }: CartItemRowPro
   }
 
   return (
-    <li className={`cart-item band--${band.key}`}>
+    <li
+      className={`cart-item band--${band.key}${reference ? ` rarity--${reference.rarity}` : ''}`}
+    >
       <Link
         to={`/produto/${item.productId}`}
         className="cart-item__art"
@@ -70,10 +75,7 @@ function CartItemRow({ item, unavailable, onQuantity, onRemove }: CartItemRowPro
         {unavailable && (
           <p className="cart-item__warning">
             <Icon name="alert" size={14} />
-            <span>
-              Este item não aparece entre os produtos ativos do catálogo. O servidor pode
-              recusar o pedido; remova-o se não estiver mais disponível.
-            </span>
+            <span>Este item saiu do catálogo. Remova-o para continuar.</span>
           </p>
         )}
       </div>
@@ -232,7 +234,7 @@ function CartContents() {
                 Esvaziar o saco?
               </p>
               <p id="cart-clear-desc" className="cart-confirm__text">
-                Isso remove {count} {pluralize(count, 'unidade', 'unidades')} guardadas neste
+                Remove {count} {pluralize(count, 'unidade', 'unidades')} guardadas neste
                 navegador. Não há como desfazer.
               </p>
               <div className="cart-confirm__actions">
@@ -269,9 +271,9 @@ function CartContents() {
           </Link>
         </div>
 
-        <aside className="cart-summary panel" aria-labelledby="cart-summary-title">
+        <aside className="cart-summary panel panel--wood" aria-labelledby="cart-summary-title">
           <h2 id="cart-summary-title" className="cart-summary__title">
-            Resumo do saco
+            Resumo
           </h2>
 
           <dl className="cart-summary__rows">
@@ -282,7 +284,7 @@ function CartContents() {
               </dd>
             </div>
             <div>
-              <dt>Produtos diferentes</dt>
+              <dt>Itens diferentes</dt>
               <dd>
                 {items.length} de {MAX_CART_DISTINCT_ITEMS}
               </dd>
@@ -298,10 +300,7 @@ function CartContents() {
 
           <p className="cart-summary__note">
             <Icon name="info" size={15} />
-            <span>
-              O subtotal usa os preços guardados no saco. O servidor recalcula preços e total
-              ao criar o pedido. Não há cupons nem frete nesta loja.
-            </span>
+            <span>Preços confirmados ao criar o pedido.</span>
           </p>
 
           {catalogStatus === 'loading' && (
@@ -315,8 +314,8 @@ function CartContents() {
               <Icon name="alert" size={15} />
               <span>
                 Não foi possível conferir os preços atuais no catálogo
-                {catalogError ? `: ${catalogError}` : '.'} O total será confirmado pelo
-                servidor ao criar o pedido.
+                {catalogError ? `: ${catalogError}` : '.'} O total será confirmado ao criar o
+                pedido.
               </span>
               <button
                 type="button"
@@ -337,7 +336,7 @@ function CartContents() {
                 </Link>
                 <p className="cart-summary__secure">
                   <Icon name="lock" size={14} />
-                  Você revisa o pedido antes de seguir para o Stripe Checkout.
+                  Pagamento com Stripe na próxima etapa.
                 </p>
               </>
             ) : (
@@ -348,8 +347,7 @@ function CartContents() {
                   </span>
                   <div className="alert__body">
                     <span className="alert__title">Entre para finalizar</span>
-                    Você pode montar o saco sem conta, mas o checkout e o pagamento exigem
-                    login.
+                    O checkout exige login. O saco fica salvo neste navegador.
                   </div>
                 </div>
                 <Link
@@ -367,8 +365,8 @@ function CartContents() {
           </div>
 
           <p className="cart-summary__limits">
-            Limites do saco: até {MAX_CART_DISTINCT_ITEMS} produtos diferentes e{' '}
-            {MAX_ITEM_QUANTITY} unidades por item.
+            Até {MAX_CART_DISTINCT_ITEMS} itens diferentes e {MAX_ITEM_QUANTITY} unidades por
+            item.
           </p>
         </aside>
       </div>
@@ -383,7 +381,7 @@ export default function CartPage() {
   return (
     <div className="page-shell cart-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <Link to="/catalogo">Catálogo</Link>
@@ -391,13 +389,12 @@ export default function CartPage() {
           <span aria-current="page">Carrinho</span>
         </nav>
 
-        <header className="page-title-block">
-          <p className="eyebrow">Saco de compras</p>
-          <h1>Seu saco de compras</h1>
-          <p>
-            Revise quantidades, confira o subtotal estimado e siga para o checkout quando
-            estiver pronto. O saco fica guardado neste navegador.
-          </p>
+        <header className="page-title-block page-title-block--mascot">
+          <div className="page-title-block__text">
+            <h1>Seu saco</h1>
+            <p>Revise os itens e siga para o checkout.</p>
+          </div>
+          <PageMascot npc="guide" />
         </header>
 
         {items.length === 0 ? (
@@ -409,8 +406,7 @@ export default function CartPage() {
               Seu saco está vazio
             </h2>
             <p className="state-panel__text">
-              Nada foi guardado ainda. Passeie pelo balcão, escolha seus itens e volte aqui
-              para fechar o pedido.
+              Nenhum item guardado neste navegador.
             </p>
             <div className="state-panel__actions">
               <Link to="/catalogo" className="btn btn--gold btn--lg">
