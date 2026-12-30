@@ -2,6 +2,10 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import type { Product } from '../api/types';
 import { ProductArt } from '../components/art/ProductArt';
+import {
+  findReferenceItem,
+  REFERENCE_RARITY_LABEL,
+} from '../components/art/ReferenceItemSprite';
 import { Icon } from '../components/ui/Icon';
 import { PixelLoader } from '../components/ui/PixelLoader';
 import { useCart } from '../context/CartContext';
@@ -37,7 +41,8 @@ function ProductDetails({ product }: { product: Product }) {
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const band = getPriceBand(product.price);
-  const description = product.description?.trim() || 'O mercador ainda não descreveu este item.';
+  const reference = findReferenceItem(product.name);
+  const description = product.description?.trim() || 'Sem descrição.';
 
   // Mantém nome e preço do carrinho alinhados ao produto real carregado.
   useEffect(() => {
@@ -78,21 +83,32 @@ function ProductDetails({ product }: { product: Product }) {
   }
 
   return (
-    <article className={`product-layout band--${band.key}`}>
+    <article
+      className={`product-layout band--${band.key}${reference ? ` rarity--${reference.rarity}` : ''}`}
+      data-reference={reference?.id}
+    >
       <div className="product-gallery panel panel--wood">
         <div className="product-gallery__frame">
           <ProductArt product={product} />
         </div>
         <div className="product-gallery__caption">
-          <span className={`band-chip band--${band.key}`}>Faixa {band.label}</span>
-          <span className="product-gallery__sku">Ficha do item #{product.id}</span>
+          {reference ? (
+            <span className={`rarity-chip rarity-chip--${reference.rarity}`}>
+              {REFERENCE_RARITY_LABEL[reference.rarity]}
+            </span>
+          ) : (
+            <span className={`band-chip band--${band.key}`}>{band.label}</span>
+          )}
+          <span className="product-gallery__sku">
+            {reference ? `${reference.kind} · ${reference.originalName} · ` : ''}Item #{product.id}
+          </span>
         </div>
       </div>
 
       <div className="product-info">
         <div className="product-info__badges">
           <span className={`badge ${product.is_active ? 'badge--active' : 'badge--inactive'}`}>
-            {product.is_active ? 'Ativo no catálogo' : 'Inativo'}
+            {product.is_active ? 'Ativo' : 'Inativo'}
           </span>
         </div>
 
@@ -113,36 +129,21 @@ function ProductDetails({ product }: { product: Product }) {
         <p className="product-info__desc">{description}</p>
 
         <div className="product-price">
-          <span className="product-price__label">Preço unitário no balcão</span>
+          <span className="product-price__label">Preço</span>
           <span className="coin-price product-price__value">
             <Icon name="coin" size={28} className="coin-price__icon" />
             <span className="coin-price__value">{formatBRL(product.price)}</span>
           </span>
-          <span className="product-price__note">
-            Em reais. O servidor recalcula preços e total no momento em que o pedido é criado.
-          </span>
         </div>
-
-        <p className="product-band-note">
-          <span className={`band-chip band--${band.key}`}>Faixa {band.label}</span>
-          <span>
-            {band.description} É apenas uma pista visual derivada do preço — não representa
-            raridade, estoque ou atributo vindo da API.
-          </span>
-        </p>
 
         <dl className="product-meta">
           <div>
-            <dt>Cadastrado em</dt>
+            <dt>No catálogo desde</dt>
             <dd>{formatDate(product.created_at)}</dd>
           </div>
           <div>
-            <dt>Código do item</dt>
+            <dt>Código</dt>
             <dd>#{product.id}</dd>
-          </div>
-          <div>
-            <dt>Disponibilidade</dt>
-            <dd>{product.is_active ? 'À venda no catálogo ativo' : 'Indisponível para compra'}</dd>
           </div>
         </dl>
 
@@ -248,7 +249,7 @@ export default function ProductDetailPage() {
   return (
     <div className="page-shell product-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <Link to="/catalogo">Catálogo</Link>
@@ -261,8 +262,8 @@ export default function ProductDetailPage() {
         {status === 'loading' && (
           <div className="product-loading" aria-busy="true">
             <div className="loading-block">
-              <PixelLoader label="Buscando o item no balcão…" />
-              <p>Buscando o item no balcão…</p>
+              <PixelLoader label="Carregando item…" />
+              <p>Carregando item…</p>
             </div>
             <div className="product-loading__grid" aria-hidden="true">
               <div className="skeleton product-loading__art" />
@@ -285,8 +286,8 @@ export default function ProductDetailPage() {
             <h1 className="state-panel__title">Item não encontrado</h1>
             <p className="state-panel__text">
               {productId === null
-                ? 'O código deste item não parece válido. Confira o endereço ou volte ao catálogo.'
-                : `Não há nenhum item com o código #${productId} no balcão do servidor. Ele pode ter sido removido ou o link está incompleto.`}
+                ? 'Código de item inválido.'
+                : `Não existe item com o código #${productId} no catálogo.`}
             </p>
             <div className="state-panel__actions">
               <Link to="/catalogo" className="btn btn--gold">
@@ -306,7 +307,7 @@ export default function ProductDetailPage() {
             </span>
             <h1 className="state-panel__title">Não foi possível abrir este item</h1>
             <p className="state-panel__text">
-              {error ?? 'O servidor não respondeu como esperado. Tente novamente.'}
+              {error ?? 'Não foi possível carregar este item. Tente novamente.'}
             </p>
             <div className="state-panel__actions">
               <button type="button" className="btn btn--gold" onClick={retry}>

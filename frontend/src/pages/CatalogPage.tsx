@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/ui/Icon';
-import { PixelLoader } from '../components/ui/PixelLoader';
+import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
+import { PageMascot } from '../components/world/PageMascot';
 import { ProductCard, ProductCardSkeleton } from '../components/product/ProductCard';
 import { useActiveCatalog } from '../hooks/useActiveCatalog';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -85,27 +86,25 @@ export default function CatalogPage() {
   return (
     <div className="page-shell catalog-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <span aria-current="page">Catálogo</span>
         </nav>
 
-        <header className="page-title-block">
-          <p className="eyebrow">Inventário aberto</p>
-          <h1>Catálogo do empório</h1>
-          <p>
-            Itens ativos cadastrados no servidor, com preço em reais. A API não oferece
-            categorias, busca nem ordenação; use a busca e a ordenação locais para explorar os
-            itens já carregados.
-          </p>
+        <header className="page-title-block page-title-block--mascot">
+          <div className="page-title-block__text">
+            <h1>Catálogo</h1>
+            <p>Itens do baú de relíquias disponíveis para compra.</p>
+          </div>
+          <PageMascot npc="merchant" />
         </header>
 
         <section className="catalog-toolbar panel panel--wood" aria-label="Busca e ordenação do catálogo">
           <div className="catalog-toolbar__row">
             <div className="field catalog-search">
               <label htmlFor="catalog-search" className="field__label">
-                Buscar no balcão
+                Buscar item
               </label>
               <div className="catalog-search__box">
                 <span className="catalog-search__icon" aria-hidden="true">
@@ -116,7 +115,7 @@ export default function CatalogPage() {
                   id="catalog-search"
                   className="input"
                   type="search"
-                  placeholder="Nome ou descrição do item"
+                  placeholder="Nome ou descrição"
                   value={query}
                   onChange={(event) => updateParam('q', event.target.value)}
                   autoComplete="off"
@@ -138,7 +137,7 @@ export default function CatalogPage() {
 
             <div className="field catalog-sort">
               <label htmlFor="catalog-sort" className="field__label">
-                Ordenar por
+                Ordenar
               </label>
               <select
                 id="catalog-sort"
@@ -159,31 +158,12 @@ export default function CatalogPage() {
             <p id="catalog-count" className="catalog-count" role="status" aria-live="polite">
               {countLabel}
             </p>
-            <p className="catalog-toolbar__hint">
-              <Icon name="info" size={14} />
-              Busca e ordenação são locais: o servidor recebe apenas a listagem simples de
-              produtos ativos.
-            </p>
           </div>
         </section>
 
-        <div className="catalog-legend" role="group" aria-label="Faixas visuais de preço">
-          <span className="catalog-legend__label">
-            Faixas visuais por preço (não indicam raridade):
-          </span>
-          <span className="band-legend__item band--copper">Cobre · até R$ 100</span>
-          <span className="band-legend__item band--silver">
-            Prata · acima de R$ 100 até R$ 1.000
-          </span>
-          <span className="band-legend__item band--gold">Ouro · acima de R$ 1.000</span>
-        </div>
-
         {status === 'loading' && (
           <div className="catalog-results" aria-busy="true">
-            <div className="loading-block">
-              <PixelLoader label="Carregando catálogo…" />
-              <p>O mercador está conferindo as prateleiras…</p>
-            </div>
+            <LoadingBlock label="Carregando catálogo…" />
             <div className="product-grid" aria-hidden="true">
               {Array.from({ length: 8 }, (_, index) => (
                 <ProductCardSkeleton key={index} />
@@ -197,10 +177,8 @@ export default function CatalogPage() {
             <span className="state-panel__art" aria-hidden="true">
               <Icon name="alert" size={44} />
             </span>
-            <h2 className="state-panel__title">Não foi possível abrir o catálogo</h2>
-            <p className="state-panel__text">
-              {error ?? 'O servidor não respondeu como esperado. Tente novamente.'}
-            </p>
+            <h2 className="state-panel__title">Não foi possível carregar o catálogo</h2>
+            <p className="state-panel__text">{error ?? 'Tente novamente.'}</p>
             <div className="state-panel__actions">
               <button type="button" className="btn btn--gold" onClick={reload}>
                 Tentar novamente
@@ -216,10 +194,9 @@ export default function CatalogPage() {
                 <span className="state-panel__art" aria-hidden="true">
                   <Icon name="package" size={46} />
                 </span>
-                <h2 className="state-panel__title">O balcão está vazio</h2>
+                <h2 className="state-panel__title">Catálogo vazio</h2>
                 <p className="state-panel__text">
-                  Ainda não há produtos ativos cadastrados. Atualize o catálogo em instantes
-                  para ver se o mercador já arrumou as prateleiras.
+                  Nenhum produto ativo. Atualize para tentar novamente.
                 </p>
                 <div className="state-panel__actions">
                   <button type="button" className="btn btn--wood" onClick={reload}>
@@ -232,13 +209,9 @@ export default function CatalogPage() {
                 <span className="state-panel__art" aria-hidden="true">
                   <Icon name="search" size={44} />
                 </span>
-                <h2 className="state-panel__title">Nenhum item combina com a busca</h2>
+                <h2 className="state-panel__title">Nenhum item encontrado</h2>
                 <p className="state-panel__text">
-                  Não encontramos itens para “{query.trim()}” entre os {catalog.items.length}{' '}
-                  {pluralize(catalog.items.length, 'item já carregado', 'itens já carregados')}
-                  {catalog.complete
-                    ? '. Tente outro nome ou descrição.'
-                    : ` de ${catalog.total} no total. Você pode carregar mais itens do servidor e tentar de novo.`}
+                  Nenhum item combina com “{query.trim()}”.
                 </p>
                 <div className="state-panel__actions">
                   <button type="button" className="btn btn--gold" onClick={clearSearch}>
@@ -269,7 +242,7 @@ export default function CatalogPage() {
                 )}
                 <p className="catalog-more__text">
                   {remaining > 0
-                    ? `Ainda há ${remaining} ${pluralize(remaining, 'item ativo', 'itens ativos')} no servidor além dos ${catalog.items.length} já carregados. A API aceita até 6 requisições por minuto por rota, então os próximos itens são buscados em lotes.`
+                    ? `Ainda há ${remaining} ${pluralize(remaining, 'item ativo', 'itens ativos')} para carregar.`
                     : `Mostrando ${catalog.items.length} de ${catalog.total} itens ativos.`}
                 </p>
                 <button
