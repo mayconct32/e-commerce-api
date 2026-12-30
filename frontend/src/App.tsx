@@ -6,6 +6,7 @@ import { Logo } from './components/ui/Logo';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import { ToastProvider } from './context/ToastContext';
+import { MusicProvider } from './music/MusicContext';
 import { WorldProvider } from './world/WorldContext';
 import HomePage from './pages/HomePage';
 import CatalogPage from './pages/CatalogPage';
@@ -68,13 +69,15 @@ export default function App() {
   return (
     <BrowserRouter>
       <WorldProvider>
-        <ToastProvider>
-          <AuthProvider>
-            <CartProvider>
-              <AppRoutes />
-            </CartProvider>
-          </AuthProvider>
-        </ToastProvider>
+        <MusicProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <CartProvider>
+                <AppRoutes />
+              </CartProvider>
+            </AuthProvider>
+          </ToastProvider>
+        </MusicProvider>
       </WorldProvider>
     </BrowserRouter>
   );

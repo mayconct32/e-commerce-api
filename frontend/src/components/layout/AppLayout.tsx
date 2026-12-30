@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { WorldFrame } from '../world/WorldFrame';
+import { MusicPlayer } from '../music/MusicPlayer';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
@@ -21,6 +22,7 @@ export function AppLayout() {
         <Outlet />
       </main>
       <Footer />
+      <MusicPlayer />
     </WorldFrame>
   );
 }
