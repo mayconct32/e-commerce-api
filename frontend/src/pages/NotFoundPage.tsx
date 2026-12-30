@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { CreatureSprite } from '../components/art/CreatureSprite';
 import { Icon } from '../components/ui/Icon';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -6,19 +7,18 @@ export default function NotFoundPage() {
   usePageTitle('Página não encontrada');
 
   return (
-    <div className="page-shell">
+    <div className="page-shell not-found-page">
       <div className="container container--narrow">
-        <div className="panel state-panel">
-          <p className="not-found__code" aria-hidden="true">
-            404
-          </p>
-          <span className="state-panel__art" aria-hidden="true">
-            <Icon name="search" size={46} />
-          </span>
-          <h1 className="state-panel__title">Essa trilha não está no mapa</h1>
+        <div className="panel state-panel not-found">
+          <div className="not-found__scene" aria-hidden="true">
+            <span className="not-found__code">404</span>
+            <span className="not-found__creature">
+              <CreatureSprite creature="moonLord" />
+            </span>
+          </div>
+          <h1 className="state-panel__title">Página não encontrada</h1>
           <p className="state-panel__text">
-            O caminho que você tentou seguir não existe neste empório. Talvez o item tenha
-            saído do balcão ou o link esteja incompleto.
+            O endereço não existe ou o item saiu do catálogo.
           </p>
           <div className="state-panel__actions">
             <Link to="/" className="btn btn--gold">
