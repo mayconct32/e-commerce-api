@@ -1,6 +1,8 @@
 # Empório do Mercador — Frontend
 
-Interface autoral de e-commerce para a E-commerce API, com identidade visual de RPG de exploração e um mundo pixel-art inspirado em Terraria: nove biomas, ciclo dinâmico de dia/noite, NPCs residentes, construções em madeira/pedra e um baú de relíquias decorativas. Todo o catálogo, autenticação, pedidos, pagamentos e painéis administrativos consomem exclusivamente os endpoints existentes no backend; nenhum dado comercial é inventado e o backend não foi alterado.
+Interface autoral de e-commerce para a E-commerce API, com identidade visual e trilha sonora inspiradas em Terraria: nove biomas com fundos oficiais, ciclo automático de dia/noite, 18 NPCs residentes, blocos e texturas do jogo, um baú com os 21 itens reais do catálogo e música automática com botão de parar. O código do backend não foi alterado; os 21 produtos foram cadastrados no banco local (IDs 2–22, ativos) e são consumidos pela API real. Catálogo, saco, autenticação, pedidos, pagamentos e painéis administrativos usam exclusivamente os endpoints existentes.
+
+> **Aviso de fã:** Terraria, seus sprites, logotipo e músicas pertencem à Re-Logic e aos compositores originais. Os recursos em `public/terraria/` foram obtidos da Wiki oficial para este estudo sem fins comerciais; veja `public/terraria/CREDITS.md`. Para uso público/comercial, obtenha permissão ou substitua os assets.
 
 ## Stack
 
@@ -8,7 +10,7 @@ Interface autoral de e-commerce para a E-commerce API, com identidade visual de 
 - CSS próprio, responsivo e com foco em acessibilidade (navegação por teclado, marcos semânticos, `aria-live`, foco visível)
 - Fontes locais via `@fontsource`: Pixelify Sans (títulos) e Atkinson Hyperlegible (texto), com licenças em `public/licenses/`
 - Vitest, jsdom e Testing Library para testes unitários e de fluxos com `fetch` simulado
-- Arte SVG pixelada autoral gerada localmente (`ProductArt`, logo, ícones, cenas e sprites); nenhum asset de terceiros é usado
+- Sprites, fundos, blocos, logotipo e trilha sonora originais de Terraria obtidos da Wiki oficial e adaptados com CSS, camadas, recortes e efeitos; créditos e observações de direitos em `public/terraria/CREDITS.md`
 
 ## Como executar
 
@@ -35,7 +37,7 @@ O app abre em `http://localhost:5173`.
 
 | Rota | Acesso | Descrição |
 | --- | --- | --- |
-| `/` | Público | Home com mundo interativo (ciclo dia/noite, explorador de 9 biomas, NPCs e baú de referências), destaques do catálogo ativo e entrada para as áreas da loja |
+| `/` | Público | Home com mundo interativo (ciclo automático dia/noite, explorador de 9 biomas, NPCs e baú de referências), destaques do catálogo ativo e entrada para as áreas da loja |
 | `/catalogo` | Público | Catálogo ativo com busca e ordenação locais sincronizadas na URL |
 | `/produto/:id` | Público | Detalhe do produto, quantidade de 1 a 100 e inclusão no saco |
 | `/carrinho` | Público | Saco local com edição de quantidades, remoção e resumo |
@@ -63,13 +65,15 @@ O app abre em `http://localhost:5173`.
 - **Administração de produtos:** a listagem da API só mostra ativos; inativos podem ser consultados pelo código via `GET /products/{id}`. O formulário não expõe campos inexistentes (imagem, estoque, categoria), valida preço em reais entre R$ 0,01 e R$ 100.000,00 com até duas casas decimais e envia `description: ""` ao limpar a descrição, pois o PATCH não aceita `null`. Não existem endpoints para excluir produtos; o fluxo é desativar/reativar.
 - **Administração de usuários:** somente listagem e edição de `full_name`/`email`. A API não permite criar, remover, alterar papel ou redefinir senha pelo painel, e a listagem não informa total conhecido — usa páginas de 50 com “Carregar mais usuários”. A edição do próprio administrador usa o mesmo fluxo de perfil do `AuthContext`.
 
-## Mundo, biomas e ciclo dia/noite
+## Mundo, biomas, trilha e ciclo dia/noite
 
-- **Ciclo global:** `WorldProvider` mantém um dia completo em 240 s (4 min reais), começando às 9,5 h. `getSkyState(hour)` interpola cor de céu, brilho do dia, opacidade das estrelas e posição/elevação de sol e lua, expondo variáveis CSS (`--sky-*`, `--world-*`) aplicadas por `WorldFrame`. Com `prefers-reduced-motion`, o ciclo inicia pausado e as animações ambientais são desligadas pelo CSS global.
-- **Controles:** o relógio do mundo (`WorldCycleControls`) tem slider nativo acessível com `aria-valuetext`, presets (amanhecer, meio-dia, pôr do sol, noite) e botão para pausar ou voltar ao automático. O sol e a lua do herói (`HeroWorld`) também podem ser arrastados com ponteiro ou operados por teclado (`Setas`, `Home`, `End`); qualquer ajuste manual pausa o ciclo automático.
-- **Biomas:** `BiomeExplorer` apresenta nove cenários SVG originais em camadas — Floresta, Corrupção, Carmesim, Sagrado, Selva, Deserto, Neve, Oceano e Cavernas — com terreno, construções, tochas, baús, água, partículas e NPCs residentes com animação de idle e diálogos contextuais trocáveis por chips acessíveis. Os biomas são uma curadoria visual local da home; a API não possui categorias e os produtos exibidos (nomes, preços e links) vêm sempre do catálogo real, agrupados de forma determinística apenas para a vitrine.
-- **Itens de referência:** `ReferenceInventory` abre e fecha um baú com 21 relíquias decorativas originais inspiradas em itens clássicos (espadas, armas, acessórios, poções, moedas, minérios e olho suspeito). Cada slot tem tooltip/inspetor, raridade ilustrativa e aviso explícito de que nada ali está à venda; não há preço, estoque nem vínculo com a API.
-- **Arte e desempenho:** sprites e cenários são SVG pixel-art autorais com `shapeRendering="crispEdges"`, sem URLs externas ou assets protegidos. Cenários de bioma são memoizados por bioma e o céu é uma camada separada para reduzir rerenderizações; o parallax do herói é aplicado por variáveis CSS e as animações ambientais usam apenas transform/opacity.
+- **Ciclo global:** `WorldProvider` mantém um dia completo em 240 s (4 min reais), começando às 9,5 h, e o ciclo passa de dia para noite automaticamente, sem painel de relógio ou controles manuais na interface. `getSkyState(hour)` calcula fase, rótulo, brilho do dia e variáveis CSS (`--sky-*`, `--world-*`) aplicadas por `WorldFrame`; a interface não desenha sol nem lua. As animações ambientais respeitam `prefers-reduced-motion`.
+- **Herói:** a cena (`HeroWorld`) usa o fundo oficial da Floresta, o logotipo clássico, o Mercador, um baú dourado, tocha, faixa de grama/terra e vaga-lumes em CSS; o parallax discreto usa variáveis CSS e respeita `prefers-reduced-motion`. Não há fatos, falas ou caixas de relógio sobrepostos à cena.
+- **Biomas:** `BiomeExplorer` apresenta nove cenários com fundos oficiais de Terraria — Floresta, Corrupção, Carmesim, Sagrado, Selva, Deserto, Neve, Oceano e Cavernas — com escurecimento noturno, parede de caverna e adereços reais (tochas, baú, minério e cristal) em Cavernas. NPCs residentes usam retratos oficiais trocáveis por botões acessíveis, sem descrições ou falas redundantes; os produtos exibidos (nomes, preços e links) vêm sempre do catálogo real, agrupados de forma determinística apenas para a vitrine.
+- **Itens do baú e catálogo real:** `ReferenceItemSprite` define os 21 itens do baú de relíquias com nome em português, nome original, descrição factual, raridade e sprite oficial (incluindo a Estrela Caída animada). `findReferenceItem` reconhece o mesmo item pelo nome em português ou inglês, então `ProductArt`, `ProductCard`, detalhe do produto e saco usam o sprite e a raridade correspondentes quando o produto real do banco coincide. `ReferenceInventory` abre e fecha o baú, destaca o item selecionado e mostra preço e link “Ver item” para o produto ativo correspondente; não há textos de aviso nem preços inventados.
+- **Moradores e mascotes:** `NpcRoster` lista os 18 NPCs oficiais com retrato e função; `PageMascot` usa retratos oficiais nos títulos de catálogo (Mercador), saco (Guia), checkout (Taberneiro), login e cadastro. `AuthAside` monta uma cena com NPCs sobre grama/terra e resume os recursos da conta; `BiomeExplorer` exibe o residente selecionado como ator no cenário.
+- **Trilha sonora:** `MusicProvider` e `MusicPlayer` tocam 11 faixas OGG locais (`Journey's Beginning`, `Overworld Day`, `Night`, `Underground`, `Jungle`, `Corruption`, `Crimson`, `The Hallow`, `Snow`, `Desert`, `Ocean Day`), com tema por bioma e avanço automático ao fim. O player é compacto: botão `Parar`/`Tocar`, volume e mudo. A reprodução tenta iniciar automaticamente ao carregar; se o navegador bloquear, começa na primeira interação em qualquer parte do site. Depois que o usuário para, não reinicia sozinha.
+- **Arte e desempenho:** sprites, blocos, fundos e logotipo são imagens PNG/GIF oficiais renderizadas com `image-rendering: pixelated` e `object-fit: contain`, recortadas, posicionadas e integradas por camadas CSS (`terraria.css`). Os painéis usam superfícies escuras neutras, sem caixas azuis com borda amarela. O áudio usa `preload="metadata"` e só carrega a faixa ativa; animações de tocha, vaga-lumes e destaque do player usam transform/opacity e são desligadas por `prefers-reduced-motion`.
 
 ## Estados de interface e acessibilidade
 
@@ -84,7 +88,7 @@ npm run lint
 npm run build
 ```
 
-A suíte Vitest (17 arquivos, 126 testes) cobre utilitários (formatação, carrinho, validação, busca/ordenação, JWT, sessão de pagamento), erros e traduções da API, cliente HTTP (deduplicação, limpeza de requisições em voo, autenticação, 401/429, timeout/cancelamento/resposta inválida), cache e TTL do catálogo, `AuthContext`/`CartContext`/`ToastContext` (incluindo 401 obsoleto, sincronização entre abas, logout, `addItem` síncrono, pausa de toast), `ProtectedRoute`, hooks de pedido e nomes (cooldown 429, cache 404), fluxos de `CheckoutPage`, `OrdersPage`, `OrderDetailPage`, `PaymentPage`, `ProductForm`, `UserEditForm`, `AdminProductsPage`, `AdminUsersPage`, formulários, diálogos e tooltip, além do mundo da etapa 3 (fases do céu, agrupamento visual de produtos, controles do ciclo, teclado no sol/lua, exploração de biomas, diálogos, baú de referências e cena sem astros duplicados).
+A suíte Vitest (18 arquivos, 129 testes) cobre utilitários (formatação, carrinho, validação, busca/ordenação, JWT, sessão de pagamento), erros e traduções da API, cliente HTTP (deduplicação, limpeza de requisições em voo, autenticação, 401/429, timeout/cancelamento/resposta inválida), cache e TTL do catálogo, `AuthContext`/`CartContext`/`ToastContext` (incluindo 401 obsoleto, sincronização entre abas, logout, `addItem` síncrono, pausa de toast), `ProtectedRoute`, hooks de pedido e nomes (cooldown 429, cache 404), fluxos de `CheckoutPage`, `OrdersPage`, `OrderDetailPage`, `PaymentPage`, `ProductForm`, `UserEditForm`, `AdminProductsPage`, `AdminUsersPage`, formulários, diálogos e tooltip, além do mundo (fases do céu, agrupamento visual de produtos, ciclo automático sem controles, herói e biomas com assets oficiais sem sol/lua, baú de referências) e da trilha sonora (autoplay com fallback na primeira interação, botão de parar, volume, mudo, bloqueio do navegador e tema por bioma).
 
 ### Validação em navegador real (etapa 2)
 
@@ -96,21 +100,35 @@ Limitações reais dessa validação: o backend limita 6 requisições/minuto/IP
 
 A validação da etapa 3 repetiu o harness Playwright 1.66.1 + Chromium headless fora do repositório, contra a mesma cópia isolada do backend e sem alterações em `backend/`. Foram verificados: nove biomas e troca de residentes/diálogos; agrupamento visual com nomes, preços e links conferidos contra a API real; ciclo automático, pausa, retorno, presets, slider e teclado; arraste do sol e da lua em desktop e mobile; abertura/fechamento do baú, inspeção de relíquias e tooltips dentro do viewport; login de teste, catálogo, detalhe, saco, checkout e criação de pedido de teste até a página de pagamento, sem clicar em pagamento; e ausência de erros de console, respostas HTTP ≥ 400, falhas de requisição ou overflow horizontal em 1440, 1024, 768, 390 e 320 px. As capturas finais ficaram em `/tmp/opencode/screens/v3-final-*.png` e `/tmp/opencode/screens/v3-biome-*.png`; o harness e o relatório ficaram em `/tmp/opencode/`, fora do repositório.
 
+### Validação da identidade visual e trilha (etapa 4)
+
+A auditoria da etapa 4 usou Playwright Core 1.66.1 + Chromium headless fora do repositório (`/tmp/opencode/audit-terraria.cjs`) verificou a home em 1440, 390 e 320 px, além de login e catálogo com produtos mockados no cliente. Foram confirmados: ausência de elementos de sol/lua no DOM; logos, NPCs, baús, tochas, fundos de bioma e sprites de itens carregados com dimensões naturais válidas; cenas de Cavernas com parede, piso e cinco adereços oficiais; layout sem overflow horizontal; e ausência de erros de console, exceções de página ou respostas HTTP ≥ 400. No player real, o áudio permaneceu pausado no carregamento e começou a tocar somente após clique (`currentTime > 0`), com mudo, volume, troca de faixa, lista e tema de bioma funcionando; requisições de mídia abortadas ao trocar de faixa no meio do carregamento são esperadas. As capturas ficaram em `/tmp/opencode/screens/v4-*.png` e o relatório em `/tmp/opencode/audit-terraria-report.json`, fora do repositório.
+
+### Validação visual e de áudio (etapa 5)
+
+A auditoria da etapa 5 (`/tmp/opencode/audit-terraria-v5.cjs`) repetiu a verificação em Chromium headless com política de autoplay exigindo gesto do usuário, produtos mockados no cliente e viewports 1440, 390 e 320 px. Confirmou: áudio bloqueado no carregamento, mas iniciando automaticamente na primeira interação (`currentTime > 0` e botão `Parar música`); botão de parar pausando e voltando ao início; nenhuma retomada após novo clique ou troca de bioma; ausência de painel de relógio, fatos do herói, faixa de confiança e fala do mercador no DOM; superfícies neutras escuras no lugar das caixas azul/amarelo; ausência de erros de console, exceções, requisições com falha, respostas HTTP ≥ 400 ou overflow horizontal. As capturas ficaram em `/tmp/opencode/screens/v5-*.png` e o relatório em `/tmp/opencode/audit-terraria-v5.json`, fora do repositório.
+
+### Validação do catálogo real e do fluxo Stripe (etapa 6)
+
+O banco do backend em execução foi conferido com 21 produtos ativos (IDs 2–22) e a API real respondeu `200` com `X-Total-Count: 21`. A auditoria `audit-terraria-v7.cjs` cobriu home, catálogo, produto, saco, login, cadastro e checkout em 1440, 390 e 320 px, usando o snapshot real da resposta da API para evitar o limite de 6 requisições/minuto durante recarregamentos completos: 21 cards no catálogo, 18 NPCs no roster, baú com 21 itens e link real para `/produto/3` e `/produto/5`, ausência de overflow horizontal, erros de console, exceções ou respostas ≥ 400. O fluxo real de ponta a ponta (`e2e-stripe.cjs`) autenticou uma conta de teste, criou o pedido #1 pela interface (`POST /orders` → 201), gerou o link de teste do Stripe Checkout (`POST /payments/create-link` → 200, host `checkout.stripe.com`) e confirmou o pedido em “Meus pedidos”; nenhum pagamento real foi concluído. As capturas ficaram em `/tmp/opencode/screens/v7-*.png` e os relatórios em `/tmp/opencode/audit-terraria-v7.json` e `/tmp/opencode/e2e-stripe.json`, fora do repositório.
+
 ## Estrutura
 
 ```text
 src/
   api/          cliente HTTP, erros traduzidos, token e serviços do contrato
-  components/   layout, UI pixelada, arte SVG, autenticação e admin
-    world/      cena, céu, nove biomas, herói, explorador, controles e baú
+  components/   layout, UI pixelada, sprites oficiais de Terraria, autenticação e admin
+    music/      player da trilha sonora
+    world/      cenas de bioma, herói, explorador e baú
   context/      sessão, carrinho e toasts
   hooks/        catálogo ativo, pedido e resolução de nomes dos itens
+  music/        catálogo de faixas e MusicProvider
   pages/        páginas públicas, autenticadas e administrativas
-  styles/       tokens, base, layout, estilos por área e mundo (`world.css`)
+  styles/       tokens, base, layout, estilos por área, mundo e `terraria.css`
   test/         setup, fixtures e testes Vitest/Testing Library
   utils/        formatação, validação, carrinho, pedidos, pagamento, JWT e storage
   world/        modelo de biomas/NPCs/céu e contexto global do ciclo dia/noite
 public/
-  favicon.svg
+  terraria/     sprites, fundos, blocos, áudio e CREDITS.md
   licenses/     licenças OFL das fontes
 ```
