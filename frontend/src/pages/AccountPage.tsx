@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/errors';
 import type { UserUpdatePayload } from '../api/types';
+import { NpcSprite } from '../components/art/NpcSprite';
 import { Icon } from '../components/ui/Icon';
+import { PageMascot } from '../components/world/PageMascot';
 import { PixelLoader } from '../components/ui/PixelLoader';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -98,32 +100,31 @@ export default function AccountPage() {
 
   function handleLogout() {
     logout();
-    pushToast('Você saiu da conta. Até a próxima jornada!', { tone: 'info' });
+    pushToast('Sessão encerrada.', { tone: 'info' });
     navigate('/', { replace: true });
   }
 
   return (
     <div className="page-shell account-page">
       <div className="container">
-        <nav className="breadcrumb" aria-label="Trilha de navegação">
+        <nav className="breadcrumb" aria-label="Navegação estrutural">
           <Link to="/">Início</Link>
           <span aria-hidden="true">›</span>
           <span aria-current="page">Minha conta</span>
         </nav>
 
-        <header className="page-title-block">
-          <p className="eyebrow">Sua conta</p>
-          <h1>Minha conta</h1>
-          <p>
-            Confira os dados do seu perfil e acompanhe seus pedidos. Nome e e-mail podem ser
-            atualizados aqui; senha e papel são definidos pelo servidor.
-          </p>
+        <header className="page-title-block page-title-block--mascot">
+          <div className="page-title-block__text">
+            <h1>Minha conta</h1>
+            <p>Atualize nome e e-mail. Pedidos ficam em “Meus pedidos”.</p>
+          </div>
+          <PageMascot npc="guide" />
         </header>
 
         <div className="account-layout">
           <aside className="panel account-card" aria-label="Resumo do perfil">
             <div className="account-card__avatar" aria-hidden="true">
-              <Icon name="user" size={42} />
+              <NpcSprite npc="guide" />
             </div>
             <h2 className="account-card__name">{user.full_name}</h2>
             <p className="account-card__email">{user.email}</p>
@@ -167,10 +168,7 @@ export default function AccountPage() {
           <section className="panel account-edit" aria-labelledby="account-edit-title">
             <header className="account-edit__head">
               <h2 id="account-edit-title">Dados do perfil</h2>
-              <p>
-                Altere seu nome ou e-mail quando precisar. A API não oferece troca de senha por
-                esta tela e o papel da conta não pode ser alterado pelo cliente.
-              </p>
+              <p>Altere nome ou e-mail. Senha e papel são definidos pelo servidor.</p>
             </header>
 
             {formError && (
