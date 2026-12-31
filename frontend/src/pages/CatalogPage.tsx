@@ -15,9 +15,16 @@ import {
 } from '../utils/catalogSort';
 import { pluralize } from '../utils/format';
 import { matchesQuery } from '../utils/search';
+import {
+  matchesCatalogFilters,
+  parsePriceBandFilter,
+  parseRarityFilter,
+  PRICE_BAND_FILTERS,
+  RARITY_FILTERS,
+} from '../utils/catalogFilters';
 import '../styles/catalog.css';
 
-type CatalogParamKey = 'q' | 'ordem';
+type CatalogParamKey = 'q' | 'ordem' | 'faixa' | 'raridade';
 
 export default function CatalogPage() {
   const quickAdd = useQuickAdd();
@@ -32,6 +39,8 @@ export default function CatalogPage() {
   const query = searchParams.get('q') ?? '';
   const deferredQuery = useDeferredValue(query);
   const sort = parseCatalogSort(searchParams.get('ordem'));
+  const bandFilter = parsePriceBandFilter(searchParams.get('faixa'));
+  const rarityFilter = parseRarityFilter(searchParams.get('raridade'));
 
   const updateParam = useCallback(
     (key: CatalogParamKey, value: string) => {
@@ -55,15 +64,19 @@ export default function CatalogPage() {
     if (status !== 'ready' || !catalog) return [];
     const list = catalog.items;
     const term = deferredQuery.trim();
-    const filtered = term
-      ? list.filter((product) =>
-          matchesQuery(`${product.name} ${product.description ?? ''}`, term),
-        )
-      : list;
+    const filtered = list.filter((product) => {
+      if (bandFilter && !matchesCatalogFilters(product, bandFilter, null)) return false;
+      if (rarityFilter && !matchesCatalogFilters(product, null, rarityFilter)) return false;
+      if (term && !matchesQuery(`${product.name} ${product.description ?? ''}`, term)) {
+        return false;
+      }
+      return true;
+    });
     return sortProducts(filtered, sort);
-  }, [catalog, deferredQuery, sort, status]);
+  }, [bandFilter, catalog, deferredQuery, rarityFilter, sort, status]);
 
-  const isFiltering = query.trim().length > 0;
+  const isFiltering =
+    query.trim().length > 0 || bandFilter !== null || rarityFilter !== null;
   const hasMore = Boolean(
     status === 'ready' &&
       catalog &&
@@ -87,7 +100,16 @@ export default function CatalogPage() {
   }
 
   function clearSearch() {
-    updateParam('q', '');
+    setSearchParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        next.delete('q');
+        next.delete('faixa');
+        next.delete('raridade');
+        return next;
+      },
+      { replace: true },
+    );
     searchInputRef.current?.focus();
   }
 
@@ -162,10 +184,59 @@ export default function CatalogPage() {
             </div>
           </div>
 
+          <div className="catalog-filters">
+            <div className="catalog-filter-group" role="group" aria-labelledby="filter-band-label">
+              <span id="filter-band-label" className="catalog-filter-group__label">
+                Faixa de preço
+              </span>
+              <div className="catalog-filter-group__chips">
+                {PRICE_BAND_FILTERS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className="filter-chip"
+                    aria-pressed={bandFilter === option.value}
+                    onClick={() =>
+                      updateParam('faixa', bandFilter === option.value ? '' : option.value)
+                    }
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="catalog-filter-group" role="group" aria-labelledby="filter-rarity-label">
+              <span id="filter-rarity-label" className="catalog-filter-group__label">
+                Raridade
+              </span>
+              <div className="catalog-filter-group__chips">
+                {RARITY_FILTERS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    className="filter-chip"
+                    aria-pressed={rarityFilter === option.value}
+                    onClick={() =>
+                      updateParam('raridade', rarityFilter === option.value ? '' : option.value)
+                    }
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           <div className="catalog-toolbar__meta">
             <p id="catalog-count" className="catalog-count" role="status" aria-live="polite">
               {countLabel}
             </p>
+            {isFiltering && (
+              <button type="button" className="btn btn--ghost btn--sm" onClick={clearSearch}>
+                Limpar filtros
+              </button>
+            )}
           </div>
         </section>
 
@@ -219,11 +290,13 @@ export default function CatalogPage() {
                 </span>
                 <h2 className="state-panel__title">Nenhum item encontrado</h2>
                 <p className="state-panel__text">
-                  Nenhum item combina com “{query.trim()}”.
+                  {query.trim()
+                    ? `Nenhum item combina com “${query.trim()}”${bandFilter || rarityFilter ? ' e os filtros selecionados' : ''}.`
+                    : 'Nenhum item combina com os filtros selecionados.'}
                 </p>
                 <div className="state-panel__actions">
                   <button type="button" className="btn btn--gold" onClick={clearSearch}>
-                    Limpar busca
+                    Limpar filtros
                   </button>
                 </div>
               </div>

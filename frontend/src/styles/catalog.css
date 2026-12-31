@@ -196,3 +196,72 @@
     font-size: 0.94rem;
   }
 }
+
+/* ===== Filtros por faixa de preço e raridade ===== */
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.6rem;
+  padding-top: 0.75rem;
+  border-top: 2px solid rgba(0, 0, 0, 0.28);
+}
+
+.catalog-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  min-width: 0;
+}
+
+.catalog-filter-group__label {
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.catalog-filter-group__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.filter-chip {
+  min-height: 2.1rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-soft);
+  background-color: var(--panel-900);
+  border: 2px solid var(--wood-700);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  transition:
+    background-color 110ms linear,
+    color 110ms linear,
+    border-color 110ms linear;
+}
+
+.filter-chip:hover {
+  color: var(--text);
+  border-color: var(--wood-500);
+}
+
+.filter-chip[aria-pressed='true'] {
+  color: var(--text-ink);
+  background-color: var(--gold-500);
+  border-color: var(--shadow-hard);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.catalog-toolbar__meta {
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+@media (pointer: coarse) {
+  .filter-chip {
+    min-height: 2.6rem;
+  }
+}
