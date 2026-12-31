@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useDeferredValue, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../components/ui/Icon';
 import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
@@ -25,6 +25,7 @@ export default function CatalogPage() {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const query = searchParams.get('q') ?? '';
+  const deferredQuery = useDeferredValue(query);
   const sort = parseCatalogSort(searchParams.get('ordem'));
 
   const updateParam = useCallback(
@@ -48,13 +49,14 @@ export default function CatalogPage() {
   const results = useMemo(() => {
     if (status !== 'ready' || !catalog) return [];
     const list = catalog.items;
-    const filtered = query.trim()
+    const term = deferredQuery.trim();
+    const filtered = term
       ? list.filter((product) =>
-          matchesQuery(`${product.name} ${product.description ?? ''}`, query),
+          matchesQuery(`${product.name} ${product.description ?? ''}`, term),
         )
       : list;
     return sortProducts(filtered, sort);
-  }, [catalog, query, sort, status]);
+  }, [catalog, deferredQuery, sort, status]);
 
   const isFiltering = query.trim().length > 0;
   const hasMore = Boolean(
