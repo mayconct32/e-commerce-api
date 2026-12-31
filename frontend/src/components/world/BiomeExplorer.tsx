@@ -5,6 +5,7 @@ import {
   BIOME_ORDER,
   BIOMES,
   NPCS,
+  countProductsWithoutBiome,
   groupProductsByBiome,
   type BiomeId,
   type NpcId,
@@ -35,6 +36,7 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
     if (musicPlaying) playBiome(id);
   }
   const grouped = useMemo(() => groupProductsByBiome(products), [products]);
+  const withoutBiome = useMemo(() => countProductsWithoutBiome(products), [products]);
   const biome = BIOMES[activeBiome];
   const resident = biome.residents.find((item) => item.npc === selectedNpc) ?? biome.residents[0]!;
   const biomeProducts = grouped[activeBiome];
@@ -139,7 +141,14 @@ export function BiomeExplorer({ products }: BiomeExplorerProps) {
             )}
             {hiddenCount > 0 && (
               <p className="biome-panel__more">
-                + {hiddenCount} {hiddenCount === 1 ? 'outro item' : 'outros itens'} no catálogo
+                + {hiddenCount} {hiddenCount === 1 ? 'outro item' : 'outros itens'} neste bioma
+              </p>
+            )}
+            {withoutBiome > 0 && (
+              <p className="biome-panel__curation">
+                Curadoria pela origem no Terraria. {withoutBiome}{' '}
+                {withoutBiome === 1 ? 'item sem bioma fixo fica' : 'itens sem bioma fixo ficam'} no
+                catálogo completo.
               </p>
             )}
             <Link to="/catalogo" className="biome-panel__link">

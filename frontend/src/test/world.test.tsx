@@ -13,7 +13,9 @@ import {
   BIOMES,
   BIOME_ORDER,
   NPCS,
+  countProductsWithoutBiome,
   formatWorldHour,
+  getProductBiomes,
   getSkyState,
   groupProductsByBiome,
   normalizeHour,
@@ -69,22 +71,31 @@ describe('modelo do mundo', () => {
     }
   });
 
-  it('agrupa produtos por bioma de forma estável, sem alterar a lista original', () => {
+  it('agrupa produtos por bioma conforme a origem real, sem inventar associações', () => {
     const products = [
-      makeProduct({ id: 3, name: 'Terceiro' }),
-      makeProduct({ id: 1, name: 'Primeiro' }),
-      makeProduct({ id: 2, name: 'Segundo' }),
-      makeProduct({ id: 10, name: 'Décimo' }),
+      makeProduct({ id: 3, name: 'Lâmina da Terra' }),
+      makeProduct({ id: 1, name: 'Espada Curta de Cobre' }),
+      makeProduct({ id: 2, name: 'Minério de Demonita' }),
+      makeProduct({ id: 10, name: 'Olho Suspeito' }),
+      makeProduct({ id: 11, name: 'Espelho Mágico' }),
+      makeProduct({ id: 12, name: 'Poção de Cura' }),
+      makeProduct({ id: 13, name: 'Produto Sem Origem' }),
     ];
     const snapshot = products.map((product) => product.id);
     const grouped = groupProductsByBiome(products);
 
     expect(products.map((product) => product.id)).toEqual(snapshot);
     expect(grouped.forest.map((product) => product.id)).toEqual([1]);
-    expect(grouped.corruption.map((product) => product.id)).toEqual([2]);
-    expect(grouped.crimson.map((product) => product.id)).toEqual([3]);
-    expect(grouped.hallow.map((product) => product.id)).toEqual([10]);
+    expect(grouped.corruption.map((product) => product.id)).toEqual([2, 10]);
+    expect(grouped.crimson.map((product) => product.id)).toEqual([10]);
+    expect(grouped.hallow.map((product) => product.id)).toEqual([3]);
+    expect(grouped.caverns.map((product) => product.id)).toEqual([11]);
+    expect(grouped.snow.map((product) => product.id)).toEqual([11]);
     expect(grouped.desert).toEqual([]);
+    expect(grouped.ocean).toEqual([]);
+    expect(getProductBiomes({ name: 'Poção de Cura' })).toEqual([]);
+    expect(getProductBiomes({ name: 'Produto Sem Origem' })).toEqual([]);
+    expect(countProductsWithoutBiome(products)).toBe(2);
     expect(groupProductsByBiome(products)).toEqual(grouped);
   });
 
@@ -243,10 +254,10 @@ describe('ciclo do mundo e controles acessíveis', () => {
 
 describe('explorador de biomas', () => {
   const products = [
-    makeProduct({ id: 1, name: 'Espada de Cobre', price: 19.9 }),
-    makeProduct({ id: 2, name: 'Picareta de Ferro', price: 45 }),
-    makeProduct({ id: 3, name: 'Poção de Musgo', price: 12.9 }),
-    makeProduct({ id: 4, name: 'Arco de Caçador', price: 89 }),
+    makeProduct({ id: 1, name: 'Espada Curta de Cobre', price: 19.9 }),
+    makeProduct({ id: 2, name: 'Minério de Demonita', price: 34.9 }),
+    makeProduct({ id: 3, name: 'Espelho Mágico', price: 59.9 }),
+    makeProduct({ id: 4, name: 'Poção de Cura', price: 14.9 }),
   ];
 
   it('troca de bioma, cenário e residente mantendo produtos reais da API', async () => {
@@ -265,11 +276,22 @@ describe('explorador de biomas', () => {
       'true',
     );
     expect(screen.queryByText(/A API não possui categorias/i)).not.toBeInTheDocument();
-    expect(screen.getByText('Espada de Cobre')).toBeInTheDocument();
+    expect(screen.getByText('Espada Curta de Cobre')).toBeInTheDocument();
+    expect(screen.queryByText('Poção de Cura')).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Curadoria pela origem no Terraria.*1 item sem bioma fixo fica/i),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Corrupção/i }));
+    expect(screen.getByText('Minério de Demonita')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Neve/i }));
+    expect(screen.getByText('Espelho Mágico')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Deserto/i }));
     expect(screen.getByRole('heading', { name: /Deserto/i })).toBeInTheDocument();
     expect(screen.queryByText(/Areia por todo lado/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Nenhum item deste bioma por enquanto/i)).toBeInTheDocument();
     expect(document.querySelector('.biome-scene')).toHaveAttribute('data-biome', 'desert');
 
     await userEvent.click(screen.getByRole('button', { name: /Floresta/i }));
@@ -279,7 +301,7 @@ describe('explorador de biomas', () => {
     expect(screen.queryByText(/Siga pelas trilhas/i)).not.toBeInTheDocument();
     expect(guideButton).toHaveAttribute('aria-pressed', 'true');
 
-    const productLink = screen.getByRole('link', { name: /Espada de Cobre/i });
+    const productLink = screen.getByRole('link', { name: /Espada Curta de Cobre/i });
     expect(productLink).toHaveAttribute('href', '/produto/1');
     expect(screen.queryByText(/preços e disponibilidade vêm sempre/i)).not.toBeInTheDocument();
   });

@@ -389,7 +389,7 @@ export const BIOMES: Record<BiomeId, BiomeDefinition> = {
     originalName: 'Underground & Caverns',
     tagline: 'Pedra, minérios e tochas',
     description: 'Túneis de pedra, veios de minério, água e tochas.',
-    materialLabel: 'Pedra · Argila · Minérios · Obsidiana · Hellstone',
+    materialLabel: 'Pedra · Argila · Minérios · Obsidiana',
     accent: '#f3b85b',
     accentDark: '#3c2a25',
     creature: 'mimic',
@@ -711,12 +711,90 @@ export function getSkyState(rawHour: number): SkyState {
   };
 }
 
+/** Normaliza nomes de produtos para cruzar com a curadoria de origem. */
+function normalizeProductName(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase();
+}
+
+interface BiomeItemRule {
+  pattern: RegExp;
+  biomes: BiomeId[];
+}
+
+/**
+ * Curadoria de origem real dos itens de Terraria. Só entra nesta lista o que
+ * tem relação concreta com o bioma (fonte, baú, altar, crafting ou geração).
+ * Itens sem bioma fixo — masmorra, ilhas flutuantes, submundo, moedas, poções —
+ * continuam no catálogo, sem serem forçados em uma aba.
+ */
+const BIOME_ITEM_RULES: BiomeItemRule[] = [
+  {
+    pattern: /^(espada curta de cobre|copper shortsword)$/,
+    biomes: ['forest'],
+  },
+  {
+    pattern: /^(lamina da terra|terra blade)$/,
+    biomes: ['hallow'],
+  },
+  {
+    pattern: /^(espelho magico|magic mirror)$/,
+    biomes: ['caverns', 'snow'],
+  },
+  {
+    pattern: /^(botas de hermes|hermes boots)$/,
+    biomes: ['caverns', 'snow'],
+  },
+  {
+    pattern: /^(nuvem em uma garrafa|cloud in a bottle)$/,
+    biomes: ['caverns', 'snow'],
+  },
+  {
+    pattern: /^(tornezeleira do vento|anklet of the wind)$/,
+    biomes: ['jungle'],
+  },
+  {
+    pattern: /^(anel da regeneracao|band of regeneration)$/,
+    biomes: ['caverns', 'snow'],
+  },
+  {
+    pattern: /^(cristal de vida|life crystal)$/,
+    biomes: ['caverns'],
+  },
+  {
+    pattern: /^(minerio de demonita|demonite ore)$/,
+    biomes: ['corruption'],
+  },
+  {
+    pattern: /^(olho suspeito|suspicious looking eye)$/,
+    biomes: ['corruption', 'crimson'],
+  },
+];
+
+/** Devolve os biomas reais de um produto, sem inventar relação por posição. */
+export function getProductBiomes(product: { name: string }): BiomeId[] {
+  const normalized = normalizeProductName(product.name);
+  const rule = BIOME_ITEM_RULES.find(({ pattern }) => pattern.test(normalized));
+  return rule ? [...rule.biomes] : [];
+}
+
+/** Conta itens sem bioma fixo para explicar a curadoria na interface. */
+export function countProductsWithoutBiome(products: Array<{ name: string }>): number {
+  return products.reduce(
+    (total, product) => total + (getProductBiomes(product).length === 0 ? 1 : 0),
+    0,
+  );
+}
+
 /**
  * Agrupa produtos ativos em biomas apenas para a curadoria visual da home.
  * A API não expõe categorias: o agrupamento é local, estável e não altera
  * nenhum dado comercial.
  */
-export function groupProductsByBiome<T extends { id: number }>(
+export function groupProductsByBiome<T extends { id: number; name: string }>(
   products: T[],
 ): Record<BiomeId, T[]> {
   const groups = Object.fromEntries(BIOME_ORDER.map((biome) => [biome, [] as T[]])) as Record<
@@ -724,9 +802,10 @@ export function groupProductsByBiome<T extends { id: number }>(
     T[]
   >;
   const ordered = [...products].sort((a, b) => a.id - b.id);
-  ordered.forEach((product, index) => {
-    const biome = BIOME_ORDER[index % BIOME_ORDER.length]!;
-    groups[biome].push(product);
+  ordered.forEach((product) => {
+    for (const biome of getProductBiomes(product)) {
+      groups[biome].push(product);
+    }
   });
   return groups;
 }

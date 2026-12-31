@@ -73,7 +73,7 @@ describe('criaturas do mundo', () => {
     render(
       <MemoryRouter>
         <WorldProvider initialHour={9.5} initialAuto={false}>
-          <BiomeExplorer products={[makeProduct({ id: 7, name: 'Bloco de Terra', price: 12 })]} />
+          <BiomeExplorer products={[makeProduct({ id: 7, name: 'Espelho Mágico', price: 12 })]} />
         </WorldProvider>
       </MemoryRouter>,
     );
