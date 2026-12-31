@@ -13,7 +13,7 @@
 
 .ambient-sky__flight {
   position: absolute;
-  top: 4vh;
+  top: 12vh;
   left: 0;
   width: clamp(66px, 7vw, 102px);
   aspect-ratio: 110 / 152;
@@ -95,26 +95,26 @@
 @keyframes ambient-eye-flight {
   0% {
     opacity: 0;
-    transform: translate3d(-24vw, 7vh, 0) rotate(-6deg);
+    transform: translate3d(-24vw, 6vh, 0) rotate(-6deg);
   }
   2% {
     opacity: 1;
   }
   10% {
     opacity: 1;
-    transform: translate3d(14vw, 1vh, 0) rotate(2deg);
+    transform: translate3d(14vw, 2vh, 0) rotate(2deg);
   }
   23% {
     opacity: 1;
-    transform: translate3d(72vw, -5vh, 0) rotate(6deg);
+    transform: translate3d(72vw, -2vh, 0) rotate(6deg);
   }
   32% {
     opacity: 0;
-    transform: translate3d(122vw, -10vh, 0) rotate(8deg);
+    transform: translate3d(122vw, -5vh, 0) rotate(8deg);
   }
   100% {
     opacity: 0;
-    transform: translate3d(122vw, -10vh, 0) rotate(8deg);
+    transform: translate3d(122vw, -5vh, 0) rotate(8deg);
   }
 }
 
@@ -157,7 +157,7 @@
 
 @media (max-width: 760px) {
   .ambient-sky__flight {
-    top: 3vh;
+    top: 8vh;
     width: clamp(56px, 16vw, 76px);
   }
 
