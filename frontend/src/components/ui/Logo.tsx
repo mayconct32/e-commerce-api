@@ -9,6 +9,7 @@ export function Logo({ compact = false }: LogoProps) {
         className="logo__mark logo__terraria"
         src="/terraria/ui/terraria-logo.png"
         alt=""
+        decoding="async"
         width={486}
         height={142}
         draggable={false}

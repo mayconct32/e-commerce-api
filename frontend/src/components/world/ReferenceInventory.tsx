@@ -17,6 +17,8 @@ function ChestIcon({ open }: { open: boolean }) {
       className={`vault-chest${open ? ' vault-chest--open' : ''}`}
       src={open ? '/terraria/ui/chest-gold.png' : '/terraria/ui/chest.png'}
       alt=""
+      loading="lazy"
+      decoding="async"
       width={44}
       height={38}
       draggable={false}

@@ -270,7 +270,7 @@ export function ReferenceItemSprite({
       data-reference={id}
       aria-hidden="true"
     >
-      <img src={REFERENCE_SPRITES[id]} alt="" draggable={false} />
+      <img loading="lazy" decoding="async" src={REFERENCE_SPRITES[id]} alt="" draggable={false} />
     </span>
   );
 }

@@ -44,7 +44,7 @@ export function NpcSprite({ npc, className, width, height }: NpcSpriteProps) {
       style={style}
       aria-hidden="true"
     >
-      <img src={NPC_IMAGES[npc]} alt="" draggable={false} />
+      <img loading="lazy" decoding="async" src={NPC_IMAGES[npc]} alt="" draggable={false} />
     </span>
   );
 }

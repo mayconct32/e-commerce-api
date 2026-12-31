@@ -37,7 +37,7 @@ export function ProductArt({ product, className }: ProductArtProps) {
         data-reference={reference.id}
         aria-hidden="true"
       >
-        <img src={REFERENCE_SPRITES[reference.id]} alt="" draggable={false} />
+        <img loading="lazy" decoding="async" src={REFERENCE_SPRITES[reference.id]} alt="" draggable={false} />
       </span>
     );
   }
@@ -49,7 +49,7 @@ export function ProductArt({ product, className }: ProductArtProps) {
       data-sprite={sprite}
       aria-hidden="true"
     >
-      <img src={PRODUCT_SPRITES[sprite]} alt="" draggable={false} />
+      <img loading="lazy" decoding="async" src={PRODUCT_SPRITES[sprite]} alt="" draggable={false} />
     </span>
   );
 }

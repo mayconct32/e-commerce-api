@@ -52,6 +52,7 @@ export function HeroWorld() {
             className="hero__torch"
             src="/terraria/ui/torch.png"
             alt=""
+            decoding="async"
             draggable={false}
           />
         </span>
@@ -60,6 +61,7 @@ export function HeroWorld() {
             className="hero__slime"
             src="/terraria/creatures/blue-slime.png"
             alt=""
+            decoding="async"
             draggable={false}
           />
         </span>
@@ -68,6 +70,7 @@ export function HeroWorld() {
             className="hero__chest"
             src="/terraria/ui/chest-gold.png"
             alt=""
+            decoding="async"
             draggable={false}
           />
         </span>
@@ -76,6 +79,7 @@ export function HeroWorld() {
             className="hero__bunny"
             src="/terraria/creatures/bunny.png"
             alt=""
+            decoding="async"
             draggable={false}
           />
         </span>
@@ -84,6 +88,7 @@ export function HeroWorld() {
             className="hero__jay"
             src="/terraria/creatures/blue-jay.png"
             alt=""
+            decoding="async"
             draggable={false}
           />
         </span>
@@ -92,6 +97,7 @@ export function HeroWorld() {
             className="hero__nurse"
             src="/terraria/npc/nurse.png"
             alt=""
+            decoding="async"
             draggable={false}
           />
         </span>
@@ -100,6 +106,7 @@ export function HeroWorld() {
             className="hero__guide"
             src="/terraria/npc/guide.png"
             alt=""
+            decoding="async"
             draggable={false}
           />
         </span>
@@ -108,6 +115,7 @@ export function HeroWorld() {
             className="hero__merchant"
             src="/terraria/npc/merchant.png"
             alt=""
+            decoding="async"
             draggable={false}
           />
         </span>

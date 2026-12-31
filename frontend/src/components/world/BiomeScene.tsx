@@ -40,30 +40,40 @@ export function BiomeScene({ biome, sky, className }: BiomeSceneProps) {
             className="biome-scene__prop biome-scene__prop--torch biome-scene__prop--torch-a"
             src="/terraria/ui/torch.png"
             alt=""
+      loading="lazy"
+      decoding="async"
             draggable={false}
           />
           <img
             className="biome-scene__prop biome-scene__prop--torch biome-scene__prop--torch-b"
             src="/terraria/ui/torch.png"
             alt=""
+      loading="lazy"
+      decoding="async"
             draggable={false}
           />
           <img
             className="biome-scene__prop biome-scene__prop--chest"
             src="/terraria/ui/chest-gold.png"
             alt=""
+      loading="lazy"
+      decoding="async"
             draggable={false}
           />
           <img
             className="biome-scene__prop biome-scene__prop--ore"
             src="/terraria/items/demonite-ore.png"
             alt=""
+      loading="lazy"
+      decoding="async"
             draggable={false}
           />
           <img
             className="biome-scene__prop biome-scene__prop--crystal"
             src="/terraria/items/life-crystal.png"
             alt=""
+      loading="lazy"
+      decoding="async"
             draggable={false}
           />
         </>

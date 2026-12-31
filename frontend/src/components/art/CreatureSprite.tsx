@@ -57,7 +57,7 @@ export function CreatureSprite({ creature, className, width, height }: CreatureS
       style={style}
       aria-hidden="true"
     >
-      <img src={CREATURE_IMAGES[creature]} alt="" draggable={false} />
+      <img loading="lazy" decoding="async" src={CREATURE_IMAGES[creature]} alt="" draggable={false} />
     </span>
   );
 }

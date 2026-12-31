@@ -19,6 +19,8 @@ export function BiomeGlyph({ biome, className }: { biome: BiomeId; className?: s
       className={`biome-glyph biome-glyph--${biome}${className ? ` ${className}` : ''}`}
       src={BIOME_GLYPHS[biome]}
       alt=""
+      loading="lazy"
+      decoding="async"
       width={18}
       height={18}
       draggable={false}
