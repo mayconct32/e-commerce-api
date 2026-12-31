@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { LoadingBlock } from '../ui/PixelLoader';
 import { WorldFrame } from '../world/WorldFrame';
 import { MusicPlayer } from '../music/MusicPlayer';
 import { Footer } from './Footer';
@@ -19,7 +20,15 @@ export function AppLayout() {
       </a>
       <Header />
       <main id="conteudo" className="site-main" tabIndex={-1}>
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="container route-loading" aria-busy="true">
+              <LoadingBlock label="Abrindo a página…" />
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
       <MusicPlayer />

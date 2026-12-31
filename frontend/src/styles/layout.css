@@ -604,3 +604,10 @@
     min-height: 44px;
   }
 }
+
+.route-loading {
+  display: grid;
+  place-items: center;
+  min-height: 50vh;
+  padding-block: 3rem;
+}
