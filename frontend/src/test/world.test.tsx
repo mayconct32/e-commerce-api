@@ -6,6 +6,7 @@ import { REFERENCE_ITEMS } from '../components/art/ReferenceItemSprite';
 import { BiomeExplorer } from '../components/world/BiomeExplorer';
 import { BiomeScene } from '../components/world/BiomeScene';
 import { HeroWorld } from '../components/world/HeroWorld';
+import { AmbientSky } from '../components/world/AmbientSky';
 import { ReferenceInventory } from '../components/world/ReferenceInventory';
 import { WorldFrame } from '../components/world/WorldFrame';
 import { WorldProvider, useWorld } from '../world/WorldContext';
@@ -345,6 +346,20 @@ describe('baú de relíquias do catálogo', () => {
     expect(screen.getByText('Lendário')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ver item/i })).toHaveAttribute('href', '/produto/5');
     expect(screen.queryByText(/Raridade e descrição são apenas ilustrativas/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('camada ambiente do céu', () => {
+  it('monta o Olho de Cthulhu com escoltas sem bloquear leitores de tela', () => {
+    const { container } = render(<AmbientSky />);
+    const layer = container.querySelector('.ambient-sky');
+    expect(layer).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('.ambient-sky__boss')).toHaveAttribute(
+      'src',
+      '/terraria/creatures/eye-of-cthulhu.png',
+    );
+    expect(container.querySelectorAll('.ambient-sky__escort')).toHaveLength(2);
+    expect(container.querySelector('.ambient-sky__falling-star')).toBeInTheDocument();
   });
 });
 

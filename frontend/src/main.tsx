@@ -11,6 +11,7 @@ import './styles/ui.css';
 import './styles/layout.css';
 import './styles/world.css';
 import './styles/terraria.css';
+import './styles/ambient.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

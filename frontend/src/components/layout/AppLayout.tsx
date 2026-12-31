@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
+import { AmbientSky } from '../world/AmbientSky';
 import { RouteSkeleton } from '../ui/RouteSkeleton';
 import { WorldFrame } from '../world/WorldFrame';
 import { MusicPlayer } from '../music/MusicPlayer';
@@ -29,6 +30,7 @@ export function AppLayout() {
       </main>
       <Footer />
       <MusicPlayer />
+      <AmbientSky />
     </WorldFrame>
   );
 }
