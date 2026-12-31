@@ -17,7 +17,7 @@ export function MusicPlayer() {
           <span>{isPlaying ? 'Parar' : 'Tocar'}</span>
         </button>
 
-        <div className="music-player__now" aria-live="polite">
+        <div className="music-player__now">
           <strong>{track.title}</strong>
         </div>
 
