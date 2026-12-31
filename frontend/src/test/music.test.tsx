@@ -8,7 +8,7 @@ import { MusicProvider, SOUNDTRACK } from '../music/MusicContext';
 import { WorldProvider } from '../world/WorldContext';
 
 function mockMediaPlayback() {
-  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
+  const load = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
     this: HTMLMediaElement,
   ) {
@@ -20,12 +20,12 @@ function mockMediaPlayback() {
   ) {
     this.dispatchEvent(new Event('pause'));
   });
-  return { play, pause };
+  return { play, pause, load };
 }
 
 describe('trilha sonora de Terraria', () => {
-  it('inicia automaticamente, oferece botão de parar e não reinicia sozinha após parar', async () => {
-    const { play, pause } = mockMediaPlayback();
+  it('inicia na primeira interação sem baixar áudio no carregamento, e não reinicia após parar', async () => {
+    const { play, pause, load } = mockMediaPlayback();
     const { container } = render(
       <MusicProvider>
         <MusicPlayer />
@@ -34,10 +34,16 @@ describe('trilha sonora de Terraria', () => {
     const audio = container.querySelector('audio')!;
 
     expect(SOUNDTRACK).toHaveLength(11);
-    expect(play).toHaveBeenCalledTimes(1);
+    expect(play).not.toHaveBeenCalled();
+    expect(load).not.toHaveBeenCalled();
+    expect(audio).toHaveAttribute('preload', 'none');
     expect(audio.getAttribute('src')).toBe('/terraria/audio/journeys-beginning.ogg');
-    expect(await screen.findByRole('button', { name: 'Parar música' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tocar música' })).toBeInTheDocument();
     expect(screen.getByText('O Início da Jornada')).toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('button', { name: 'Parar música' })).toBeInTheDocument();
     expect(container.querySelectorAll('.music-player__eq span')).toHaveLength(4);
 
     await userEvent.click(screen.getByRole('button', { name: 'Parar música' }));
@@ -67,7 +73,7 @@ describe('trilha sonora de Terraria', () => {
     expect(audio.volume).toBeCloseTo(0.25);
   });
 
-  it('libera o áudio na primeira interação quando o navegador bloqueia o autoplay', async () => {
+  it('tenta de novo na interação seguinte quando o navegador bloqueia o áudio', async () => {
     vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {});
     let blocked = true;
     const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(function (
@@ -91,6 +97,10 @@ describe('trilha sonora de Terraria', () => {
       </MusicProvider>,
     );
 
+    expect(play).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Tocar música' })).toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
     expect(play).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('button', { name: 'Tocar música' })).toBeInTheDocument();
 
@@ -119,6 +129,8 @@ describe('trilha sonora de Terraria', () => {
     );
     const audio = document.querySelector('audio')!;
 
+    expect(play).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Tocar música' }));
     expect(play).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('button', { name: 'Parar música' })).toBeInTheDocument();
 

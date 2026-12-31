@@ -217,24 +217,26 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     if (audio.getAttribute('src') !== track.src) {
       audio.setAttribute('src', track.src);
     }
-    try {
-      audio.load();
-    } catch {
-      // Ambientes de teste sem mídia nativa não precisam recarregar o elemento.
-    }
     if (pendingPlayRef.current) {
       pendingPlayRef.current = false;
+      try {
+        audio.load();
+      } catch {
+        // Ambientes de teste sem mídia nativa não precisam recarregar o elemento.
+      }
       attemptPlay(audio, { fromUser: true });
     }
+    // Sem play pendente, o arquivo nem é baixado: preload="none" e nenhum load()
+    // no mount evitam ~800 KB de áudio antes da primeira interação.
   }, [attemptPlay, track.src]);
 
   useEffect(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    attemptPlay(audio);
 
-    // Se o navegador bloquear o autoplay, a primeira interação em qualquer parte
-    // do site libera a trilha automaticamente. O botão de parar continua valendo.
+    // O navegador bloqueia autoplay sem gesto; em vez de iniciar o download do
+    // áudio no carregamento, a primeira interação em qualquer parte do site
+    // libera a trilha automaticamente. O botão de parar continua valendo.
     const handleGesture = (event: Event) => {
       if (userStoppedRef.current || isPlayingRef.current) return;
       const target = event.target;
@@ -349,7 +351,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       {children}
       <audio
         ref={audioRef}
-        preload="metadata"
+        preload="none"
         onEnded={next}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
