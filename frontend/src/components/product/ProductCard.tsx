@@ -14,9 +14,10 @@ import '../../styles/product.css';
 interface ProductCardProps {
   product: Product;
   className?: string;
+  onAdd?: (product: Product) => void;
 }
 
-export const ProductCard = memo(function ProductCard({ product, className }: ProductCardProps) {
+export const ProductCard = memo(function ProductCard({ product, className, onAdd }: ProductCardProps) {
   const band = getPriceBand(product.price);
   const reference = findReferenceItem(product.name);
   const rawId = useId();
@@ -32,7 +33,7 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
     <article
       className={`item-slot band--${band.key}${
         reference ? ` rarity--${reference.rarity}` : ''
-      }${tooltipDismissed ? ' item-slot--tooltip-dismissed' : ''}${className ? ` ${className}` : ''}`}
+      }${tooltipDismissed ? ' item-slot--tooltip-dismissed' : ''}${onAdd ? ' item-slot--with-add' : ''}${className ? ` ${className}` : ''}`}
       data-reference={reference?.id}
       onKeyDown={handleKeyDown}
       onMouseLeave={() => setTooltipDismissed(false)}
@@ -61,6 +62,18 @@ export const ProductCard = memo(function ProductCard({ product, className }: Pro
           </span>
         </span>
       </Link>
+
+      {onAdd && (
+        <button
+          type="button"
+          className="item-slot__quick-add"
+          aria-label={`Adicionar ${product.name} ao saco`}
+          onClick={() => onAdd(product)}
+        >
+          <Icon name="plus" size={14} />
+          <span>Adicionar</span>
+        </button>
+      )}
 
       <span id={descriptionId} className="sr-only">
         {description}

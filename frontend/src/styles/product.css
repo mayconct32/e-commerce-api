@@ -350,3 +350,50 @@
     -webkit-line-clamp: 2;
   }
 }
+
+/* ===== Adição rápida ao saco a partir do cartão ===== */
+.item-slot--with-add .item-slot__body {
+  padding-bottom: 3.1rem;
+}
+
+.item-slot__quick-add {
+  position: absolute;
+  right: 0.55rem;
+  bottom: 0.55rem;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2rem;
+  padding: 0.28rem 0.6rem;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--text-ink);
+  background-color: var(--gold-500);
+  border: 2px solid var(--shadow-hard);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    0 3px 0 rgba(0, 0, 0, 0.4);
+  transition:
+    transform 110ms steps(2, end),
+    background-color 110ms linear;
+}
+
+.item-slot__quick-add:hover {
+  background-color: var(--gold-400);
+  transform: translateY(-2px);
+}
+
+.item-slot__quick-add:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+
+@media (pointer: coarse) {
+  .item-slot__quick-add {
+    min-height: 2.5rem;
+    padding-inline: 0.75rem;
+  }
+}

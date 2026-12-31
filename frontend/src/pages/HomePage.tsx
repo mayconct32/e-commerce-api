@@ -10,6 +10,7 @@ import { LoadingBlock } from '../components/ui/PixelLoader';
 import { useCart } from '../context/CartContext';
 import { useActiveCatalog } from '../hooks/useActiveCatalog';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useQuickAdd } from '../hooks/useQuickAdd';
 import '../styles/home.css';
 
 const STEPS = [
@@ -33,6 +34,7 @@ const STEPS = [
 export default function HomePage() {
   usePageTitle('Início');
   const { count } = useCart();
+  const quickAdd = useQuickAdd();
   const { status, catalog, error, reload } = useActiveCatalog();
 
   const products = catalog?.items ?? [];
@@ -142,7 +144,7 @@ export default function HomePage() {
 
             <div className={`product-grid${showFewClass}`}>
               {featured.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard key={product.id} product={product} onAdd={quickAdd} />
               ))}
             </div>
           </div>

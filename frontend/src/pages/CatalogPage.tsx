@@ -6,6 +6,7 @@ import { PageMascot } from '../components/world/PageMascot';
 import { ProductCard, ProductCardSkeleton } from '../components/product/ProductCard';
 import { useActiveCatalog } from '../hooks/useActiveCatalog';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useQuickAdd } from '../hooks/useQuickAdd';
 import {
   CATALOG_SORT_OPTIONS,
   parseCatalogSort,
@@ -19,6 +20,7 @@ import '../styles/catalog.css';
 type CatalogParamKey = 'q' | 'ordem';
 
 export default function CatalogPage() {
+  const quickAdd = useQuickAdd();
   usePageTitle(
     'Catálogo',
     'Explore itens, equipamentos e suprimentos do baú de relíquias com busca e ordenação.',
@@ -230,7 +232,7 @@ export default function CatalogPage() {
                 <h2 className="sr-only">Itens encontrados</h2>
                 <div className="product-grid catalog-grid">
                   {results.map((product) => (
-                    <ProductCard key={product.id} product={product} />
+                    <ProductCard key={product.id} product={product} onAdd={quickAdd} />
                   ))}
                 </div>
               </>
