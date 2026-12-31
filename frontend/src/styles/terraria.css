@@ -1004,8 +1004,8 @@ body {
 /* ===== Player da trilha sonora ===== */
 .music-player {
   position: fixed;
-  bottom: clamp(0.75rem, 2vw, 1.5rem);
-  left: clamp(0.75rem, 2vw, 1.5rem);
+  bottom: calc(clamp(0.75rem, 2vw, 1.5rem) + env(safe-area-inset-bottom, 0px));
+  left: calc(clamp(0.75rem, 2vw, 1.5rem) + env(safe-area-inset-left, 0px));
   z-index: 240;
   color: var(--text);
   font-family: var(--font-body);
@@ -1352,7 +1352,9 @@ body {
 
   .music-player {
     right: auto;
-    max-width: calc(100vw - 1.5rem);
+    max-width: calc(
+      100vw - 1.5rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
+    );
   }
 }
 
