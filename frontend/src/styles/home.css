@@ -834,3 +834,72 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 720px;
 }
+
+/* ===== Gaveta do mundo: mantém o foco da home na compra ===== */
+.world-drawer-section {
+  padding-block: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.world-drawer {
+  background-color: var(--panel-950);
+  border: 2px solid var(--shadow-hard);
+  box-shadow: var(--shadow-panel-flat);
+}
+
+.world-drawer__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 1rem;
+  padding: 1rem clamp(1rem, 3vw, 1.6rem);
+  cursor: pointer;
+  list-style: none;
+}
+
+.world-drawer__summary::-webkit-details-marker {
+  display: none;
+}
+
+.world-drawer__summary::after {
+  content: '+';
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--gold-400);
+  border: 1px solid rgba(245, 236, 214, 0.16);
+}
+
+.world-drawer[open] .world-drawer__summary::after {
+  content: '−';
+}
+
+.world-drawer__summary:hover {
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+.world-drawer__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.world-drawer__hint {
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.world-drawer__body {
+  border-top: 2px solid var(--shadow-hard);
+}
+
+.world-drawer__body .section {
+  padding-block: clamp(2rem, 4vw, 3rem);
+}

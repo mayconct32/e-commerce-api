@@ -165,50 +165,6 @@ export default function HomePage() {
         </section>
       )}
 
-      {status === 'ready' && (
-        <section className="section home-biomes" id="biomas" aria-labelledby="biomas-title">
-          <div className="container">
-            <div className="section__head">
-              <div className="section__intro">
-                <h2 id="biomas-title">Biomas</h2>
-                <p className="section__lead">Nove cenários, moradores, criaturas e itens.</p>
-              </div>
-            </div>
-            <BiomeExplorer products={products} />
-          </div>
-        </section>
-      )}
-
-      {status === 'ready' && (
-        <section className="section home-npcs" id="moradores" aria-labelledby="npcs-title">
-          <div className="container">
-            <div className="section__head">
-              <div className="section__intro">
-                <h2 id="npcs-title">Moradores</h2>
-                <p className="section__lead">Os 18 NPCs do mundo.</p>
-              </div>
-            </div>
-            <NpcRoster />
-          </div>
-        </section>
-      )}
-
-      <section
-        className="section home-creatures"
-        id="criaturas"
-        aria-labelledby="creatures-title"
-      >
-        <div className="container">
-          <div className="section__head">
-            <div className="section__intro">
-              <h2 id="creatures-title">Criaturas</h2>
-              <p className="section__lead">Animais, monstros e chefes do mundo.</p>
-            </div>
-          </div>
-          <CreatureRoster />
-        </div>
-      </section>
-
       <section
         className="section section--soil home-how"
         id="como-funciona"
@@ -235,6 +191,66 @@ export default function HomePage() {
               </li>
             ))}
           </ol>
+        </div>
+      </section>
+      <section className="section world-drawer-section" aria-labelledby="mundo-title">
+        <div className="container">
+          <details className="world-drawer">
+            <summary className="world-drawer__summary">
+              <span id="mundo-title" className="world-drawer__title">
+                Explorar o mundo de Terraria
+              </span>
+              <span className="world-drawer__hint">
+                Biomas, moradores e criaturas do jogo
+              </span>
+            </summary>
+            <div className="world-drawer__body">
+            {status === 'ready' && (
+              <section className="section home-biomes" id="biomas" aria-labelledby="biomas-title">
+                <div className="container">
+                  <div className="section__head">
+                    <div className="section__intro">
+                      <h2 id="biomas-title">Biomas</h2>
+                      <p className="section__lead">Nove cenários, moradores, criaturas e itens.</p>
+                    </div>
+                  </div>
+                  <BiomeExplorer products={products} />
+                </div>
+              </section>
+            )}
+
+            {status === 'ready' && (
+              <section className="section home-npcs" id="moradores" aria-labelledby="npcs-title">
+                <div className="container">
+                  <div className="section__head">
+                    <div className="section__intro">
+                      <h2 id="npcs-title">Moradores</h2>
+                      <p className="section__lead">Os 18 NPCs do mundo.</p>
+                    </div>
+                  </div>
+                  <NpcRoster />
+                </div>
+              </section>
+            )}
+
+            <section
+              className="section home-creatures"
+              id="criaturas"
+              aria-labelledby="creatures-title"
+            >
+              <div className="container">
+                <div className="section__head">
+                  <div className="section__intro">
+                    <h2 id="creatures-title">Criaturas</h2>
+                    <p className="section__lead">Animais, monstros e chefes do mundo.</p>
+                  </div>
+                </div>
+                <CreatureRoster />
+              </div>
+            </section>
+
+            </div>
+          </details>
         </div>
       </section>
     </>
