@@ -6,10 +6,10 @@ Interface autoral de e-commerce para a E-commerce API, com identidade visual e t
 
 ## Stack
 
-- Vite 7, React 19, TypeScript e React Router
+- Vite 7, React 19, TypeScript e React Router (rotas lazy, CSS por rota e vendor separado)
 - CSS próprio, responsivo e com foco em acessibilidade (navegação por teclado, marcos semânticos, `aria-live`, foco visível)
 - Fontes locais via `@fontsource`: Pixelify Sans (títulos) e Atkinson Hyperlegible (texto), com licenças em `public/licenses/`
-- Vitest, jsdom e Testing Library para testes unitários e de fluxos com `fetch` simulado
+- Vitest, jsdom, Testing Library e axe-core para testes unitários, de fluxos com `fetch` simulado e auditoria automatizada de acessibilidade
 - Sprites, fundos, blocos, logotipo e trilha sonora originais de Terraria obtidos da Wiki oficial e adaptados com CSS, camadas, recortes e efeitos; créditos e observações de direitos em `public/terraria/CREDITS.md`
 
 ## Como executar
@@ -31,14 +31,14 @@ O app abre em `http://localhost:5173`.
 
 - **CORS direto:** a origem do frontend (`http://localhost:5173` em desenvolvimento) precisa estar em `ORIGINS` no `.env` do backend, por exemplo `ORIGINS=["http://localhost:5173"]`.
 - **Proxy do Vite:** como alternativa, defina `VITE_API_URL=/` no `.env` do frontend; o Vite encaminha `/api` para `http://localhost:8000` sem exigir CORS.
-- Para produção, gere os arquivos estáticos com `npm run build` e publique `dist/` com fallback de SPA para `index.html`. A URL configurada em `VITE_API_URL` é embutida no build.
+- Para produção, gere os arquivos estáticos com `npm run build` e publique `dist/` com fallback de SPA para `index.html`. A URL configurada em `VITE_API_URL` é embutida no build. O build também gera `robots.txt` e `sitemap.xml`; defina `SITE_URL` (por exemplo `SITE_URL=https://loja.exemplo.com npm run build`) para usar o domínio público nas URLs do sitemap.
 
 ## Rotas
 
 | Rota | Acesso | Descrição |
 | --- | --- | --- |
 | `/` | Público | Home com mundo interativo (ciclo automático dia/noite, explorador de 9 biomas, NPCs e baú de referências), destaques do catálogo ativo e entrada para as áreas da loja |
-| `/catalogo` | Público | Catálogo ativo com busca e ordenação locais sincronizadas na URL |
+| `/catalogo` | Público | Catálogo ativo com busca, ordenação e filtros de faixa de preço/raridade sincronizados na URL |
 | `/produto/:id` | Público | Detalhe do produto, quantidade de 1 a 100 e inclusão no saco |
 | `/carrinho` | Público | Saco local com edição de quantidades, remoção e resumo |
 | `/login`, `/cadastro` | Público | Entrada e criação de conta |
@@ -79,6 +79,15 @@ O app abre em `http://localhost:5173`.
 
 Todas as telas preveem carregamento, erro com ação de tentar novamente, vazio e sucesso, com títulos em hierarquia de cabeçalhos e `aria-busy` nas áreas em atualização. O viewport de avisos é uma região rotulada (“Avisos do empório”); cada toast usa `role="alert"` para erro/aviso e `role="status"` para os demais, e pausa o temporizador com cursor ou foco sobre o aviso. Diálogos de confirmação usam `role="alertdialog"`, focam “Cancelar” ao abrir, prendem o Tab, fecham com `Escape` e devolvem o foco ao gatilho (ou a um destino seguro). Formulários associam rótulos, dicas e erros via `aria-describedby`, marcam `aria-invalid`, anunciam erros com `role="alert"` e focam o primeiro campo inválido. O tooltip do cartão é visual (`aria-hidden`) e a descrição acessível fica num texto `sr-only` associado ao link; `Escape` dispensa o visual sem remover a descrição. O CSS garante contraste nos painéis de pergaminho e chips de faixa, alvos de toque maiores em ponteiro coarse, layout do carrinho em coluna até 1180 px, `prefers-reduced-motion` sem atrasos e foco visível no conteúdo principal.
 
+## Desempenho, resiliência e experiência
+
+- **Carregamento:** a Home é o único chunk inicial; demais rotas usam `React.lazy` com `Suspense` e esqueleto de transição (`RouteSkeleton`). O build separa `react`, `router` e `vendor`, e cada rota carrega sua própria folha de estilos.
+- **Home:** seções abaixo da dobra usam `content-visibility: auto`; biomas, moradores e criaturas ficam recolhidos na gaveta “Explorar o mundo de Terraria” para manter o foco na compra.
+- **Imagens e áudio:** sprites usam `loading="lazy"` e `decoding="async"` (exceto os do herói); as trilhas OGG foram recodificadas em Vorbis `-q:a 2`, reduzindo cerca de 26% do peso.
+- **Compra:** cartões do catálogo e da Home têm botão de adição rápida ao saco; o catálogo filtra por faixa de preço e raridade; a página de pagamento permite copiar o link do Stripe além de abri-lo em nova aba.
+- **Resiliência e SEO:** `ErrorBoundary` por rota isola falhas de renderização; `usePageTitle` atualiza descrição, Open Graph, Twitter Card e canônica; páginas de produto incluem JSON-LD `Product/Offer`; há imagem de capa social `public/og-cover.jpg`.
+- **Acessibilidade:** `prefers-reduced-motion` desliga animações e transições; o player não anuncia trocas automáticas de faixa em `aria-live`; `src/test/axe.test.tsx` audita cartão de produto, login, 404 e player com axe-core.
+
 ## Testes e verificações
 
 ```bash
@@ -88,7 +97,7 @@ npm run lint
 npm run build
 ```
 
-A suíte Vitest (18 arquivos, 129 testes) cobre utilitários (formatação, carrinho, validação, busca/ordenação, JWT, sessão de pagamento), erros e traduções da API, cliente HTTP (deduplicação, limpeza de requisições em voo, autenticação, 401/429, timeout/cancelamento/resposta inválida), cache e TTL do catálogo, `AuthContext`/`CartContext`/`ToastContext` (incluindo 401 obsoleto, sincronização entre abas, logout, `addItem` síncrono, pausa de toast), `ProtectedRoute`, hooks de pedido e nomes (cooldown 429, cache 404), fluxos de `CheckoutPage`, `OrdersPage`, `OrderDetailPage`, `PaymentPage`, `ProductForm`, `UserEditForm`, `AdminProductsPage`, `AdminUsersPage`, formulários, diálogos e tooltip, além do mundo (fases do céu, agrupamento visual de produtos, ciclo automático sem controles, herói e biomas com assets oficiais sem sol/lua, baú de referências) e da trilha sonora (autoplay com fallback na primeira interação, botão de parar, volume, mudo, bloqueio do navegador e tema por bioma).
+A suíte Vitest (23 arquivos, 143 testes) cobre utilitários (formatação, carrinho, validação, busca/ordenação, JWT, sessão de pagamento), erros e traduções da API, cliente HTTP (deduplicação, limpeza de requisições em voo, autenticação, 401/429, timeout/cancelamento/resposta inválida), cache e TTL do catálogo, `AuthContext`/`CartContext`/`ToastContext` (incluindo 401 obsoleto, sincronização entre abas, logout, `addItem` síncrono, pausa de toast), `ProtectedRoute`, hooks de pedido e nomes (cooldown 429, cache 404), fluxos de `CheckoutPage`, `OrdersPage`, `OrderDetailPage`, `PaymentPage`, `ProductForm`, `UserEditForm`, `AdminProductsPage`, `AdminUsersPage`, formulários, diálogos e tooltip, além do mundo (fases do céu, agrupamento visual de produtos, ciclo automático sem controles, herói e biomas com assets oficiais sem sol/lua, baú de referências) e da trilha sonora (autoplay com fallback na primeira interação, botão de parar, volume, mudo, bloqueio do navegador e tema por bioma), além de filtros do catálogo, adição rápida, cópia do link de pagamento, ErrorBoundary e auditoria axe-core.
 
 ### Validação em navegador real (etapa 2)
 
