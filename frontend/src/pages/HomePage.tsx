@@ -1,9 +1,7 @@
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProductCard, ProductCardSkeleton } from '../components/product/ProductCard';
-import { BiomeExplorer } from '../components/world/BiomeExplorer';
-import { CreatureRoster } from '../components/world/CreatureRoster';
 import { HeroWorld } from '../components/world/HeroWorld';
-import { NpcRoster } from '../components/world/NpcRoster';
 import { ReferenceInventory } from '../components/world/ReferenceInventory';
 import { Icon } from '../components/ui/Icon';
 import { LoadingBlock } from '../components/ui/PixelLoader';
@@ -12,6 +10,8 @@ import { useActiveCatalog } from '../hooks/useActiveCatalog';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { useQuickAdd } from '../hooks/useQuickAdd';
 import '../styles/home.css';
+
+const WorldExplorer = lazy(() => import('../components/world/WorldExplorer'));
 
 const STEPS = [
   {
@@ -36,6 +36,7 @@ export default function HomePage() {
   const { count } = useCart();
   const quickAdd = useQuickAdd();
   const { status, catalog, error, reload } = useActiveCatalog();
+  const [worldOpen, setWorldOpen] = useState(false);
 
   const products = catalog?.items ?? [];
   const featured = products.slice(0, 4);
@@ -199,7 +200,10 @@ export default function HomePage() {
       </section>
       <section className="section world-drawer-section" aria-labelledby="mundo-title">
         <div className="container">
-          <details className="world-drawer">
+          <details
+            className="world-drawer"
+            onToggle={(event) => setWorldOpen(event.currentTarget.open)}
+          >
             <summary className="world-drawer__summary">
               <span id="mundo-title" className="world-drawer__title">
                 Explorar o mundo de Terraria
@@ -209,50 +213,17 @@ export default function HomePage() {
               </span>
             </summary>
             <div className="world-drawer__body">
-            {status === 'ready' && (
-              <section className="section home-biomes" id="biomas" aria-labelledby="biomas-title">
-                <div className="container">
-                  <div className="section__head">
-                    <div className="section__intro">
-                      <h2 id="biomas-title">Biomas</h2>
-                      <p className="section__lead">Do subsolo ao céu, cada canto do mundo.</p>
+              {worldOpen && (
+                <Suspense
+                  fallback={
+                    <div className="world-drawer__loading">
+                      <LoadingBlock label="Abrindo o mapa de Terraria…" />
                     </div>
-                  </div>
-                  <BiomeExplorer products={products} />
-                </div>
-              </section>
-            )}
-
-            {status === 'ready' && (
-              <section className="section home-npcs" id="moradores" aria-labelledby="npcs-title">
-                <div className="container">
-                  <div className="section__head">
-                    <div className="section__intro">
-                      <h2 id="npcs-title">Moradores</h2>
-                      <p className="section__lead">Quem vive por aqui e ajuda no acampamento.</p>
-                    </div>
-                  </div>
-                  <NpcRoster />
-                </div>
-              </section>
-            )}
-
-            <section
-              className="section home-creatures"
-              id="criaturas"
-              aria-labelledby="creatures-title"
-            >
-              <div className="container">
-                <div className="section__head">
-                  <div className="section__intro">
-                    <h2 id="creatures-title">Criaturas</h2>
-                    <p className="section__lead">Bichos, monstros e chefes que aparecem pelo caminho.</p>
-                  </div>
-                </div>
-                <CreatureRoster />
-              </div>
-            </section>
-
+                  }
+                >
+                  <WorldExplorer products={products} ready={status === 'ready'} />
+                </Suspense>
+              )}
             </div>
           </details>
         </div>

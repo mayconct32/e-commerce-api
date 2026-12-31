@@ -1448,6 +1448,13 @@
   border-top: 2px solid var(--shadow-hard);
 }
 
+.world-drawer__loading {
+  display: grid;
+  min-height: 12rem;
+  place-items: center;
+  padding: 1.5rem;
+}
+
 .world-drawer__body .section {
   padding-block: clamp(2rem, 4vw, 3rem);
 }
