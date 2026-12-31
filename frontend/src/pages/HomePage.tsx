@@ -175,6 +175,7 @@ export default function HomePage() {
           <div className="section__head">
             <div className="section__intro">
               <h2 id="como-title">Como comprar</h2>
+              <p className="section__lead">Do baú ao pagamento, em três passos.</p>
             </div>
           </div>
 
@@ -182,7 +183,9 @@ export default function HomePage() {
             {STEPS.map((step, index) => (
               <li key={step.title} className="trail-step">
                 <div className="trail-step__marker">
-                  <span className="trail-step__number">{index + 1}</span>
+                  <span className="trail-step__number" aria-hidden="true">
+                    {index + 1}
+                  </span>
                   <span className="trail-step__icon" aria-hidden="true">
                     <Icon name={step.icon} size={22} />
                   </span>
