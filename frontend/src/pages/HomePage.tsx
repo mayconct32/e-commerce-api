@@ -54,7 +54,8 @@ export default function HomePage() {
               <span className="hero__accent">Monte seu saco.</span>
             </h1>
             <p className="hero__lead">
-              Itens de Terraria cadastrados no catálogo para testar o pagamento com Stripe.
+              Do cobre ao lendário: o baú do Mercador está aberto. Encha o saco e pague pelo
+              Stripe.
             </p>
             <div className="hero__actions">
               <Link to="/catalogo" className="btn btn--gold btn--lg">
