@@ -217,7 +217,7 @@ export function HeroWorld() {
   return (
     <div className="hero__world" ref={rootRef}>
       <div className="hero__scene" aria-hidden="true">
-        <BiomeScene biome="forest" sky={sky} />
+        <BiomeScene biome="forest" sky={sky} priority />
       </div>
 
       <div className="hero__ground" aria-hidden="true" />

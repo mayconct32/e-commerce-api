@@ -42,13 +42,19 @@ export function WorldProvider({
   useEffect(() => {
     if (!auto) return;
     let previous = performance.now();
+    // A luz muda em passos de 5 s (a transição visual dura quase o mesmo
+    // tempo), o que mantém o ciclo suave sem re-renderizar a cada segundo.
     const timer = window.setInterval(() => {
       const now = performance.now();
+      if (document.hidden) {
+        previous = now;
+        return;
+      }
       const elapsedSeconds = Math.min((now - previous) / 1000, 10);
       previous = now;
       const deltaHours = (elapsedSeconds * 24) / WORLD_CYCLE_SECONDS;
       setHour((current) => normalizeHour(current + deltaHours));
-    }, 1000);
+    }, 5000);
     return () => window.clearInterval(timer);
   }, [auto]);
 

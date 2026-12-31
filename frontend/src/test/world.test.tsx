@@ -176,11 +176,11 @@ describe('ciclo do mundo e controles acessíveis', () => {
     expect(container.querySelector('.world-clock')).toBeNull();
     expect(screen.queryByRole('slider')).not.toBeInTheDocument();
 
-    now = 1000;
+    now = 5000;
     act(() => {
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(5000);
     });
-    expect(screen.getByTestId('world-probe')).toHaveTextContent('09:36');
+    expect(screen.getByTestId('world-probe')).toHaveTextContent('10:00');
 
     nowSpy.mockRestore();
     vi.useRealTimers();
@@ -196,6 +196,10 @@ describe('ciclo do mundo e controles acessíveis', () => {
     expect(screen.queryByRole('slider')).not.toBeInTheDocument();
     expect(container.querySelector('.world-sky, .world-astro, .hero__astro')).toBeNull();
     const scene = container.querySelector('.biome-scene');
+    const art = container.querySelector('.biome-scene__art');
+    expect(art).toHaveAttribute('src', '/terraria/biomes/forest.png');
+    expect(art).toHaveAttribute('loading', 'eager');
+    expect(art).toHaveAttribute('fetchpriority', 'high');
     expect(scene).toHaveAttribute('data-biome', 'forest');
     expect(scene).toHaveAttribute('data-phase', 'afternoon');
     expect(container.querySelector('.hero__merchant')).toHaveAttribute(
