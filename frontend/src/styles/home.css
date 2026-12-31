@@ -16,7 +16,7 @@
 .hero .hero__world {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: auto;
 }
 
 .hero .hero__world::after {
@@ -156,6 +156,268 @@
   width: clamp(170px, 21vw, 310px);
 }
 
+/* Personagens clicáveis: diálogos e reações */
+.hero .hero__actor {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hero .hero__actor img {
+  pointer-events: none;
+  transition: filter 120ms steps(2, end);
+}
+
+.hero .hero__actor:hover img,
+.hero .hero__actor:focus-visible img {
+  filter: brightness(1.08) drop-shadow(0 0 6px rgba(255, 222, 130, 0.45));
+}
+
+.hero .hero__actor:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.hero .hero__actor--merchant.is-poked,
+.hero .hero__actor--guide.is-poked,
+.hero .hero__actor--nurse.is-poked {
+  animation: hero-actor-nod 520ms steps(3, end) 1;
+}
+
+.hero .hero__actor--bunny.is-poked {
+  animation: hero-bunny-hop 560ms steps(4, end) 1;
+}
+
+.hero .hero__actor--slime.is-poked {
+  animation: hero-slime-bounce 540ms steps(3, end) 1;
+}
+
+.hero .hero__actor--jay.is-poked {
+  animation: hero-jay-flit 620ms steps(4, end) 1;
+}
+
+.hero .hero__actor--chest.is-poked {
+  animation: hero-chest-rattle 520ms steps(4, end) 1;
+}
+
+.hero .hero__actor--torch.is-poked {
+  animation: hero-torch-flare 480ms steps(3, end) 1;
+}
+
+@keyframes hero-actor-nod {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  40% {
+    transform: translateY(-10px) rotate(-2deg);
+  }
+  70% {
+    transform: translateY(0) rotate(2deg);
+  }
+}
+
+@keyframes hero-bunny-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-22px);
+  }
+  58% {
+    transform: translateY(0);
+  }
+  78% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes hero-slime-bounce {
+  0%,
+  100% {
+    transform: scale(1, 1) translateY(0);
+  }
+  30% {
+    transform: scale(1.18, 0.78) translateY(5px);
+  }
+  60% {
+    transform: scale(0.9, 1.12) translateY(-16px);
+  }
+  82% {
+    transform: scale(1.05, 0.95) translateY(0);
+  }
+}
+
+@keyframes hero-jay-flit {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  35% {
+    transform: translate(-10px, -14px) rotate(-8deg);
+  }
+  70% {
+    transform: translate(8px, -8px) rotate(6deg);
+  }
+}
+
+@keyframes hero-chest-rattle {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+  25% {
+    transform: translate(-3px, -2px) rotate(-4deg);
+  }
+  50% {
+    transform: translate(3px, -4px) rotate(4deg);
+  }
+  75% {
+    transform: translate(-2px, 0) rotate(-2deg);
+  }
+}
+
+@keyframes hero-torch-flare {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  35% {
+    transform: scale(1.35) rotate(-4deg);
+  }
+  70% {
+    transform: scale(1.1) rotate(3deg);
+  }
+}
+
+.hero__chest-coins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hero__chest-coins span {
+  position: absolute;
+  left: 50%;
+  bottom: 58%;
+  width: 7px;
+  height: 7px;
+  background-color: var(--gold-400);
+  border: 1px solid #7a4a10;
+  box-shadow: 0 0 6px rgba(255, 212, 94, 0.75);
+  opacity: 0;
+}
+
+.hero .hero__actor--chest.is-poked .hero__chest-coins span {
+  animation: hero-coin-pop 620ms steps(5, end) 1;
+}
+
+.hero__chest-coins span:nth-child(1) {
+  --coin-x: -22px;
+  animation-delay: 30ms;
+}
+
+.hero__chest-coins span:nth-child(2) {
+  --coin-x: -9px;
+  margin-left: -4px;
+  animation-delay: 90ms;
+}
+
+.hero__chest-coins span:nth-child(3) {
+  --coin-x: 6px;
+  margin-left: 2px;
+  animation-delay: 0ms;
+}
+
+.hero__chest-coins span:nth-child(4) {
+  --coin-x: 20px;
+  margin-left: 5px;
+  animation-delay: 120ms;
+}
+
+.hero__chest-coins span:nth-child(5) {
+  --coin-x: 32px;
+  margin-left: -8px;
+  animation-delay: 60ms;
+}
+
+@keyframes hero-coin-pop {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.7);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--coin-x, 0), -46px) scale(1);
+  }
+}
+
+.hero .hero__speech {
+  position: absolute;
+  right: clamp(1rem, 3.5vw, 3.5rem);
+  bottom: calc(48px + var(--hero-actors-height) + 0.9rem);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  max-width: min(310px, 78vw);
+  padding: 0.65rem 0.8rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #f8edd6;
+  background-color: rgba(15, 22, 14, 0.96);
+  border: 2px solid var(--shadow-hard);
+  box-shadow:
+    0 0 0 2px #4b7a35,
+    0 6px 0 rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: hero-speech-pop 180ms steps(2, end) 1;
+}
+
+.hero .hero__speech::after {
+  content: '';
+  position: absolute;
+  right: 30px;
+  bottom: -8px;
+  width: 11px;
+  height: 11px;
+  background-color: rgba(15, 22, 14, 0.96);
+  border-right: 2px solid #050807;
+  border-bottom: 2px solid #050807;
+  transform: rotate(45deg);
+}
+
+.hero .hero__speech-name {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--gold-400);
+}
+
+@keyframes hero-speech-pop {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (max-width: 1120px) {
   .hero .hero__sign {
     width: min(100%, 490px);
@@ -187,7 +449,7 @@
     justify-content: flex-start;
     min-height: 0;
     padding-top: clamp(1.25rem, 3.5vw, 2rem);
-    padding-bottom: calc(var(--hero-actors-height) + 4.5rem);
+    padding-bottom: calc(var(--hero-actors-height) + 8.75rem);
   }
 
   .hero .hero__sign {
@@ -220,7 +482,7 @@
 @media (max-width: 760px) {
   .hero .hero__inner {
     padding-top: clamp(4.35rem, 16vw, 5.25rem);
-    padding-bottom: calc(var(--hero-actors-height) + 4.25rem);
+    padding-bottom: calc(var(--hero-actors-height) + 9rem);
   }
 
   .hero .hero__sign {
@@ -237,6 +499,13 @@
   .hero .hero__actors {
     right: 0.4rem;
     width: min(88vw, 390px);
+  }
+
+  .hero .hero__speech {
+    right: 0.6rem;
+    bottom: calc(48px + var(--hero-actors-height) + 0.65rem);
+    max-width: min(280px, calc(100vw - 1.5rem));
+    font-size: 0.84rem;
   }
 
   .hero .hero__actor--merchant { --actor-w: 26%; }
@@ -256,7 +525,7 @@
 
   .hero .hero__inner {
     padding-top: clamp(4rem, 17vw, 4.9rem);
-    padding-bottom: calc(var(--hero-actors-height) + 4rem);
+    padding-bottom: calc(var(--hero-actors-height) + 8.75rem);
   }
 
   .hero .hero__sign h1 {

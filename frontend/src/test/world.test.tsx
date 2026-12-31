@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -199,6 +199,33 @@ describe('ciclo do mundo e controles acessíveis', () => {
       '/terraria/ui/terraria-logo.png',
     );
     expect(container.querySelector('.hero__merchant-bubble')).toBeNull();
+  });
+
+  it('conversa com os personagens do herói e reage ao clique', async () => {
+    const { container } = render(
+      <WorldProvider initialHour={12} initialAuto={false}>
+        <HeroWorld />
+      </WorldProvider>,
+    );
+
+    const merchantButton = screen.getByRole('button', { name: 'Conversar com o mercador' });
+    await userEvent.click(merchantButton);
+
+    const speech = container.querySelector('.hero__speech');
+    expect(speech).toHaveTextContent('Mercador');
+    await waitFor(() => expect(merchantButton).toHaveClass('is-poked'));
+
+    await userEvent.keyboard('{Escape}');
+    expect(container.querySelector('.hero__speech')).toBeNull();
+
+    const chestButton = screen.getByRole('button', { name: 'Espiar o baú dourado' });
+    await userEvent.click(chestButton);
+    expect(container.querySelector('.hero__speech')).toHaveTextContent('Baú dourado');
+    expect(container.querySelectorAll('.hero__chest-coins span')).toHaveLength(5);
+
+    const bunnyButton = screen.getByRole('button', { name: 'Acariciar o coelho' });
+    await userEvent.click(bunnyButton);
+    expect(container.querySelector('.hero__speech')).toHaveTextContent('Coelho');
   });
 
   it('mantém a cena noturna do herói sem desenhar astros', () => {
