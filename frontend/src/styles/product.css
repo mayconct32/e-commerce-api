@@ -31,10 +31,7 @@
   height: 100%;
   background-color: var(--panel-800);
   border: 2px solid var(--shadow-hard);
-  box-shadow:
-    0 0 0 2px var(--wood-600),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.03),
-    0 5px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: var(--shadow-slot);
   transition:
     transform 110ms steps(2, end),
     box-shadow 110ms steps(2, end);

@@ -80,6 +80,17 @@
   /* Sombras e foco */
   --shadow-hard: #070504;
   --focus-ring: 3px solid var(--sky-500);
+  --shadow-panel: 0 0 0 2px var(--wood-600), inset 0 0 0 2px rgba(255, 255, 255, 0.035),
+    0 6px 0 rgba(0, 0, 0, 0.34);
+  --shadow-panel-flat: 0 0 0 2px var(--wood-700), inset 0 0 0 2px rgba(255, 255, 255, 0.03);
+  --shadow-panel-stone: 0 0 0 2px var(--stone-500), inset 0 0 0 2px rgba(255, 255, 255, 0.05),
+    0 6px 0 rgba(0, 0, 0, 0.34);
+  --shadow-panel-parchment: 0 0 0 2px var(--wood-500),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.45), 0 6px 0 rgba(0, 0, 0, 0.34);
+  --shadow-panel-wood: 0 0 0 2px var(--wood-400), inset 0 0 0 2px rgba(0, 0, 0, 0.25),
+    0 6px 0 rgba(0, 0, 0, 0.34);
+  --shadow-slot: 0 0 0 2px var(--wood-600), inset 0 0 0 2px rgba(255, 255, 255, 0.03),
+    0 5px 0 rgba(0, 0, 0, 0.35);
 
   /* Tipografia */
   --font-display: 'Pixelify Sans', 'Trebuchet MS', sans-serif;

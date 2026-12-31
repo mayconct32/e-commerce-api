@@ -167,24 +167,16 @@
   position: relative;
   background-color: var(--panel-800);
   border: 2px solid var(--shadow-hard);
-  box-shadow:
-    0 0 0 2px var(--wood-600),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.035),
-    0 6px 0 rgba(0, 0, 0, 0.34);
+  box-shadow: var(--shadow-panel);
 }
 
 .panel--flat {
-  box-shadow:
-    0 0 0 2px var(--wood-700),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.03);
+  box-shadow: var(--shadow-panel-flat);
 }
 
 .panel--stone {
   background-color: var(--stone-800);
-  box-shadow:
-    0 0 0 2px var(--stone-500),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.05),
-    0 6px 0 rgba(0, 0, 0, 0.34);
+  box-shadow: var(--shadow-panel-stone);
 }
 
 .panel--parchment {
@@ -192,10 +184,7 @@
   background-color: var(--parchment-100);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='%238a6c42' fill-opacity='.18'%3E%3Crect x='4' y='7' width='2' height='2'/%3E%3Crect x='26' y='18' width='2' height='2'/%3E%3Crect x='14' y='31' width='2' height='2'/%3E%3Crect x='34' y='34' width='2' height='2'/%3E%3C/g%3E%3C/svg%3E");
   border-color: var(--shadow-hard);
-  box-shadow:
-    0 0 0 2px var(--wood-500),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.45),
-    0 6px 0 rgba(0, 0, 0, 0.34);
+  box-shadow: var(--shadow-panel-parchment);
 }
 
 .panel--parchment a:not(.btn) {
@@ -239,10 +228,7 @@
       transparent 2px 58px
     ),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 18px);
-  box-shadow:
-    0 0 0 2px var(--wood-400),
-    inset 0 0 0 2px rgba(0, 0, 0, 0.25),
-    0 6px 0 rgba(0, 0, 0, 0.34);
+  box-shadow: var(--shadow-panel-wood);
 }
 
 .panel__pad {
