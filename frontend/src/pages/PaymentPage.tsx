@@ -13,6 +13,7 @@ import { useToast } from '../context/ToastContext';
 import { useOrder } from '../hooks/useOrder';
 import { useOrderProductNames } from '../hooks/useOrderProductNames';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useRefreshOnVisible } from '../hooks/useRefreshOnVisible';
 import { getErrorMessage } from '../utils/errors';
 import { formatBRL, formatCents, formatDateTime, toCents } from '../utils/format';
 import {
@@ -258,6 +259,10 @@ function PaymentContent({ orderId }: { orderId: number }) {
     setVerifyError(null);
     reload();
   }
+
+  useRefreshOnVisible(handleRefreshOrder, updatedAt, {
+    enabled: orderStatus === 'ready' && !refreshing && !verifying,
+  });
 
   async function handleRegenerate() {
     if (generating || verifying || !order) return;

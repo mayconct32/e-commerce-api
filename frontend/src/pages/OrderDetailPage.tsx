@@ -9,6 +9,7 @@ import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
 import { useOrder } from '../hooks/useOrder';
 import { useOrderProductNames } from '../hooks/useOrderProductNames';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useRefreshOnVisible } from '../hooks/useRefreshOnVisible';
 import { formatBRL, formatCents, formatDateTime, pluralize, toCents } from '../utils/format';
 import {
   isOrderAwaitingPayment,
@@ -303,6 +304,10 @@ export default function OrderDetailPage() {
   const { id: rawId } = useParams();
   const orderId = parseOrderId(rawId);
   const { status, order, error, reload, refreshing, updatedAt, refreshError } = useOrder(orderId);
+
+  useRefreshOnVisible(reload, updatedAt, {
+    enabled: status === 'ready' && !refreshing,
+  });
 
   usePageTitle(
     order

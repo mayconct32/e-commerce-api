@@ -9,6 +9,7 @@ import { Icon } from '../components/ui/Icon';
 import { PageMascot } from '../components/world/PageMascot';
 import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { useRefreshOnVisible } from '../hooks/useRefreshOnVisible';
 import { getErrorMessage } from '../utils/errors';
 import { formatBRL, formatDateTime, pluralize } from '../utils/format';
 import { cachedProductName } from '../utils/orderItems';
@@ -170,6 +171,10 @@ export default function OrdersPage() {
     setMore({ loading: false, error: null });
     setAttempt((value) => value + 1);
   }
+
+  useRefreshOnVisible(handleRefresh, current.updatedAt, {
+    enabled: current.status === 'ready' && !refreshing && !more.loading,
+  });
 
   async function handleLoadMore() {
     if (more.loading || refreshing || current.status !== 'ready') return;
