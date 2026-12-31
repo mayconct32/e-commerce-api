@@ -24,6 +24,13 @@ export const ProductCard = memo(function ProductCard({ product, className, onAdd
   const descriptionId = `product-desc-${product.id}-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const description = product.description?.trim() || 'Sem descrição.';
   const [tooltipDismissed, setTooltipDismissed] = useState(false);
+  const [burst, setBurst] = useState(0);
+
+  function handleQuickAdd() {
+    if (!onAdd) return;
+    onAdd(product);
+    setBurst((value) => value + 1);
+  }
 
   function handleKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') setTooltipDismissed(true);
@@ -68,11 +75,22 @@ export const ProductCard = memo(function ProductCard({ product, className, onAdd
           type="button"
           className="item-slot__quick-add"
           aria-label={`Adicionar ${product.name} ao saco`}
-          onClick={() => onAdd(product)}
+          onClick={handleQuickAdd}
         >
           <Icon name="plus" size={14} />
           <span>Adicionar</span>
         </button>
+      )}
+
+      {onAdd && burst > 0 && (
+        <span className="item-slot__burst" key={burst} aria-hidden="true">
+          <span className="item-slot__burst-gain">+1</span>
+          <span className="item-slot__burst-coin" />
+          <span className="item-slot__burst-coin" />
+          <span className="item-slot__burst-coin" />
+          <span className="item-slot__burst-coin" />
+          <span className="item-slot__burst-coin" />
+        </span>
       )}
 
       <span id={descriptionId} className="sr-only">

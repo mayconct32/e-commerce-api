@@ -61,7 +61,7 @@ export function Header() {
             <Icon name="cart" size={22} />
             <span className="header-cart__label">Carrinho</span>
             {count > 0 && (
-              <span className="header-cart__badge" aria-hidden="true">
+              <span className="header-cart__badge" key={count} aria-hidden="true">
                 {count > 99 ? '99+' : count}
               </span>
             )}

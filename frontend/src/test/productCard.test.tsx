@@ -20,6 +20,8 @@ describe('adição rápida no cartão de produto', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Adicionar Poção de Cura ao saco/i }));
     expect(onAdd).toHaveBeenCalledWith(product);
+    expect(document.querySelector('.item-slot__burst-gain')).toHaveTextContent('+1');
+    expect(document.querySelectorAll('.item-slot__burst-coin')).toHaveLength(5);
   });
 
   it('não renderiza o botão quando onAdd não é informado', () => {

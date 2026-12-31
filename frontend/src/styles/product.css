@@ -394,3 +394,108 @@
     padding-inline: 0.75rem;
   }
 }
+
+
+/* ===== Faíscas ao adicionar rápido ===== */
+.item-slot__burst {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 2.85rem;
+  z-index: 4;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.item-slot__burst-gain {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--gold-200);
+  text-shadow:
+    0 2px 0 var(--shadow-hard),
+    0 0 9px rgba(255, 212, 94, 0.7);
+  white-space: nowrap;
+  opacity: 0;
+  animation: item-burst-gain 720ms steps(5, end) 1 forwards;
+}
+
+.item-slot__burst-coin {
+  position: absolute;
+  right: 16px;
+  bottom: 5px;
+  width: 7px;
+  height: 7px;
+  background-color: var(--gold-400);
+  border: 1px solid #7a4a10;
+  box-shadow: 0 0 6px rgba(255, 212, 94, 0.8);
+  opacity: 0;
+  animation: item-burst-coin 760ms steps(6, end) 1 forwards;
+  animation-delay: var(--burst-delay, 0ms);
+}
+
+.item-slot__burst-coin:nth-child(2) {
+  --burst-x: -26px;
+  --burst-y: -36px;
+  --burst-delay: 0ms;
+}
+
+.item-slot__burst-coin:nth-child(3) {
+  --burst-x: -8px;
+  --burst-y: -48px;
+  --burst-delay: 45ms;
+}
+
+.item-slot__burst-coin:nth-child(4) {
+  --burst-x: 12px;
+  --burst-y: -40px;
+  --burst-delay: 80ms;
+}
+
+.item-slot__burst-coin:nth-child(5) {
+  --burst-x: 28px;
+  --burst-y: -30px;
+  --burst-delay: 30ms;
+}
+
+.item-slot__burst-coin:nth-child(6) {
+  --burst-x: -38px;
+  --burst-y: -24px;
+  --burst-delay: 95ms;
+}
+
+@keyframes item-burst-gain {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.8);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(0) scale(1.06);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-26px) scale(1);
+  }
+}
+
+@keyframes item-burst-coin {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--burst-x, 0), var(--burst-y, -44px)) rotate(180deg);
+  }
+}
