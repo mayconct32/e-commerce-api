@@ -159,10 +159,35 @@ function PaymentContent({ orderId }: { orderId: number }) {
     getStoredPaymentSession(orderId) ? { status: 'ready' } : { status: 'loading' },
   );
   const [verifying, setVerifying] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
   const [verifyError, setVerifyError] = useState<PaymentFailure | null>(null);
   const [verifySuccess, setVerifySuccess] = useState<PaymentVerification | null>(null);
   const autoRequestedRef = useRef(false);
   const mountedRef = useRef(true);
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    },
+    [],
+  );
+
+  async function handleCopyLink(paymentLink: string) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard indisponível');
+      await navigator.clipboard.writeText(paymentLink);
+      setLinkCopied(true);
+      pushToast('Link de pagamento copiado.', { tone: 'success' });
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => setLinkCopied(false), 2500);
+    } catch {
+      pushToast(
+        'Não foi possível copiar automaticamente. Selecione o endereço do link e copie manualmente.',
+        { tone: 'error' },
+      );
+    }
+  }
 
   useEffect(() => {
     mountedRef.current = true;
@@ -591,6 +616,14 @@ function PaymentContent({ orderId }: { orderId: number }) {
                         <Icon name="info" size={14} />
                         <span>Abre em nova aba no domínio do Stripe.</span>
                       </p>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm payment-copy-btn"
+                        onClick={() => void handleCopyLink(validSession.paymentLink)}
+                      >
+                        <Icon name={linkCopied ? 'check' : 'copy'} size={16} />
+                        {linkCopied ? 'Link copiado' : 'Copiar link de pagamento'}
+                      </button>
 
                       <ol className="payment-steps" aria-label="Como pagar e verificar">
                         <li>

@@ -369,4 +369,26 @@ describe('PaymentPage', () => {
     expect(countCalls(fetchSpy, (url) => url.endsWith('/payments/create-link'))).toBe(1);
     expect(getStoredPaymentSession(7)?.providerPaymentLinkId).toBe('plink_novo');
   });
+
+  it('copia o link de pagamento para a área de transferência', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    savePaymentSession(link());
+    const pending = makeOrder({ id: 7, items: [{ product_id: 1, quantity: 2, unit_price: 19.9 }] });
+    mockFetch((url, init) => {
+      if (url.endsWith('/orders/7') && init?.method === 'GET') return jsonResponse(pending);
+      if (url.endsWith('/products/1')) return jsonResponse(makeProduct({ id: 1 }));
+      return errorResponse(500, `rota inesperada: ${url}`);
+    });
+
+    renderPayment(7);
+    const copyButton = await screen.findByRole('button', { name: /Copiar link de pagamento/i });
+    await userEvent.click(copyButton);
+
+    expect(writeText).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_7');
+    expect(await screen.findByRole('button', { name: /Link copiado/i })).toBeInTheDocument();
+  });
 });

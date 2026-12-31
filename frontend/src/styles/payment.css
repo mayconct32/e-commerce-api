@@ -273,3 +273,9 @@
     flex: 1 1 100%;
   }
 }
+
+.payment-copy-btn {
+  justify-content: center;
+  width: 100%;
+  margin-bottom: 0.9rem;
+}
