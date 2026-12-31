@@ -11,6 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { getErrorMessage } from '../../utils/errors';
 import { pluralize } from '../../utils/format';
+import '../../styles/admin.css';
 
 const USERS_PAGE_SIZE = 50;
 

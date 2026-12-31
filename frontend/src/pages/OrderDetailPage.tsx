@@ -14,6 +14,7 @@ import {
   isPaymentConfirmed,
   paymentStatusDisplay,
 } from '../utils/orderStatus';
+import '../styles/orders.css';
 
 function parseOrderId(raw: string | undefined): number | null {
   if (!raw || !/^\d+$/.test(raw)) return null;

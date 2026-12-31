@@ -14,6 +14,7 @@ import {
 } from '../utils/catalogSort';
 import { pluralize } from '../utils/format';
 import { matchesQuery } from '../utils/search';
+import '../styles/catalog.css';
 
 type CatalogParamKey = 'q' | 'ordem';
 

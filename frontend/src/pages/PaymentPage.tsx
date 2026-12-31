@@ -29,6 +29,8 @@ import {
   updateStoredPaymentVerification,
   type StoredPaymentSession,
 } from '../utils/paymentSession';
+import '../styles/orders.css';
+import '../styles/payment.css';
 
 const EMPTY_ORDER_ITEMS: OrderItem[] = [];
 

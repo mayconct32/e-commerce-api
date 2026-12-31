@@ -14,6 +14,7 @@ import { useCart } from '../context/CartContext';
 import { useToast } from '../context/ToastContext';
 import { toOrderItems } from '../utils/cart';
 import { formatBRL, formatCents, pluralize, toCents } from '../utils/format';
+import '../styles/checkout.css';
 
 export default function CheckoutPage() {
   usePageTitle('Checkout');

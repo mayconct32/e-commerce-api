@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { validateEmail, validateFullName } from '../utils/validation';
+import '../styles/auth.css';
 
 interface AccountFieldErrors {
   fullName?: string;

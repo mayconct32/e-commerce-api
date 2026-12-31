@@ -9,6 +9,7 @@ import {
   findReferenceItem,
   REFERENCE_RARITY_LABEL,
 } from '../art/ReferenceItemSprite';
+import '../../styles/product.css';
 
 interface ProductCardProps {
   product: Product;

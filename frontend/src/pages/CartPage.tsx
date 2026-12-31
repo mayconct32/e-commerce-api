@@ -20,6 +20,7 @@ import {
 import { formatBRL, formatCents, pluralize, toCents } from '../utils/format';
 import { getPriceBand } from '../utils/priceBand';
 import { buildLoginUrl, buildRegisterUrl } from '../utils/redirect';
+import '../styles/cart.css';
 
 interface CartItemRowProps {
   item: CartItem;

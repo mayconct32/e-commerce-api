@@ -19,6 +19,7 @@ import { useConfirmDialog } from '../../hooks/useConfirmDialog';
 import { usePageTitle } from '../../hooks/usePageTitle';
 import { getErrorMessage } from '../../utils/errors';
 import { formatBRL, pluralize } from '../../utils/format';
+import '../../styles/admin.css';
 
 const PAGE_SIZE = 20;
 

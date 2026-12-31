@@ -10,6 +10,7 @@ import { LoadingBlock } from '../components/ui/PixelLoader';
 import { useCart } from '../context/CartContext';
 import { useActiveCatalog } from '../hooks/useActiveCatalog';
 import { usePageTitle } from '../hooks/usePageTitle';
+import '../styles/home.css';
 
 const STEPS = [
   {

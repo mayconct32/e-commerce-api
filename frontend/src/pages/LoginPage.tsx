@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { buildRegisterUrl, getSafeRedirect } from '../utils/redirect';
 import { firstName, validateEmail } from '../utils/validation';
+import '../styles/auth.css';
 
 function resolveTargetRedirect(raw: string | null): string {
   const safe = getSafeRedirect(raw, '/');

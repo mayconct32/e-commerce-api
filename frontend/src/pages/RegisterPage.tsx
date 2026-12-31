@@ -16,6 +16,7 @@ import {
   validateFullName,
   validatePassword,
 } from '../utils/validation';
+import '../styles/auth.css';
 
 interface RegisterFieldErrors {
   fullName?: string;

@@ -16,6 +16,7 @@ import { MAX_ITEM_QUANTITY, MIN_ITEM_QUANTITY } from '../utils/cart';
 import { cartFailureMessage } from '../utils/cartMessages';
 import { formatBRL, formatDate } from '../utils/format';
 import { getPriceBand } from '../utils/priceBand';
+import '../styles/product-detail.css';
 
 function parseProductId(raw: string | undefined): number | null {
   if (!raw || !/^\d+$/.test(raw)) return null;

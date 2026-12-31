@@ -12,6 +12,7 @@ import { getErrorMessage } from '../utils/errors';
 import { formatBRL, formatDateTime, pluralize } from '../utils/format';
 import { cachedProductName } from '../utils/orderItems';
 import { isOrderAwaitingPayment } from '../utils/orderStatus';
+import '../styles/orders.css';
 
 const ORDERS_PAGE_SIZE = 50;
 
