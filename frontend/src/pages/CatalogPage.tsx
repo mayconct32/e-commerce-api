@@ -19,7 +19,10 @@ import '../styles/catalog.css';
 type CatalogParamKey = 'q' | 'ordem';
 
 export default function CatalogPage() {
-  usePageTitle('Catálogo');
+  usePageTitle(
+    'Catálogo',
+    'Explore itens, equipamentos e suprimentos do baú de relíquias com busca e ordenação.',
+  );
   const { status, catalog, error, loadingMore, reload, loadMore } = useActiveCatalog();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement>(null);

@@ -239,13 +239,46 @@ export default function ProductDetailPage() {
   const productId = parseProductId(id);
   const { status, product, error, retry } = useProduct(productId);
 
+  const pageDescription =
+    status === 'ready' && product
+      ? product.description?.trim() ||
+        `Compre ${product.name} no Empório do Mercador por ${formatBRL(product.price)}.`
+      : undefined;
   usePageTitle(
     status === 'ready' && product
       ? product.name
       : status === 'not-found'
         ? 'Item não encontrado'
         : 'Produto',
+    pageDescription,
   );
+
+  useEffect(() => {
+    if (status !== 'ready' || !product) return;
+    const script = document.createElement('script');
+    script.type = 'application/ld+json';
+    script.id = 'product-jsonld';
+    script.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: product.description?.trim() || undefined,
+      sku: String(product.id),
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'BRL',
+        price: product.price.toFixed(2),
+        availability: product.is_active
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+        url: `${window.location.origin}/produto/${product.id}`,
+      },
+    });
+    document.head.appendChild(script);
+    return () => {
+      script.remove();
+    };
+  }, [product, status]);
 
   return (
     <div className="page-shell product-page">
