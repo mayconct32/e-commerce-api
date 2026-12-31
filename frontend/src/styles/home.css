@@ -824,3 +824,13 @@
     width: 100%;
   }
 }
+
+/* Seções abaixo da dobra: o navegador adia layout/pintura até a rolagem. */
+.home-vault,
+.home-biomes,
+.home-npcs,
+.home-creatures,
+.home-how {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}
