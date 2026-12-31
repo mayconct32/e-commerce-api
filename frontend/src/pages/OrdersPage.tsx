@@ -71,7 +71,7 @@ function OrderCard({ order }: { order: Order }) {
       <footer className="order-card__foot">
         <p className="order-card__total">
           <span className="order-card__total-label">
-            Total oficial · {units} {pluralize(units, 'unidade', 'unidades')}
+            Total do pedido · {units} {pluralize(units, 'unidade', 'unidades')}
           </span>
           <span className="coin-price order-card__price">
             <Icon name="coin" size={16} className="coin-price__icon" />
@@ -216,7 +216,7 @@ export default function OrdersPage() {
         <header className="page-title-block page-title-block--mascot">
           <div className="page-title-block__text">
             <h1>Meus pedidos</h1>
-            <p>O pagamento não é consultado automaticamente. Use “Atualizar pedidos”.</p>
+            <p>Pagou agora? Use “Atualizar pedidos” para ver o status mais recente.</p>
           </div>
           <PageMascot npc="tavernkeep" />
         </header>
@@ -286,8 +286,8 @@ export default function OrdersPage() {
               <div className="orders-bar__info">
                 <p>
                   {current.orders.length}{' '}
-                  {pluralize(current.orders.length, 'pedido listado', 'pedidos listados')}. O
-                  pagamento pode levar alguns instantes para aparecer após a verificação.
+                  {pluralize(current.orders.length, 'pedido listado', 'pedidos listados')}. Se o
+                  pagamento acabou de cair, toque em “Atualizar pedidos”.
                 </p>
                 <UpdatedStamp updatedAt={current.updatedAt} />
               </div>
@@ -323,8 +323,7 @@ export default function OrdersPage() {
             <p className="orders-cache-note">
               <Icon name="info" size={15} />
               <span>
-                Nomes dos itens vêm do cache local do catálogo; códigos aparecem quando o nome
-                não está disponível.
+                Quando o nome de um item não está no catálogo, mostramos o código dele.
               </span>
             </p>
 

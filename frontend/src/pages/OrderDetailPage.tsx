@@ -56,8 +56,8 @@ function OrderDetailContent({
           <p className="eyebrow">Recibo do empório</p>
           <h1>Pedido #{order.id}</h1>
           <p>
-            Feito em {formatDateTime(order.created_at)}. Confira os itens registrados e o total
-            oficial calculado pelo servidor.
+            Feito em {formatDateTime(order.created_at)}. Estes são os itens e o total
+            registrados no pedido.
           </p>
           <div className="order-detail__badges">
             <OrderStatusBadges order={order} />
@@ -127,10 +127,8 @@ function OrderDetailContent({
               <Icon name="info" size={15} />
               <span>
                 {unresolvedCount === 1
-                  ? 'Um item não teve o nome encontrado no cache local nem nas consultas extras limitadas'
-                  : `${unresolvedCount} itens não tiveram o nome encontrado no cache local nem nas consultas extras limitadas`}
-                ; {unresolvedCount === 1 ? 'ele segue' : 'eles seguem'} identificado
-                {unresolvedCount === 1 ? '' : 's'} pelo código do produto.
+                  ? 'Um item não teve o nome encontrado no catálogo; ele aparece pelo código.'
+                  : `${unresolvedCount} itens não tiveram os nomes encontrados no catálogo; eles aparecem pelo código.`}
               </span>
             </p>
           )}
@@ -174,9 +172,8 @@ function OrderDetailContent({
           <p className="order-panel__note">
             <Icon name="info" size={15} />
             <span>
-              Os preços unitários são os registrados no momento do pedido. A API não guarda nome
-              nem imagem dos produtos no pedido; esta tela usa o cache do catálogo e, no máximo,
-              quatro consultas extras para completar os nomes.
+              Os preços são os do momento do pedido. Nomes e imagens vêm do catálogo atual;
+              quando um nome não está disponível, mostramos o código do produto.
             </span>
           </p>
         </section>
@@ -192,7 +189,7 @@ function OrderDetailContent({
               </span>
               <div className="alert__body">
                 <span className="alert__title">Pagamento confirmado</span>
-                O pagamento deste pedido foi confirmado pelo servidor.
+                O pagamento foi confirmado.
               </div>
             </div>
           ) : cancelled ? (
@@ -223,8 +220,8 @@ function OrderDetailContent({
               </span>
               <div className="alert__body">
                 <span className="alert__title">Aguardando pagamento</span>
-                O pedido ainda não está pago. Abra a página de pagamento para gerar o link do
-                Stripe e, depois de pagar, verificar manualmente.
+                Ainda falta pagar. Abra o pagamento para gerar o link do Stripe e, depois de
+                pagar, confirme por aqui.
               </div>
             </div>
           ) : (
@@ -234,7 +231,7 @@ function OrderDetailContent({
               </span>
               <div className="alert__body">
                 <span className="alert__title">{paymentStatus.label}</span>
-                Use “Atualizar pedido” para consultar novamente o estado no servidor.
+                Use “Atualizar pedido” para buscar o estado mais recente.
               </div>
             </div>
           )}
@@ -263,14 +260,14 @@ function OrderDetailContent({
           </dl>
 
           <div className="order-summary__total">
-            <span className="order-summary__total-label">Total oficial</span>
+            <span className="order-summary__total-label">Total do pedido</span>
             <span className="coin-price order-summary__price">
               <Icon name="coin" size={18} className="coin-price__icon" />
               <span className="coin-price__value">{formatBRL(order.total)}</span>
             </span>
           </div>
           <p className="order-summary__note">
-            O total oficial foi calculado pelo servidor com os preços do momento do pedido.
+            O total foi calculado com os preços do momento do pedido.
           </p>
 
           <div className="order-summary__actions">
@@ -361,7 +358,7 @@ export default function OrderDetailPage() {
             <p className="state-panel__text">
               {orderId === null
                 ? 'O código do pedido não é válido. Confira o endereço ou abra seus pedidos.'
-                : 'A API não encontrou este pedido na sua conta. Ele pode ter sido removido ou pertencer a outro usuário.'}
+                : 'Não encontramos este pedido na sua conta. Ele pode ter sido removido ou pertencer a outra conta.'}
             </p>
             <div className="state-panel__actions">
               <Link to="/pedidos" className="btn btn--gold">

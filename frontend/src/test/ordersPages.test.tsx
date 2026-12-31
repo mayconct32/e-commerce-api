@@ -209,7 +209,7 @@ describe('OrderDetailPage', () => {
     mockFetch(() => errorResponse(404, 'order not found'));
     renderOrders('/pedidos/999');
     expect(
-      await screen.findByText(/A API não encontrou este pedido na sua conta/i),
+      await screen.findByText(/Não encontramos este pedido na sua conta/i),
     ).toBeInTheDocument();
   });
 });

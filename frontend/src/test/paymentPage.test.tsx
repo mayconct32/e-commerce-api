@@ -121,8 +121,7 @@ describe('PaymentPage', () => {
       amount: 39.8,
     });
 
-    expect(screen.getByText(/A API envia o retorno do Stripe/i)).toBeInTheDocument();
-    expect(screen.getByText('/api/v1/payments/success')).toBeInTheDocument();
+    expect(screen.getByText(/Depois de pagar, volte para esta página/i)).toBeInTheDocument();
     expect(countCalls(fetchSpy, (url) => url.endsWith('/payments/verify'))).toBe(0);
     expect(screen.queryByText('Pagamento confirmado')).not.toBeInTheDocument();
 
@@ -239,7 +238,7 @@ describe('PaymentPage', () => {
       await screen.findByText('Não foi possível gerar o link de pagamento'),
     ).toBeInTheDocument();
     expect(screen.getByText(/Muitas requisições em pouco tempo/i)).toBeInTheDocument();
-    expect(screen.getByText(/6 requisições por minuto/i)).toBeInTheDocument();
+    expect(screen.getByText(/6 tentativas por minuto/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tentar gerar link novamente' })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Atualizar pedido/i })).toBeEnabled();
 
@@ -276,7 +275,7 @@ describe('PaymentPage', () => {
     renderPayment(7);
 
     expect(await screen.findByText('Este pedido já foi pago.')).toBeInTheDocument();
-    expect(screen.getByText(/Atualize o pedido para ver o estado atualizado/i)).toBeInTheDocument();
+    expect(screen.getByText(/Atualize o pedido para ver o estado mais recente/i)).toBeInTheDocument();
     expect(countCalls(fetchSpy, (url) => url.endsWith('/payments/create-link'))).toBe(1);
 
     await userEvent.click(screen.getByRole('button', { name: 'Atualizar pedido' }));

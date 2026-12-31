@@ -73,23 +73,23 @@ function describePaymentFailure(error: unknown, fallback: string): PaymentFailur
 
 function linkFailureHint(failure: PaymentFailure): string | null {
   if (failure.statusCode === 429) {
-    return 'A API aceita 6 requisições por minuto nesta rota. Aguarde antes de tentar de novo.';
+    return 'Limite de 6 tentativas por minuto. Espere um pouco e tente de novo.';
   }
   if (failure.rawMessage === 'order is already paid') {
-    return 'Atualize o pedido para ver o estado atualizado antes de tentar novamente.';
+    return 'Atualize o pedido para ver o estado mais recente e tente de novo.';
   }
   if (failure.rawMessage === 'payment is being processed') {
     return 'Aguarde alguns instantes antes de tentar gerar o link novamente.';
   }
   if (failure.statusCode === 502) {
-    return 'O Stripe não respondeu ao servidor. Tente novamente em instantes.';
+    return 'O Stripe não respondeu. Tente novamente em instantes.';
   }
   return null;
 }
 
 function verifyFailureHint(failure: PaymentFailure): string | null {
   if (failure.statusCode === 429) {
-    return 'O limite é de 6 requisições por minuto nesta rota. Aguarde antes de verificar novamente.';
+    return 'Limite de 6 verificações por minuto. Espere um pouco e tente de novo.';
   }
   if (
     failure.rawMessage === 'payment link expired or cancelled' ||
@@ -98,7 +98,7 @@ function verifyFailureHint(failure: PaymentFailure): string | null {
     return 'Gere um novo link de pagamento, conclua o pagamento e verifique de novo.';
   }
   if (failure.rawMessage === 'order is already paid') {
-    return 'Atualize o pedido para ver o estado atualizado.';
+    return 'Atualize o pedido para ver o estado mais recente.';
   }
   if (failure.rawMessage === 'payment not completed') {
     return 'Se você acabou de pagar, aguarde alguns instantes e verifique novamente.';
@@ -107,7 +107,7 @@ function verifyFailureHint(failure: PaymentFailure): string | null {
     return 'Aguarde um pouco antes de verificar novamente.';
   }
   if (failure.statusCode === 502) {
-    return 'O Stripe não respondeu à verificação. Aguarde e tente novamente.';
+    return 'O Stripe não respondeu à verificação. Tente novamente em instantes.';
   }
   return null;
 }
@@ -332,8 +332,8 @@ function PaymentContent({ orderId }: { orderId: number }) {
           <div className="page-title-block__text">
             <h1>Pagamento do pedido #{orderId}</h1>
             <p>
-              Gere ou reabra o link do Stripe Checkout e, depois de pagar, volte para verificar
-              manualmente. A verificação não é automática ao carregar a página.
+              Pague pelo Stripe Checkout e volte para confirmar. A confirmação acontece no botão
+              “Verificar pagamento”.
             </p>
           </div>
           <PageMascot npc="merchant" />
@@ -346,7 +346,7 @@ function PaymentContent({ orderId }: { orderId: number }) {
             </span>
             <div className="alert__body">
               <span className="alert__title">Pagamento confirmado</span>
-              O servidor confirmou o pagamento do pedido #{orderId}. Pedido:{' '}
+              O pagamento do pedido #{orderId} foi confirmado. Pedido:{' '}
               {orderStatusDisplay(verifySuccess.order_status).label.toLowerCase()}. Pagamento:{' '}
               {paymentStatusDisplay(verifySuccess.payment_status).label.toLowerCase()}.
             </div>
@@ -386,7 +386,7 @@ function PaymentContent({ orderId }: { orderId: number }) {
               Pedido não encontrado
             </h2>
             <p className="state-panel__text">
-              A API não encontrou o pedido #{orderId} na sua conta. Confira o endereço ou abra o
+              Não encontramos o pedido #{orderId} na sua conta. Confira o endereço ou abra o
               pagamento a partir de “Meus pedidos”.
             </p>
             <div className="state-panel__actions">
@@ -450,10 +450,9 @@ function PaymentContent({ orderId }: { orderId: number }) {
                   <Icon name="info" size={15} />
                   <span>
                     {unresolvedCount === 1
-                      ? 'Um item não teve o nome encontrado no cache local nem nas consultas extras limitadas'
-                      : `${unresolvedCount} itens não tiveram o nome encontrado no cache local nem nas consultas extras limitadas`}
-                    ; os itens seguem identificados pelo código do produto. Abra os detalhes do
-                    pedido para consultar novamente.
+                      ? 'Um item não teve o nome encontrado no catálogo; ele aparece pelo código.'
+                      : `${unresolvedCount} itens não tiveram os nomes encontrados no catálogo; eles aparecem pelo código.`}
+                    Abra os detalhes do pedido para consultar os nomes novamente.
                   </span>
                 </p>
               )}
@@ -492,7 +491,7 @@ function PaymentContent({ orderId }: { orderId: number }) {
 
               <div className="payment-order-panel__foot">
                 <div>
-                  <span className="payment-order-panel__total-label">Total oficial</span>
+                  <span className="payment-order-panel__total-label">Total do pedido</span>
                   <span className="coin-price payment-order-panel__price">
                     <Icon name="coin" size={18} className="coin-price__icon" />
                     <span className="coin-price__value">{formatBRL(order.total)}</span>
@@ -519,13 +518,12 @@ function PaymentContent({ orderId }: { orderId: number }) {
                     </span>
                     <div className="alert__body">
                       <span className="alert__title">Pedido pago</span>
-                      O pagamento deste pedido foi confirmado pelo servidor. Não é preciso gerar
-                      outro link.
+                      O pagamento foi confirmado. Não é preciso gerar outro link.
                     </div>
                   </div>
                   <p className="payment-paid__text">
                     {order && order.status === 'CONFIRMED' && order.payment_status === 'PAID'
-                      ? 'O pedido está confirmado e o pagamento registrado como pago.'
+                      ? 'Pedido confirmado e pagamento registrado.'
                       : 'Atualize os detalhes do pedido para conferir os estados mais recentes.'}
                   </p>
                   <div className="payment-actions">
@@ -568,8 +566,8 @@ function PaymentContent({ orderId }: { orderId: number }) {
                 <>
                   <h2 id="payment-panel-title">Finalizar no Stripe</h2>
                   <p className="payment-panel__lead">
-                    O pedido está aguardando pagamento. O link é criado pelo servidor no Stripe
-                    Checkout e o valor oficial é {formatBRL(order.total)}.
+                    O pedido ainda está aguardando pagamento. O valor é{' '}
+                    {formatBRL(order.total)} e o link é do Stripe Checkout.
                   </p>
 
                   {(linkState.status === 'loading' ||
@@ -578,8 +576,8 @@ function PaymentContent({ orderId }: { orderId: number }) {
                       <PixelLoader label="Preparando link de pagamento" />
                       <p className="payment-loading__title">Preparando link…</p>
                       <p className="payment-loading__text">
-                        O servidor consulta o Stripe para criar ou reaproveitar o link deste
-                        pedido. Isso pode levar alguns segundos.
+                        Estamos falando com o Stripe para preparar o link. Pode levar alguns
+                        segundos.
                       </p>
                     </div>
                   )}
@@ -665,8 +663,8 @@ function PaymentContent({ orderId }: { orderId: number }) {
                             1
                           </span>
                           <span>
-                            <strong>Conclua o pagamento no Stripe Checkout</strong> com o valor
-                            oficial de {formatBRL(order.total)}.
+                            <strong>Pague no Stripe Checkout</strong> com o valor de{' '}
+                            {formatBRL(order.total)}.
                           </span>
                         </li>
                         <li>
@@ -674,11 +672,8 @@ function PaymentContent({ orderId }: { orderId: number }) {
                             2
                           </span>
                           <span>
-                            <strong>Volte manualmente para este pedido.</strong> A API envia o
-                            retorno do Stripe para endpoints JSON do backend (
-                            <code>/api/v1/payments/success</code> ou{' '}
-                            <code>/api/v1/payments/failed</code>), não para esta tela. Use “Meus
-                            pedidos” ou o endereço desta página para voltar.
+                            <strong>Depois de pagar, volte para esta página.</strong> Se fechar a
+                            aba, abra o pedido de novo em “Meus pedidos”.
                           </span>
                         </li>
                         <li>
@@ -686,9 +681,8 @@ function PaymentContent({ orderId }: { orderId: number }) {
                             3
                           </span>
                           <span>
-                            <strong>Verifique o pagamento abaixo.</strong> A verificação é manual
-                            e não acontece ao recarregar; o webhook do Stripe também pode
-                            confirmar o pedido no servidor.
+                            <strong>Toque em “Verificar pagamento”.</strong> A confirmação é
+                            manual: não acontece sozinha ao recarregar.
                           </span>
                         </li>
                       </ol>
@@ -736,8 +730,7 @@ function PaymentContent({ orderId }: { orderId: number }) {
                       <p id="payment-verify-note" className="payment-verify-note">
                         <Icon name="info" size={14} />
                         <span>
-                          Use depois de concluir no Stripe. O servidor consulta o pagamento e
-                          atualiza o pedido e o pagamento.
+                          Use depois de pagar. Vamos consultar o Stripe e atualizar o pedido.
                         </span>
                       </p>
 
@@ -767,8 +760,8 @@ function PaymentContent({ orderId }: { orderId: number }) {
                         </button>
                       </div>
                       <p className="payment-panel__note">
-                        Gere um novo link se o anterior tiver expirado ou sido cancelado. O
-                        servidor reaproveita um link ainda aberto quando possível.
+                        Se o link anterior expirou ou foi cancelado, gere outro. Quando ainda dá,
+                        reaproveitamos o mesmo link.
                       </p>
                     </>
                   )}
@@ -785,8 +778,8 @@ function PaymentContent({ orderId }: { orderId: number }) {
                       <span className="alert__title">
                         {orderDisplay?.label} · {paymentDisplay?.label}
                       </span>
-                      Este pedido não está aguardando um novo pagamento. Atualize o pedido ou
-                      confira os detalhes para ver o estado mais recente.
+                      Este pedido não está aguardando pagamento. Atualize ou abra os detalhes
+                      para ver o estado mais recente.
                     </div>
                   </div>
                   <div className="payment-actions">
