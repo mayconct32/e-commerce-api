@@ -38,10 +38,12 @@ describe('trilha sonora de Terraria', () => {
     expect(audio.getAttribute('src')).toBe('/terraria/audio/journeys-beginning.ogg');
     expect(await screen.findByRole('button', { name: 'Parar música' })).toBeInTheDocument();
     expect(screen.getByText('O Início da Jornada')).toBeInTheDocument();
+    expect(container.querySelectorAll('.music-player__eq span')).toHaveLength(4);
 
     await userEvent.click(screen.getByRole('button', { name: 'Parar música' }));
     expect(pause).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Tocar música' })).toBeInTheDocument();
+    expect(container.querySelector('.music-player__eq')).toBeNull();
 
     fireEvent.pointerDown(document.body);
     expect(play).toHaveBeenCalledTimes(1);

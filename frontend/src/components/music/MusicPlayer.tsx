@@ -18,6 +18,14 @@ export function MusicPlayer() {
         </button>
 
         <div className="music-player__now">
+          {isPlaying && (
+            <span className="music-player__eq" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+          )}
           <strong>{track.title}</strong>
         </div>
 
