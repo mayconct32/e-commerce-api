@@ -26,9 +26,11 @@
 }
 
 .item-slot__card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
+  overflow: hidden;
   background-color: var(--panel-800);
   border: 2px solid var(--shadow-hard);
   box-shadow: var(--shadow-slot);
@@ -497,5 +499,60 @@
   100% {
     opacity: 0;
     transform: translate(var(--burst-x, 0), var(--burst-y, -44px)) rotate(180deg);
+  }
+}
+
+
+/* ===== Brilho das raridades épica e lendária ===== */
+.item-slot.rarity--epic .item-slot__card::after,
+.item-slot.rarity--legendary .item-slot__card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transform: translateX(-120%);
+  animation: item-rarity-sheen 6.5s steps(14, end) infinite;
+}
+
+.item-slot.rarity--epic .item-slot__card::after {
+  background: linear-gradient(115deg, transparent 38%, rgba(197, 139, 245, 0.17) 48%, transparent 58%);
+}
+
+.item-slot.rarity--legendary .item-slot__card::after {
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 220, 120, 0.24) 48%, transparent 58%);
+}
+
+.item-slot.rarity--legendary .item-slot__art::before {
+  border-color: rgba(255, 212, 94, 0.34);
+  animation: item-legendary-glow 3.4s steps(2, end) infinite;
+}
+
+.item-slot.rarity--legendary .item-slot__name {
+  text-shadow: 0 0 10px rgba(255, 212, 94, 0.25);
+}
+
+.item-slot.rarity--epic .item-slot__name {
+  text-shadow: 0 0 10px rgba(197, 139, 245, 0.22);
+}
+
+@keyframes item-rarity-sheen {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  85%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes item-legendary-glow {
+  0%,
+  100% {
+    box-shadow: inset 0 0 0 rgba(255, 212, 94, 0);
+  }
+  50% {
+    box-shadow: inset 0 0 18px rgba(255, 212, 94, 0.22);
   }
 }

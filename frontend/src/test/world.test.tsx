@@ -199,6 +199,7 @@ describe('ciclo do mundo e controles acessíveis', () => {
       '/terraria/ui/terraria-logo.png',
     );
     expect(container.querySelector('.hero__merchant-bubble')).toBeNull();
+    expect(container.querySelectorAll('.hero__leaves span')).toHaveLength(5);
   });
 
   it('conversa com os personagens do herói e reage ao clique', async () => {

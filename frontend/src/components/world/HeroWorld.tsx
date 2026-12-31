@@ -273,6 +273,14 @@ export function HeroWorld() {
         <span />
       </div>
 
+      <div className="hero__leaves" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+
       <img
         className="hero__logo"
         src="/terraria/ui/terraria-logo.png"
