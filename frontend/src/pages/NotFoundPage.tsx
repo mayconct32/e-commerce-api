@@ -18,7 +18,7 @@ export default function NotFoundPage() {
           </div>
           <h1 className="state-panel__title">Página não encontrada</h1>
           <p className="state-panel__text">
-            O endereço não existe ou o item saiu do catálogo.
+            Esse caminho não leva a lugar nenhum — ou o item saiu do catálogo.
           </p>
           <div className="state-panel__actions">
             <Link to="/" className="btn btn--gold">

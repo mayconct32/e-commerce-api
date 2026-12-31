@@ -301,21 +301,21 @@ function CartContents() {
 
           <p className="cart-summary__note">
             <Icon name="info" size={15} />
-            <span>Preços confirmados ao criar o pedido.</span>
+            <span>O total é confirmado de novo ao criar o pedido.</span>
           </p>
 
           {catalogStatus === 'loading' && (
             <p className="cart-summary__sync">
-              <PixelLoader label="Conferindo preços atuais no catálogo" />
-              Conferindo preços atuais no catálogo…
+              <PixelLoader label="Conferindo preços" />
+              Conferindo os preços de agora…
             </p>
           )}
           {catalogStatus === 'error' && (
             <div className="cart-summary__sync cart-summary__sync--error" role="status">
               <Icon name="alert" size={15} />
               <span>
-                Não foi possível conferir os preços atuais no catálogo
-                {catalogError ? `: ${catalogError}` : '.'} O total será confirmado ao criar o
+                Não foi possível conferir os preços de agora
+                {catalogError ? `: ${catalogError}` : '.'} O total é recalculado ao criar o
                 pedido.
               </span>
               <button
@@ -332,12 +332,12 @@ function CartContents() {
             {isAuthenticated ? (
               <>
                 <Link to="/checkout" className="btn btn--gold btn--lg btn--block">
-                  Ir para o checkout
+                  Fechar pedido
                   <Icon name="arrowRight" size={18} />
                 </Link>
                 <p className="cart-summary__secure">
                   <Icon name="lock" size={14} />
-                  Pagamento com Stripe na próxima etapa.
+                  O pagamento acontece no Stripe, na próxima etapa.
                 </p>
               </>
             ) : (
@@ -347,15 +347,15 @@ function CartContents() {
                     <Icon name="info" size={18} />
                   </span>
                   <div className="alert__body">
-                    <span className="alert__title">Entre para finalizar</span>
-                    O checkout exige login. O saco fica salvo neste navegador.
+                    <span className="alert__title">Entre para fechar o pedido</span>
+                    O saco fica guardado neste navegador.
                   </div>
                 </div>
                 <Link
                   to={buildLoginUrl('/checkout')}
                   className="btn btn--gold btn--lg btn--block"
                 >
-                  Entrar e finalizar compra
+                  Entrar e fechar pedido
                   <Icon name="arrowRight" size={18} />
                 </Link>
                 <Link to={buildRegisterUrl('/checkout')} className="btn btn--wood btn--block">
@@ -376,7 +376,7 @@ function CartContents() {
 }
 
 export default function CartPage() {
-  usePageTitle('Carrinho');
+  usePageTitle('Seu saco');
   const { items } = useCart();
 
   return (
@@ -387,13 +387,13 @@ export default function CartPage() {
           <span aria-hidden="true">›</span>
           <Link to="/catalogo">Catálogo</Link>
           <span aria-hidden="true">›</span>
-          <span aria-current="page">Carrinho</span>
+          <span aria-current="page">Saco</span>
         </nav>
 
         <header className="page-title-block page-title-block--mascot">
           <div className="page-title-block__text">
             <h1>Seu saco</h1>
-            <p>Revise os itens e siga para o checkout.</p>
+            <p>Dê uma olhada no que já está no saco antes de fechar o pedido.</p>
           </div>
           <PageMascot npc="guide" />
         </header>
@@ -407,7 +407,7 @@ export default function CartPage() {
               Seu saco está vazio
             </h2>
             <p className="state-panel__text">
-              Nenhum item guardado neste navegador.
+              O saco ainda está vazio. Escolha algumas relíquias no catálogo.
             </p>
             <div className="state-panel__actions">
               <Link to="/catalogo" className="btn btn--gold btn--lg">

@@ -30,7 +30,7 @@ export default function CatalogPage() {
   const quickAdd = useQuickAdd();
   usePageTitle(
     'Catálogo',
-    'Explore itens, equipamentos e suprimentos do baú de relíquias com busca e ordenação.',
+    'Itens do baú do Mercador: busque por nome, filtre por preço ou raridade e monte seu saco.',
   );
   const { status, catalog, error, loadingMore, reload, loadMore } = useActiveCatalog();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -125,7 +125,7 @@ export default function CatalogPage() {
         <header className="page-title-block page-title-block--mascot">
           <div className="page-title-block__text">
             <h1>Catálogo</h1>
-            <p>Itens do baú de relíquias disponíveis para compra.</p>
+            <p>O baú está aberto. Busque pelo nome, filtre por preço ou raridade e escolha o que levar.</p>
           </div>
           <PageMascot npc="merchant" />
         </header>
@@ -275,7 +275,7 @@ export default function CatalogPage() {
                 </span>
                 <h2 className="state-panel__title">Catálogo vazio</h2>
                 <p className="state-panel__text">
-                  Nenhum produto ativo. Atualize para tentar novamente.
+                  O baú está vazio por enquanto. Atualize para ver se chegou algo novo.
                 </p>
                 <div className="state-panel__actions">
                   <button type="button" className="btn btn--wood" onClick={reload}>

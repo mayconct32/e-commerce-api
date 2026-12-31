@@ -106,7 +106,7 @@ describe('CheckoutPage', () => {
 
     expect(await screen.findByText('Revise os itens antes de confirmar')).toBeInTheDocument();
     expect(screen.getAllByText(/Relíquia Perdida/).length).toBeGreaterThan(0);
-    expect(screen.getByText(/não aparece mais entre os produtos ativos/i)).toBeInTheDocument();
+    expect(screen.getByText(/não está mais disponível no catálogo/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Confirmar pedido/i })).toBeDisabled();
     expect(countCalls(fetchSpy, (_url, init) => init?.method === 'POST')).toBe(0);
   });

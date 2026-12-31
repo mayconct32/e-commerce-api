@@ -37,7 +37,7 @@ export function AuthAside({
       <ul className="auth-aside__list">
         <li>
           <Icon name="cart" size={18} />
-          <strong>Saco salvo neste navegador</strong>
+          <strong>Saco guardado neste navegador</strong>
         </li>
         <li>
           <Icon name="package" size={18} />
@@ -45,7 +45,7 @@ export function AuthAside({
         </li>
         <li>
           <Icon name="shield" size={18} />
-          <strong>Pagamento via Stripe</strong>
+          <strong>Pagamento pelo Stripe</strong>
         </li>
       </ul>
     </aside>

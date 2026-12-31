@@ -16,7 +16,7 @@ export function Footer() {
             <Link to="/" className="brand-link" aria-label="Empório do Mercador, página inicial">
               <Logo />
             </Link>
-            <p>Catálogo de fã para testar o pagamento com Stripe.</p>
+            <p>Relíquias de Terraria para encher o saco, com pagamento pelo Stripe.</p>
           </div>
 
           <nav aria-label="Navegação do rodapé">
@@ -29,7 +29,7 @@ export function Footer() {
                 <Link to="/catalogo">Catálogo</Link>
               </li>
               <li>
-                <Link to="/carrinho">Carrinho</Link>
+                <Link to="/carrinho">Saco</Link>
               </li>
             </ul>
           </nav>
@@ -67,8 +67,8 @@ export function Footer() {
           <div>
             <h2 className="site-footer__heading">Créditos</h2>
             <p className="site-footer__note">
-              Projeto de estudo, feito por fãs e sem fins comerciais. Personagens, imagens e
-              músicas pertencem à Re-Logic e aos compositores originais.
+              Feito por fãs, sem fins comerciais. Personagens, imagens e músicas pertencem à
+              Re-Logic e aos compositores originais.
             </p>
           </div>
         </div>

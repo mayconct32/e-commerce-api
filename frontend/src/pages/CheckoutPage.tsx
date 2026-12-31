@@ -78,7 +78,7 @@ export default function CheckoutPage() {
         <header className="page-title-block page-title-block--mascot">
           <div className="page-title-block__text">
             <h1>Checkout</h1>
-            <p>Revise os itens antes de confirmar o pedido.</p>
+            <p>Última olhada no saco antes de fechar o pedido.</p>
           </div>
           <PageMascot npc="tavernkeep" />
         </header>
@@ -92,7 +92,7 @@ export default function CheckoutPage() {
               Seu saco está vazio
             </h2>
             <p className="state-panel__text">
-              Escolha produtos no catálogo antes de passar pelo checkout.
+              Escolha algo no catálogo antes de fechar o pedido.
             </p>
             <div className="state-panel__actions">
               <Link to="/catalogo" className="btn btn--gold">
@@ -129,7 +129,7 @@ export default function CheckoutPage() {
                 {syncing && (
                   <p className="checkout-sync" role="status">
                     <PixelLoader label="Conferindo preços no catálogo" />
-                    Conferindo preços atuais no catálogo…
+                    Conferindo os preços de agora…
                   </p>
                 )}
 
@@ -141,7 +141,7 @@ export default function CheckoutPage() {
                     <div className="alert__body">
                       <span className="alert__title">Não foi possível conferir o catálogo</span>
                       {catalogError ??
-                        'Os preços exibidos podem estar desatualizados. O servidor recalcula o total ao criar o pedido.'}
+                        'Os preços podem estar desatualizados; o total é recalculado ao criar o pedido.'}
                     </div>
                   </div>
                 )}
@@ -155,9 +155,9 @@ export default function CheckoutPage() {
                       <span className="alert__title">Revise os itens antes de confirmar</span>
                       {unavailableItems.map((item) => item.name).join(', ')}{' '}
                       {unavailableItems.length === 1
-                        ? 'não aparece mais entre os produtos ativos do catálogo.'
-                        : 'não aparecem mais entre os produtos ativos do catálogo.'}{' '}
-                      Remova {unavailableItems.length === 1 ? 'o item' : 'os itens'} no saco para
+                        ? 'não está mais disponível no catálogo.'
+                        : 'não estão mais disponíveis no catálogo.'}{' '}
+                      Remova {unavailableItems.length === 1 ? 'o item' : 'os itens'} do saco para
                       continuar.{' '}
                       <Link to="/carrinho" className="link-quiet">
                         Revisar saco
@@ -225,7 +225,7 @@ export default function CheckoutPage() {
                 <p className="checkout-note">
                   <Icon name="info" size={16} />
                   <span>
-                    Sem endereço, frete ou cupom. O total oficial é recalculado pelo servidor.
+                    Sem endereço, frete ou cupom. O total é recalculado ao criar o pedido.
                   </span>
                 </p>
               </section>
@@ -255,7 +255,7 @@ export default function CheckoutPage() {
               </dl>
 
               <p className="checkout-summary__note">
-                O total oficial é recalculado pelo servidor ao criar o pedido.
+                O total é recalculado ao criar o pedido.
               </p>
 
               {submitError && (
@@ -293,7 +293,7 @@ export default function CheckoutPage() {
 
               <p className="checkout-summary__steps">
                 <Icon name="shield" size={15} />
-                Depois de confirmar, você abre o pagamento do Stripe na página do pedido.
+                Depois de confirmar, você paga pelo Stripe na página do pedido.
               </p>
 
               <Link to="/carrinho" className="link-arrow checkout-back">

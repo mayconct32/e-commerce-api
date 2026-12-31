@@ -77,7 +77,7 @@ export function MobileMenu({ onClose }: MobileMenuProps) {
     navigate('/');
   }
 
-  const cartLabel = count === 0 ? 'Carrinho vazio' : `Carrinho com ${count} ${count === 1 ? 'item' : 'itens'}`;
+  const cartLabel = count === 0 ? 'Saco vazio' : `Saco com ${count} ${count === 1 ? 'item' : 'itens'}`;
 
   return (
     <div className="mobile-nav">

@@ -43,7 +43,7 @@ function ProductDetails({ product }: { product: Product }) {
 
   const band = getPriceBand(product.price);
   const reference = findReferenceItem(product.name);
-  const description = product.description?.trim() || 'Sem descrição.';
+  const description = product.description?.trim() || 'O Mercador não deixou descrição para este item.';
 
   // Mantém nome e preço do carrinho alinhados ao produto real carregado.
   useEffect(() => {
@@ -188,7 +188,7 @@ function ProductDetails({ product }: { product: Product }) {
                   </button>
                 </div>
                 <span id="product-quantity-hint" className="field__hint">
-                  De {MIN_ITEM_QUANTITY} a {MAX_ITEM_QUANTITY} unidades deste item.
+                  Escolha de {MIN_ITEM_QUANTITY} a {MAX_ITEM_QUANTITY} unidades.
                 </span>
               </div>
 

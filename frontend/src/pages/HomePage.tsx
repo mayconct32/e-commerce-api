@@ -16,18 +16,18 @@ import '../styles/home.css';
 const STEPS = [
   {
     icon: 'package' as const,
-    title: 'Escolha os itens',
-    text: 'Adicione produtos ao saco.',
+    title: 'Encha o saco',
+    text: 'Pegue o que quiser no balcão ou no catálogo.',
   },
   {
     icon: 'coin' as const,
-    title: 'Confirme o pedido',
-    text: 'Entre na conta e revise o saco.',
+    title: 'Feche o pedido',
+    text: 'Entre na conta e confira o total.',
   },
   {
     icon: 'shield' as const,
-    title: 'Pague com Stripe',
-    text: 'Abra o link do Stripe Checkout.',
+    title: 'Pague no Stripe',
+    text: 'Abra o link, pague e volte para confirmar.',
   },
 ];
 
@@ -119,7 +119,7 @@ export default function HomePage() {
                 <Icon name="package" size={46} />
               </span>
               <h2 className="state-panel__title">Nenhum produto ativo</h2>
-              <p className="state-panel__text">Atualize o catálogo para tentar novamente.</p>
+              <p className="state-panel__text">O baú está vazio por enquanto. Atualize para ver se chegou algo novo.</p>
               <div className="state-panel__actions">
                 <button type="button" className="btn btn--wood" onClick={reload}>
                   Atualizar catálogo
@@ -158,7 +158,7 @@ export default function HomePage() {
             <div className="section__head">
               <div className="section__intro">
                 <h2 id="vault-title">O baú de relíquias</h2>
-                <p className="section__lead">Os 21 itens do catálogo.</p>
+                <p className="section__lead">O catálogo inteiro, slot por slot.</p>
               </div>
             </div>
             <ReferenceInventory products={products} />
@@ -202,7 +202,7 @@ export default function HomePage() {
                 Explorar o mundo de Terraria
               </span>
               <span className="world-drawer__hint">
-                Biomas, moradores e criaturas do jogo
+                Espie biomas, moradores e criaturas
               </span>
             </summary>
             <div className="world-drawer__body">
@@ -212,7 +212,7 @@ export default function HomePage() {
                   <div className="section__head">
                     <div className="section__intro">
                       <h2 id="biomas-title">Biomas</h2>
-                      <p className="section__lead">Nove cenários, moradores, criaturas e itens.</p>
+                      <p className="section__lead">Do subsolo ao céu, cada canto do mundo.</p>
                     </div>
                   </div>
                   <BiomeExplorer products={products} />
@@ -226,7 +226,7 @@ export default function HomePage() {
                   <div className="section__head">
                     <div className="section__intro">
                       <h2 id="npcs-title">Moradores</h2>
-                      <p className="section__lead">Os 18 NPCs do mundo.</p>
+                      <p className="section__lead">Quem vive por aqui e ajuda no acampamento.</p>
                     </div>
                   </div>
                   <NpcRoster />
@@ -243,7 +243,7 @@ export default function HomePage() {
                 <div className="section__head">
                   <div className="section__intro">
                     <h2 id="creatures-title">Criaturas</h2>
-                    <p className="section__lead">Animais, monstros e chefes do mundo.</p>
+                    <p className="section__lead">Bichos, monstros e chefes que aparecem pelo caminho.</p>
                   </div>
                 </div>
                 <CreatureRoster />

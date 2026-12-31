@@ -158,7 +158,7 @@ export default function RegisterPage() {
           <section className="auth-card panel" aria-labelledby="register-title">
             <header className="auth-card__head">
               <h1 id="register-title">Criar conta</h1>
-              <p className="auth-card__lead">Salve pedidos e pague com Stripe.</p>
+              <p className="auth-card__lead">Crie sua conta para guardar pedidos e pagar pelo Stripe.</p>
             </header>
 
             {formError && (

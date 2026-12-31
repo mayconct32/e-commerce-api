@@ -117,7 +117,7 @@ export default function AccountPage() {
         <header className="page-title-block page-title-block--mascot">
           <div className="page-title-block__text">
             <h1>Minha conta</h1>
-            <p>Atualize nome e e-mail. Pedidos ficam em “Meus pedidos”.</p>
+            <p>Seus dados de aventureiro. O histórico fica em “Meus pedidos”.</p>
           </div>
           <PageMascot npc="guide" />
         </header>
@@ -169,7 +169,7 @@ export default function AccountPage() {
           <section className="panel account-edit" aria-labelledby="account-edit-title">
             <header className="account-edit__head">
               <h2 id="account-edit-title">Dados do perfil</h2>
-              <p>Altere nome ou e-mail. Senha e papel são definidos pelo servidor.</p>
+              <p>Dá para mudar nome ou e-mail por aqui. Senha e permissões continuam com o servidor.</p>
             </header>
 
             {formError && (

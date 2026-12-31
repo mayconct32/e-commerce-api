@@ -28,7 +28,7 @@ export function Header() {
 
   const firstName = user?.full_name.trim().split(/\s+/)[0] ?? '';
   const cartAria =
-    count === 0 ? 'Carrinho vazio' : `Carrinho com ${count} ${count === 1 ? 'item' : 'itens'}`;
+    count === 0 ? 'Saco vazio' : `Saco com ${count} ${count === 1 ? 'item' : 'itens'}`;
 
   return (
     <header className="site-header">
@@ -59,7 +59,7 @@ export function Header() {
         <div className="header-actions">
           <Link to="/carrinho" className="header-cart" aria-label={cartAria}>
             <Icon name="cart" size={22} />
-            <span className="header-cart__label">Carrinho</span>
+            <span className="header-cart__label">Saco</span>
             {count > 0 && (
               <span className="header-cart__badge" key={count} aria-hidden="true">
                 {count > 99 ? '99+' : count}

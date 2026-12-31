@@ -108,7 +108,7 @@ export default function LoginPage() {
             <header className="auth-card__head">
               <h1 id="login-title">Entrar</h1>
               <p className="auth-card__lead">
-                Entre para finalizar pedidos e ver seu histórico.
+                Entre para fechar pedidos e ver seu histórico.
               </p>
             </header>
 
