@@ -73,6 +73,8 @@ describe('OrdersPage', () => {
     expect(screen.getByText(/R\$\s39,80/)).toBeInTheDocument();
     expect(screen.getAllByText(/2 × R\$\s19,90/).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Item #1').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Atualizado/i)).toBeInTheDocument();
+    expect(screen.getByText(/agora mesmo/i)).toBeInTheDocument();
     expect(calledUrls(fetchSpy)[0]).toContain('/orders?skip=0&limit=50');
 
     const refresh = screen.getByRole('button', { name: /Atualizar pedidos/i });
@@ -173,6 +175,7 @@ describe('OrderDetailPage', () => {
     expect(await screen.findByText('Item #2')).toBeInTheDocument();
     expect(screen.getByText(/não teve o nome encontrado/i)).toBeInTheDocument();
     expect(screen.getByText('Aguardando pagamento')).toBeInTheDocument();
+    expect(screen.getByText(/Atualizado/i)).toBeInTheDocument();
     expect(screen.getByText(/R\$\s45,30/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ir para pagamento/i })).toHaveAttribute(
       'href',

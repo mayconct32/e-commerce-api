@@ -5,6 +5,7 @@ import { createPaymentLink, verifyPayment } from '../api/payments';
 import type { Order, OrderItem, PaymentLink, PaymentVerification } from '../api/types';
 import { ProductArt } from '../components/art/ProductArt';
 import { OrderStatusBadges } from '../components/orders/StatusBadges';
+import { UpdatedStamp } from '../components/orders/UpdatedStamp';
 import { Icon } from '../components/ui/Icon';
 import { PageMascot } from '../components/world/PageMascot';
 import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
@@ -149,7 +150,15 @@ function InvalidPaymentPage() {
 }
 
 function PaymentContent({ orderId }: { orderId: number }) {
-  const { status: orderStatus, order, error: orderError, reload } = useOrder(orderId);
+  const {
+    status: orderStatus,
+    order,
+    error: orderError,
+    reload,
+    refreshing,
+    updatedAt,
+    refreshError,
+  } = useOrder(orderId);
   const { pushToast } = useToast();
 
   const [session, setSession] = useState<StoredPaymentSession | null>(() =>
@@ -243,6 +252,12 @@ function PaymentContent({ orderId }: { orderId: number }) {
   } = useOrderProductNames(order?.items ?? EMPTY_ORDER_ITEMS, namesEnabled);
 
   const generating = linkState.status === 'loading';
+
+  function handleRefreshOrder() {
+    if (refreshing) return;
+    setVerifyError(null);
+    reload();
+  }
 
   async function handleRegenerate() {
     if (generating || verifying || !order) return;
@@ -395,9 +410,21 @@ function PaymentContent({ orderId }: { orderId: number }) {
                   <p className="payment-order-panel__date">
                     Feito em {formatDateTime(order.created_at)}
                   </p>
+                  <UpdatedStamp updatedAt={updatedAt} />
                 </div>
                 <OrderStatusBadges order={order} />
               </div>
+
+              {refreshError && (
+                <div className="alert alert--warn" role="alert">
+                  <span className="alert__icon" aria-hidden="true">
+                    <Icon name="alert" size={20} />
+                  </span>
+                  <div className="alert__body">
+                    {refreshError} Os dados exibidos são os últimos carregados.
+                  </div>
+                </div>
+              )}
 
               {namesLoading && (
                 <p className="order-names-status" role="status">
@@ -587,14 +614,16 @@ function PaymentContent({ orderId }: { orderId: number }) {
                         <button
                           type="button"
                           className="btn btn--ghost btn--block"
-                          onClick={() => {
-                            setVerifyError(null);
-                            reload();
-                          }}
-                          disabled={verifying}
+                          onClick={handleRefreshOrder}
+                          disabled={refreshing || verifying}
+                          aria-busy={refreshing}
                         >
-                          <Icon name="clock" size={16} />
-                          Atualizar pedido
+                          <Icon
+                            name="clock"
+                            size={16}
+                            className={refreshing ? 'icon-spin' : undefined}
+                          />
+                          {refreshing ? 'Atualizando…' : 'Atualizar pedido'}
                         </button>
                       </div>
                     </>
@@ -720,13 +749,16 @@ function PaymentContent({ orderId }: { orderId: number }) {
                         <button
                           type="button"
                           className="btn btn--ghost btn--sm"
-                          onClick={() => {
-                            setVerifyError(null);
-                            reload();
-                          }}
-                          disabled={verifying}
+                          onClick={handleRefreshOrder}
+                          disabled={refreshing || verifying}
+                          aria-busy={refreshing}
                         >
-                          Atualizar pedido
+                          <Icon
+                            name="clock"
+                            size={16}
+                            className={refreshing ? 'icon-spin' : undefined}
+                          />
+                          {refreshing ? 'Atualizando…' : 'Atualizar pedido'}
                         </button>
                       </div>
                       <p className="payment-panel__note">
@@ -756,10 +788,16 @@ function PaymentContent({ orderId }: { orderId: number }) {
                     <button
                       type="button"
                       className="btn btn--gold btn--block"
-                      onClick={reload}
+                      onClick={handleRefreshOrder}
+                      disabled={refreshing}
+                      aria-busy={refreshing}
                     >
-                      <Icon name="clock" size={16} />
-                      Atualizar pedido
+                      <Icon
+                        name="clock"
+                        size={16}
+                        className={refreshing ? 'icon-spin' : undefined}
+                      />
+                      {refreshing ? 'Atualizando…' : 'Atualizar pedido'}
                     </button>
                     <Link to={`/pedidos/${order.id}`} className="btn btn--wood btn--block">
                       Ver detalhes do pedido

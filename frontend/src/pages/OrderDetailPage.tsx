@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import type { Order } from '../api/types';
 import { ProductArt } from '../components/art/ProductArt';
 import { OrderStatusBadges } from '../components/orders/StatusBadges';
+import { UpdatedStamp } from '../components/orders/UpdatedStamp';
 import { Icon } from '../components/ui/Icon';
 import { PageMascot } from '../components/world/PageMascot';
 import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
@@ -25,9 +26,18 @@ function parseOrderId(raw: string | undefined): number | null {
 interface OrderDetailContentProps {
   order: Order;
   onRefresh: () => void;
+  refreshing: boolean;
+  updatedAt: number | null;
+  refreshError: string | null;
 }
 
-function OrderDetailContent({ order, onRefresh }: OrderDetailContentProps) {
+function OrderDetailContent({
+  order,
+  onRefresh,
+  refreshing,
+  updatedAt,
+  refreshError,
+}: OrderDetailContentProps) {
   const { names, loading: namesLoading, warning, unresolvedCount } = useOrderProductNames(
     order.items,
   );
@@ -69,11 +79,31 @@ function OrderDetailContent({ order, onRefresh }: OrderDetailContentProps) {
                 {units} {pluralize(units, 'unidade', 'unidades')}
               </p>
             </div>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={onRefresh}>
-              <Icon name="clock" size={16} />
-              Atualizar pedido
-            </button>
+            <div className="order-panel__refresh">
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={onRefresh}
+                disabled={refreshing}
+                aria-busy={refreshing}
+              >
+                <Icon name="clock" size={16} className={refreshing ? 'icon-spin' : undefined} />
+                {refreshing ? 'Atualizando…' : 'Atualizar pedido'}
+              </button>
+              <UpdatedStamp updatedAt={updatedAt} />
+            </div>
           </div>
+
+          {refreshError && (
+            <div className="alert alert--warn" role="alert">
+              <span className="alert__icon" aria-hidden="true">
+                <Icon name="alert" size={20} />
+              </span>
+              <div className="alert__body">
+                {refreshError} Os dados exibidos são os últimos carregados.
+              </div>
+            </div>
+          )}
 
           {namesLoading && (
             <p className="order-names-status" role="status">
@@ -272,7 +302,7 @@ function OrderDetailContent({ order, onRefresh }: OrderDetailContentProps) {
 export default function OrderDetailPage() {
   const { id: rawId } = useParams();
   const orderId = parseOrderId(rawId);
-  const { status, order, error, reload } = useOrder(orderId);
+  const { status, order, error, reload, refreshing, updatedAt, refreshError } = useOrder(orderId);
 
   usePageTitle(
     order
@@ -340,7 +370,15 @@ export default function OrderDetailPage() {
           </section>
         )}
 
-        {status === 'ready' && order && <OrderDetailContent order={order} onRefresh={reload} />}
+        {status === 'ready' && order && (
+          <OrderDetailContent
+            order={order}
+            onRefresh={reload}
+            refreshing={refreshing}
+            updatedAt={updatedAt}
+            refreshError={refreshError}
+          />
+        )}
       </div>
     </div>
   );

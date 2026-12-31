@@ -4,6 +4,7 @@ import { listOrders } from '../api/orders';
 import type { Order } from '../api/types';
 import { ProductArt } from '../components/art/ProductArt';
 import { OrderStatusBadges } from '../components/orders/StatusBadges';
+import { UpdatedStamp } from '../components/orders/UpdatedStamp';
 import { Icon } from '../components/ui/Icon';
 import { PageMascot } from '../components/world/PageMascot';
 import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
@@ -22,6 +23,8 @@ interface OrdersState {
   orders: Order[];
   error: string | null;
   hasMore: boolean;
+  updatedAt: number | null;
+  refreshError: string | null;
 }
 
 function OrderCard({ order }: { order: Order }) {
@@ -99,6 +102,8 @@ export default function OrdersPage() {
     orders: [],
     error: null,
     hasMore: false,
+    updatedAt: null,
+    refreshError: null,
   });
   const [more, setMore] = useState<{ loading: boolean; error: string | null }>({
     loading: false,
@@ -116,17 +121,27 @@ export default function OrdersPage() {
           orders,
           error: null,
           hasMore: orders.length === ORDERS_PAGE_SIZE,
+          updatedAt: Date.now(),
+          refreshError: null,
         });
         setMore({ loading: false, error: null });
       })
       .catch((error: unknown) => {
         if (!active) return;
-        setState({
-          attempt,
-          status: 'error',
-          orders: [],
-          error: getErrorMessage(error, 'Não foi possível carregar seus pedidos agora.'),
-          hasMore: false,
+        const message = getErrorMessage(error, 'Não foi possível carregar seus pedidos agora.');
+        setState((previous) => {
+          if (previous.status === 'ready') {
+            return { ...previous, attempt, refreshError: message };
+          }
+          return {
+            attempt,
+            status: 'error',
+            orders: [],
+            error: message,
+            hasMore: false,
+            updatedAt: null,
+            refreshError: null,
+          };
         });
       });
     return () => {
@@ -134,19 +149,30 @@ export default function OrdersPage() {
     };
   }, [attempt]);
 
-  const current: OrdersState =
-    state.attempt === attempt
-      ? state
-      : { attempt, status: 'loading', orders: [], error: null, hasMore: false };
+  const isCurrent = state.attempt === attempt;
+  const refreshing = !isCurrent && state.status === 'ready';
+  const current: OrdersState = isCurrent
+    ? state
+    : refreshing
+      ? { ...state, attempt, refreshError: null }
+      : {
+          attempt,
+          status: 'loading',
+          orders: [],
+          error: null,
+          hasMore: false,
+          updatedAt: null,
+          refreshError: null,
+        };
 
   function handleRefresh() {
-    if (current.status === 'loading' || more.loading) return;
+    if (refreshing || current.status === 'loading' || more.loading) return;
     setMore({ loading: false, error: null });
     setAttempt((value) => value + 1);
   }
 
   async function handleLoadMore() {
-    if (more.loading || current.status !== 'ready') return;
+    if (more.loading || refreshing || current.status !== 'ready') return;
     setMore({ loading: true, error: null });
     try {
       const chunk = await listOrders({ skip: current.orders.length, limit: ORDERS_PAGE_SIZE });
@@ -252,21 +278,36 @@ export default function OrdersPage() {
         {current.status === 'ready' && current.orders.length > 0 && (
           <>
             <div className="orders-bar">
-              <p>
-                {current.orders.length}{' '}
-                {pluralize(current.orders.length, 'pedido listado', 'pedidos listados')}. O
-                pagamento pode levar alguns instantes para aparecer após a verificação.
-              </p>
+              <div className="orders-bar__info">
+                <p>
+                  {current.orders.length}{' '}
+                  {pluralize(current.orders.length, 'pedido listado', 'pedidos listados')}. O
+                  pagamento pode levar alguns instantes para aparecer após a verificação.
+                </p>
+                <UpdatedStamp updatedAt={current.updatedAt} />
+              </div>
               <button
                 type="button"
                 className="btn btn--wood btn--sm"
                 onClick={handleRefresh}
-                disabled={more.loading}
+                disabled={more.loading || refreshing}
+                aria-busy={refreshing}
               >
-                <Icon name="clock" size={16} />
-                Atualizar pedidos
+                <Icon name="clock" size={16} className={refreshing ? 'icon-spin' : undefined} />
+                {refreshing ? 'Atualizando…' : 'Atualizar pedidos'}
               </button>
             </div>
+
+            {current.refreshError && (
+              <div className="alert alert--warn orders-refresh-error" role="alert">
+                <span className="alert__icon" aria-hidden="true">
+                  <Icon name="alert" size={20} />
+                </span>
+                <div className="alert__body">
+                  {current.refreshError} Os pedidos abaixo são os últimos carregados.
+                </div>
+              </div>
+            )}
 
             <div className="orders-list">
               {current.orders.map((order) => (
