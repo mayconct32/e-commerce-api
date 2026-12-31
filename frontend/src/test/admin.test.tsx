@@ -169,7 +169,7 @@ describe('UserEditForm', () => {
       </AuthProvider>,
     );
 
-    expect(screen.getByText(/A API permite alterar apenas nome completo e e-mail/i)).toBeInTheDocument();
+    expect(screen.getByText(/Por aqui dá para mudar só nome completo e e-mail/i)).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /Salvar alterações/i }));

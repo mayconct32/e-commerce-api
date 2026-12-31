@@ -150,9 +150,8 @@ export default function AdminUsersPage() {
             <p className="eyebrow">Sala restrita do mercador</p>
             <h1>Administração de usuários</h1>
             <p>
-              Consulte as contas cadastradas e atualize nome completo ou e-mail quando
-              necessário. A API não permite criar, remover, alterar papel ou redefinir senha
-              por este painel.
+              Consulte as contas cadastradas e ajuste nome completo ou e-mail quando precisar.
+              Criar, remover, mudar papel ou redefinir senha não acontece por aqui.
             </p>
           </div>
           <PageMascot npc="zoologist" />
@@ -163,10 +162,9 @@ export default function AdminUsersPage() {
         <div className="admin-info" role="note">
           <Icon name="info" size={16} />
           <span>
-            A listagem de usuários é exclusiva para administradores e não informa o total de
-            contas: se uma página vier cheia, use “Carregar mais usuários”. Novos usuários entram
-            apenas pelo cadastro público, sempre com papel de aventureiro. Cada rota aceita até
-            6 requisições por minuto.
+            A lista é só para administradores e não mostra o total de contas: se uma página vier
+            cheia, use “Carregar mais usuários”. Novos usuários entram pelo cadastro público,
+            sempre como aventureiro. Limite de 6 ações por minuto.
           </span>
         </div>
 
@@ -231,8 +229,8 @@ export default function AdminUsersPage() {
                 </span>
                 <h3 className="state-panel__title">Nenhum usuário listado</h3>
                 <p className="state-panel__text">
-                  A API não retornou contas. Novos cadastros são feitos pela tela pública de
-                  cadastro.
+                  Nenhuma conta por aqui ainda. Novos cadastros aparecem quando forem feitos na
+                  tela de cadastro.
                 </p>
               </div>
             )}
@@ -329,8 +327,8 @@ export default function AdminUsersPage() {
                 </div>
               </header>
               <p className="admin-empty-panel__text">
-                Escolha uma conta na lista para editar nome completo ou e-mail. O papel exibido
-                em cada cartão vem do servidor e não pode ser alterado por aqui.
+                Escolha uma conta na lista para editar nome completo ou e-mail. O papel de cada
+                conta só pode ser mudado fora deste painel.
               </p>
               <ul className="admin-limitations">
                 <li>
@@ -344,8 +342,8 @@ export default function AdminUsersPage() {
                 <li>
                   <Icon name="info" size={15} />
                   <span>
-                    A listagem não traz total de contas; “Carregar mais usuários” busca a próxima
-                    página de 50.
+                    A lista não mostra o total de contas; “Carregar mais usuários” busca a
+                    próxima página de 50.
                   </span>
                 </li>
               </ul>

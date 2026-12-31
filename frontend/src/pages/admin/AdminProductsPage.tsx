@@ -331,9 +331,9 @@ export default function AdminProductsPage() {
             <p className="eyebrow">Sala restrita do mercador</p>
             <h1>Administração de produtos</h1>
             <p>
-              Cadastre novos itens, atualize nome, descrição ou preço e desative produtos que
-              não devem mais aparecer no catálogo. A API não possui imagens, estoque nem
-              categorias.
+              Cadastre itens, ajuste nome, descrição ou preço e desative o que não deve aparecer
+              no catálogo. A arte é gerada pelo nome; não há estoque nem categorias para
+              preencher.
             </p>
           </div>
           <PageMascot npc="goblinTinkerer" />
@@ -344,10 +344,9 @@ export default function AdminProductsPage() {
         <div className="admin-info" role="note">
           <Icon name="info" size={16} />
           <span>
-            A listagem pública/admin da API mostra apenas produtos ativos. Produtos desativados
-            saem da lista e podem ser consultados pelo código para edição ou reativação. Cada
-            rota aceita até 6 requisições por minuto; se aparecer um aviso de limite (429),
-            aguarde antes de repetir a ação.
+            A lista mostra só produtos ativos. Produtos desativados saem dela, mas podem ser
+            encontrados pelo código para editar ou reativar. Limite de 6 ações por minuto; se
+            aparecer um aviso de limite, espere um pouco antes de repetir.
           </span>
         </div>
 
@@ -364,7 +363,7 @@ export default function AdminProductsPage() {
                 </h2>
                 <p className="admin-panel__sub">
                   {current.status === 'ready'
-                    ? `${current.total} ${pluralize(current.total, 'produto ativo', 'produtos ativos')} no servidor · ${current.products.length} ${pluralize(current.products.length, 'carregado', 'carregados')}`
+                    ? `${current.total} ${pluralize(current.total, 'produto ativo', 'produtos ativos')} no catálogo · ${current.products.length} ${pluralize(current.products.length, 'carregado', 'carregados')}`
                     : 'Catálogo administrativo'}
                 </p>
               </div>

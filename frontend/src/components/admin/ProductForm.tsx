@@ -174,8 +174,8 @@ export function ProductForm({ editing, onSaved, onCancelEdit }: ProductFormProps
 
       {!editing && (
         <p className="admin-form-note">
-          Produtos cadastrados entram ativos no catálogo. A API não possui campos de imagem,
-          estoque ou categoria: a arte é gerada localmente a partir do nome.
+          Produtos novos já entram ativos no catálogo. A arte é gerada a partir do nome; não
+          há imagem, estoque ou categoria para preencher.
         </p>
       )}
       {editing && !editing.is_active && (

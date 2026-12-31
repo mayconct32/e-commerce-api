@@ -125,9 +125,8 @@ export function UserEditForm({ user, onSaved, onCancel }: UserEditFormProps) {
       </div>
 
       <p className="admin-form-note">
-        A API permite alterar apenas nome completo e e-mail. Papel ({roleLabel.toLowerCase()}),
-        senha e remoção de conta não têm operação de alteração neste painel; para mudar o papel,
-        é necessário atuar no banco/servidor.
+        Por aqui dá para mudar só nome completo e e-mail. Papel ({roleLabel.toLowerCase()}),
+        senha e remoção de conta ficam fora deste painel.
       </p>
 
       {formError && (
