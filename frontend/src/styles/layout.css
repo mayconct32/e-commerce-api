@@ -611,3 +611,7 @@
   min-height: 50vh;
   padding-block: 3rem;
 }
+
+.route-error {
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
