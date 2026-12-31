@@ -615,3 +615,38 @@
 .route-error {
   padding-block: clamp(2rem, 5vw, 4rem);
 }
+
+/* ===== Esqueleto de transição de rota ===== */
+.route-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-block: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.route-skeleton__title {
+  width: min(46%, 320px);
+  height: 2.6rem;
+}
+
+.route-skeleton__lead {
+  width: min(72%, 520px);
+  height: 1rem;
+}
+
+.route-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.8rem, 2vw, 1.25rem);
+  margin-top: 0.75rem;
+}
+
+.route-skeleton__card {
+  aspect-ratio: 4 / 4.4;
+}
+
+@media (max-width: 900px) {
+  .route-skeleton__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

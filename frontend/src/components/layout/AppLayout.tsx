@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
-import { LoadingBlock } from '../ui/PixelLoader';
+import { RouteSkeleton } from '../ui/RouteSkeleton';
 import { WorldFrame } from '../world/WorldFrame';
 import { MusicPlayer } from '../music/MusicPlayer';
 import { Footer } from './Footer';
@@ -22,13 +22,7 @@ export function AppLayout() {
       <Header />
       <main id="conteudo" className="site-main" tabIndex={-1}>
         <ErrorBoundary key={pathname}>
-          <Suspense
-            fallback={
-              <div className="container route-loading" aria-busy="true">
-                <LoadingBlock label="Abrindo a página…" />
-              </div>
-            }
-          >
+          <Suspense fallback={<RouteSkeleton />}>
             <Outlet />
           </Suspense>
         </ErrorBoundary>
