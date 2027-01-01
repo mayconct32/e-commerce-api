@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Camada ambiente global — Olho de Cthulhu em sprite sheet animado (12 quadros),
-   aura discreta e poeira pixelada. Só transform/opacity na composição.
+   Camada ambiente global — Olho de Cthulhu em sprite sheet de 16 quadros,
+   com voo em profundidade, brasas pixeladas e presságio discreto.
+   Só transform/opacity na composição; sem filtros ou repaint por quadro.
    ========================================================================== */
 .ambient-sky {
   position: fixed;
@@ -13,37 +14,37 @@
 
 .ambient-sky__flight {
   position: absolute;
-  top: 9vh;
+  top: 10vh;
   left: 0;
-  width: clamp(112px, 8.5vw, 132px);
+  width: 144px;
   aspect-ratio: 4 / 3;
   opacity: 0;
-  transform: translate3d(-24vw, 6vh, 0) rotate(-7deg);
-  animation: ambient-eye-flight 34s linear infinite;
-  animation-delay: 4s;
+  transform: translate3d(-26vw, 4.5vh, 0) rotate(-12deg) scale(0.58);
+  animation: ambient-eye-flight 28s linear infinite;
+  animation-delay: 5s;
   will-change: transform, opacity;
 }
 
 .ambient-sky__aura {
   position: absolute;
-  top: -22%;
-  left: -10%;
-  width: 112%;
-  height: 140%;
+  top: -26%;
+  left: -14%;
+  width: 120%;
+  height: 146%;
   background: radial-gradient(
     ellipse at 62% 50%,
-    rgba(214, 54, 48, 0.22) 0 16%,
-    rgba(68, 112, 214, 0.1) 28%,
-    transparent 58%
+    rgba(214, 54, 48, 0.26) 0 16%,
+    rgba(68, 112, 214, 0.12) 28%,
+    transparent 60%
   );
-  opacity: 0.72;
-  animation: ambient-aura 2.2s ease-in-out infinite alternate;
+  opacity: 0.65;
+  animation: ambient-aura 2.4s ease-in-out infinite alternate;
 }
 
 .ambient-sky__float {
   position: relative;
   width: 100%;
-  animation: ambient-eye-float 2.4s ease-in-out infinite alternate;
+  animation: ambient-eye-float 2.7s ease-in-out infinite alternate;
 }
 
 .ambient-sky__sprite-window {
@@ -61,16 +62,92 @@
   max-width: none;
   height: 100%;
   image-rendering: pixelated;
-  animation: ambient-eye-frames 1.08s steps(12) infinite;
+  animation: ambient-eye-frames 1.36s steps(16) infinite;
   will-change: transform;
+}
+
+/* Servos do Olho de Cthulhu: mini olhos em formação, no mesmo sprite sheet. */
+.ambient-sky__servant {
+  position: absolute;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  opacity: 0.9;
+  animation: ambient-servant-bob var(--servant-bob, 2.1s) ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.ambient-sky__servant img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  image-rendering: pixelated;
+  animation: ambient-eye-frames 1.36s steps(16) infinite;
+  will-change: transform;
+}
+
+.ambient-sky__servant--one {
+  top: 60%;
+  left: -15%;
+  width: 31%;
+}
+
+.ambient-sky__servant--one img {
+  animation-delay: -0.46s;
+}
+
+.ambient-sky__servant--two {
+  top: 18%;
+  left: -25%;
+  width: 24%;
+  --servant-bob: 2.6s;
+}
+
+.ambient-sky__servant--two img {
+  animation-delay: -0.97s;
 }
 
 .ambient-sky__spark {
   position: absolute;
   display: block;
   opacity: 0;
-  animation: ambient-spark var(--spark-duration, 1.6s) steps(6, end) infinite;
+  animation: ambient-spark var(--spark-duration, 1.7s) steps(6, end) infinite;
   animation-delay: var(--spark-delay, 0s);
+}
+
+/* Referência ao aviso clássico do Terraria, exibido só na primeira passagem. */
+.ambient-sky__omen {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #f4e5c3;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.4;
+  letter-spacing: 0.03em;
+  text-shadow: 2px 2px 0 #170907;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate3d(-50%, 6px, 0);
+  animation: ambient-omen 5.5s ease-out 1 both;
+  animation-delay: 1.8s;
+  will-change: transform, opacity;
+}
+
+.ambient-sky__omen::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: #c22b2f;
+  box-shadow:
+    0 0 0 1px #23080d,
+    inset 2px 0 0 #f05b45;
 }
 
 .ambient-sky__falling-star {
@@ -90,39 +167,39 @@
 @keyframes ambient-eye-flight {
   0% {
     opacity: 0;
-    transform: translate3d(-24vw, 6vh, 0) rotate(-7deg);
+    transform: translate3d(-26vw, 4.5vh, 0) rotate(-12deg) scale(0.58);
   }
   1.5% {
-    opacity: 1;
+    opacity: 0.88;
   }
-  3.8% {
+  6% {
     opacity: 1;
-    transform: translate3d(-6.96vw, 4.2vh, 0) rotate(-5deg);
+    transform: translate3d(-15vw, 3.4vh, 0) rotate(-9deg) scale(0.72);
   }
-  9% {
+  13% {
     opacity: 1;
-    transform: translate3d(15.8vw, 1.8vh, 0) rotate(-3deg);
+    transform: translate3d(3vw, 1.2vh, 0) rotate(-5deg) scale(0.88);
   }
-  16% {
+  21% {
     opacity: 1;
-    transform: translate3d(47vw, -0.5vh, 0) rotate(0deg);
+    transform: translate3d(30vw, -1.6vh, 0) rotate(-1deg) scale(1.04);
   }
-  23% {
+  28% {
     opacity: 1;
-    transform: translate3d(78.2vw, -2.2vh, 0) rotate(2deg);
+    transform: translate3d(56vw, -2.4vh, 0) rotate(1.5deg) scale(1.07);
   }
-  28.2% {
+  34% {
     opacity: 1;
-    transform: translate3d(101vw, -3.6vh, 0) rotate(4deg);
+    transform: translate3d(83vw, -3.8vh, 0) rotate(5deg) scale(0.98);
   }
-  31% {
+  38% {
     opacity: 0.9;
-    transform: translate3d(113.7vw, -4.8vh, 0) rotate(5.5deg);
+    transform: translate3d(101vw, -6vh, 0) rotate(7.5deg) scale(0.85);
   }
-  32.5%,
+  40.5%,
   100% {
     opacity: 0;
-    transform: translate3d(118vw, -5vh, 0) rotate(6deg);
+    transform: translate3d(118vw, -8vh, 0) rotate(9.5deg) scale(0.7);
   }
 }
 
@@ -144,12 +221,21 @@
   }
 }
 
-@keyframes ambient-aura {
+@keyframes ambient-servant-bob {
   from {
-    opacity: 0.58;
+    transform: translate3d(0, -2px, 0) rotate(-2deg);
   }
   to {
-    opacity: 0.9;
+    transform: translate3d(0, 2px, 0) rotate(2deg);
+  }
+}
+
+@keyframes ambient-aura {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0.86;
   }
 }
 
@@ -158,12 +244,30 @@
     opacity: 0;
     transform: translate3d(0, 0, 0);
   }
-  16% {
+  14% {
     opacity: var(--spark-opacity, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--spark-x, -30px), var(--spark-y, 0), 0);
+    transform: translate3d(var(--spark-x, -34px), var(--spark-y, 0), 0);
+  }
+}
+
+@keyframes ambient-omen {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 6px, 0);
+  }
+  8% {
+    opacity: 0.92;
+    transform: translate3d(-50%, 0, 0);
+  }
+  70% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -4px, 0);
   }
 }
 
@@ -186,10 +290,20 @@
   }
 }
 
+@media (max-width: 1160px) {
+  .ambient-sky__omen {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .ambient-sky__flight {
-    top: 7vh;
-    width: clamp(90px, 23vw, 104px);
+    top: 10.5vh;
+    width: 108px;
+  }
+
+  .ambient-sky__servant {
+    display: none;
   }
 }
 

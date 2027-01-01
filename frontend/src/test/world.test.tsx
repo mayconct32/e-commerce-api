@@ -364,7 +364,11 @@ describe('camada ambiente do céu', () => {
     expect(sprite).toHaveAttribute('alt', '');
     expect(container.querySelector('.ambient-sky__sprite-window')).toBeInTheDocument();
     expect(container.querySelector('.ambient-sky__aura')).toBeInTheDocument();
-    expect(container.querySelectorAll('.ambient-sky__spark')).toHaveLength(10);
+    expect(container.querySelectorAll('.ambient-sky__servant')).toHaveLength(2);
+    expect(container.querySelectorAll('.ambient-sky__spark')).toHaveLength(14);
+    expect(container.querySelector('.ambient-sky__omen')).toHaveTextContent(
+      'Você sente uma presença maligna observando você...',
+    );
     expect(container.querySelector('.ambient-sky__falling-star')).toBeInTheDocument();
     expect(container.querySelector('.ambient-sky__bossbar')).toBeNull();
   });
