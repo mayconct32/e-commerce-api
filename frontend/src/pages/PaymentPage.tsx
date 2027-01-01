@@ -431,12 +431,6 @@ function PaymentContent({ orderId }: { orderId: number }) {
                 </div>
               )}
 
-              {namesLoading && (
-                <p className="order-names-status" role="status">
-                  <PixelLoader label="Buscando nomes dos itens" />
-                  Buscando nomes dos itens no catálogo…
-                </p>
-              )}
               {namesWarning && (
                 <div className="alert alert--warn" role="status">
                   <span className="alert__icon" aria-hidden="true">

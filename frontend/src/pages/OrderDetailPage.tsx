@@ -5,7 +5,7 @@ import { OrderStatusBadges } from '../components/orders/StatusBadges';
 import { UpdatedStamp } from '../components/orders/UpdatedStamp';
 import { Icon } from '../components/ui/Icon';
 import { PageMascot } from '../components/world/PageMascot';
-import { LoadingBlock, PixelLoader } from '../components/ui/PixelLoader';
+import { LoadingBlock } from '../components/ui/PixelLoader';
 import { useOrder } from '../hooks/useOrder';
 import { useOrderProductNames } from '../hooks/useOrderProductNames';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -104,13 +104,6 @@ function OrderDetailContent({
                 {refreshError} Os dados exibidos são os últimos carregados.
               </div>
             </div>
-          )}
-
-          {namesLoading && (
-            <p className="order-names-status" role="status">
-              <PixelLoader label="Buscando nomes dos itens" />
-              Buscando nomes dos itens no catálogo…
-            </p>
           )}
 
           {warning && (

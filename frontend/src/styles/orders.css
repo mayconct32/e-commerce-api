@@ -237,14 +237,6 @@
   color: var(--text-muted);
 }
 
-.order-names-status {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.88rem;
-  color: var(--text-soft);
-}
-
 .order-names-note {
   display: flex;
   align-items: flex-start;
