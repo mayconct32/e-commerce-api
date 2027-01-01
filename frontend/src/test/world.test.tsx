@@ -197,7 +197,7 @@ describe('ciclo do mundo e controles acessíveis', () => {
     expect(container.querySelector('.world-sky, .world-astro, .hero__astro')).toBeNull();
     const scene = container.querySelector('.biome-scene');
     const art = container.querySelector('.biome-scene__art');
-    expect(art).toHaveAttribute('src', '/terraria/biomes/forest.png');
+    expect(art).toHaveAttribute('src', '/terraria/biomes/forest.webp');
     expect(art).toHaveAttribute('loading', 'eager');
     expect(art).toHaveAttribute('fetchpriority', 'high');
     expect(scene).toHaveAttribute('data-biome', 'forest');

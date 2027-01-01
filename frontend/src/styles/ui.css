@@ -65,11 +65,6 @@
   color: #fff5e2;
 }
 
-.btn--stone {
-  background-color: var(--stone-600);
-  color: #f7f3e8;
-}
-
 .btn--ghost {
   background-color: transparent;
   color: var(--text);
@@ -103,10 +98,6 @@
 
 .btn--block {
   width: 100%;
-}
-
-.btn__icon {
-  flex: none;
 }
 
 .icon-btn {
@@ -170,15 +161,6 @@
   box-shadow: var(--shadow-panel);
 }
 
-.panel--flat {
-  box-shadow: var(--shadow-panel-flat);
-}
-
-.panel--stone {
-  background-color: var(--stone-800);
-  box-shadow: var(--shadow-panel-stone);
-}
-
 .panel--parchment {
   color: var(--parchment-ink);
   background-color: var(--parchment-100);
@@ -229,10 +211,6 @@
     ),
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 2px, transparent 2px 18px);
   box-shadow: var(--shadow-panel-wood);
-}
-
-.panel__pad {
-  padding: clamp(1rem, 2.4vw, 1.6rem);
 }
 
 /* ===== Formulários ===== */
@@ -316,43 +294,6 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
-}
-
-.input-with-icon {
-  position: relative;
-}
-
-.input-with-icon .input {
-  padding-left: 2.6rem;
-}
-
-.input-with-icon__icon {
-  position: absolute;
-  left: 0.75rem;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-muted);
-  pointer-events: none;
-}
-
-.input-prefix {
-  display: flex;
-  align-items: stretch;
-}
-
-.input-prefix__label {
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0.8rem;
-  background: var(--wood-700);
-  border: 2px solid var(--wood-600);
-  border-right: 0;
-  font-weight: 700;
-  color: var(--gold-200);
-}
-
-.input-prefix .input {
-  border-left: 0;
 }
 
 .form-actions {
@@ -556,10 +497,6 @@
 .band-chip.band--gold {
   --band-accent: var(--band-gold);
   --band-bg: var(--panel-950);
-}
-
-.band-text {
-  color: var(--band-accent, var(--text));
 }
 
 /* ===== Carregamento ===== */
@@ -798,40 +735,6 @@
 }
 
 /* ===== Utilitários ===== */
-.money {
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.text-center {
-  text-align: center;
-}
-
-.w-full {
-  width: 100%;
-}
-
-.mt-1 {
-  margin-top: 0.5rem;
-}
-
-.mt-2 {
-  margin-top: 1rem;
-}
-
-.mt-3 {
-  margin-top: 1.5rem;
-}
-
-.pixel-rule {
-  border: 0;
-  height: 4px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--wood-600) 0 8px,
-    var(--wood-800) 8px 16px
-  );
-}
 
 @media (hover: none), (pointer: coarse) {
   .btn,

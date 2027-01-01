@@ -27,6 +27,31 @@ function seoFilesPlugin(): Plugin {
   };
 }
 
+function fontPreloadPlugin(): Plugin {
+  return {
+    name: 'font-preload',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        const bundle = ctx.bundle;
+        if (!bundle) return html;
+        const fonts = Object.keys(bundle)
+          .filter((file) => file.endsWith('.woff2'))
+          .sort();
+        if (fonts.length === 0) return html;
+        const tags = fonts
+          .map(
+            (file) =>
+              `    <link rel="preload" as="font" type="font/woff2" href="/${file}" crossorigin />`,
+          )
+          .join('\n');
+        return html.replace('</head>', `${tags}\n  </head>`);
+      },
+    },
+  };
+}
+
 function securityHeadersPlugin(csp: string): Plugin {
   return {
     name: 'security-headers',
@@ -91,7 +116,7 @@ export default defineConfig(({ mode }) => {
   const csp = buildCsp(apiOriginForCsp(apiEnv));
 
   return {
-    plugins: [react(), seoFilesPlugin(), securityHeadersPlugin(csp)],
+    plugins: [react(), seoFilesPlugin(), securityHeadersPlugin(csp), fontPreloadPlugin()],
     build: {
       rollupOptions: {
         output: {

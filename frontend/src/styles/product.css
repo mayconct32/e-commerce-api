@@ -255,33 +255,6 @@
 }
 
 /* ===== Layout de destaque do card largo ===== */
-.item-slot--wide .item-slot__card {
-  flex-direction: row;
-  align-items: stretch;
-}
-
-.item-slot--wide .item-slot__art {
-  flex: 0 0 36%;
-  aspect-ratio: auto;
-  min-height: 132px;
-  padding: 0.6rem;
-  border-right: 2px solid var(--shadow-hard);
-  border-bottom: 0;
-}
-
-.item-slot--wide .item-slot__art .product-art {
-  width: 86%;
-  max-width: 112px;
-}
-
-.item-slot--wide .item-slot__body {
-  justify-content: center;
-  padding: 0.7rem 0.8rem;
-}
-
-.item-slot--wide .item-slot__price {
-  margin-top: 0.3rem;
-}
 
 /* ===== Responsividade ===== */
 @media (max-width: 1024px) {
@@ -397,7 +370,6 @@
   }
 }
 
-
 /* ===== Faíscas ao adicionar rápido ===== */
 .item-slot__burst {
   position: absolute;
@@ -501,7 +473,6 @@
     transform: translate(var(--burst-x, 0), var(--burst-y, -44px)) rotate(180deg);
   }
 }
-
 
 /* ===== Brilho das raridades épica e lendária ===== */
 .item-slot.rarity--epic .item-slot__card::after,

@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { BiomeId, SkyState } from '../../world/world';
 
 const BIOME_ART: Record<Exclude<BiomeId, 'caverns'>, string> = {
-  forest: '/terraria/biomes/forest.png',
+  forest: '/terraria/biomes/forest.webp',
   corruption: '/terraria/biomes/corruption.png',
   crimson: '/terraria/biomes/crimson.png',
   hallow: '/terraria/biomes/hallow.png',

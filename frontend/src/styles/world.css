@@ -84,12 +84,6 @@
   border-top-color: #3a2a1c;
 }
 
-.panel--stone {
-  background-image:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 28px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 56px);
-}
-
 .panel--wood {
   background-image:
     repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.17) 0 2px, transparent 2px 58px),
@@ -103,12 +97,6 @@
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 2px, transparent 2px 12px);
 }
 
-.btn--stone {
-  background-image:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.2) 0 2px, transparent 2px 22px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 36px);
-}
-
 .auth-aside.panel--wood {
   background-color: #4a2d1c;
   box-shadow:
@@ -116,15 +104,6 @@
     inset 0 0 0 2px rgba(0, 0, 0, 0.3),
     inset 0 0 0 6px rgba(0, 0, 0, 0.14),
     0 6px 0 rgba(0, 0, 0, 0.34);
-}
-
-.auth-aside__sprite .npc-glow {
-  animation: world-glow 2.8s steps(3, end) infinite;
-}
-
-.npc-glow,
-.npc-candle {
-  animation: world-glow 2.8s steps(3, end) infinite;
 }
 
 .item-slot__card {
@@ -166,12 +145,6 @@
     repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 26px);
 }
 
-.relic-feature {
-  background-image:
-    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.12) 0 2px, transparent 2px 24px),
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.022) 0 2px, transparent 2px 54px);
-}
-
 /* ===== Cena do herói ===== */
 .hero {
   align-items: stretch;
@@ -200,8 +173,6 @@
   width: 100%;
   height: 100%;
 }
-
-
 
 .hero__inner {
   position: relative;
@@ -255,13 +226,6 @@
   font-size: 1rem;
 }
 
-.hero__facts {
-  gap: 0.4rem 0.85rem;
-  margin-top: 1rem;
-  padding-top: 0.8rem;
-  font-size: 0.82rem;
-}
-
 .hero__sign::after {
   content: '';
   position: absolute;
@@ -280,12 +244,6 @@
   border: 2px solid var(--shadow-hard);
   pointer-events: none;
 }
-
-
-
-
-
-
 
 /* ===== Seção de biomas e explorador ===== */
 .home-biomes {
@@ -395,103 +353,9 @@
   height: 100%;
 }
 
-.biome-stage__badge {
-  position: absolute;
-  top: 0.55rem;
-  right: 0.55rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.45rem;
-  font-size: 0.74rem;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--gold-200);
-  pointer-events: none;
-  background-color: rgba(12, 10, 8, 0.8);
-  border: 2px solid var(--shadow-hard);
-  box-shadow: 0 0 0 1px var(--wood-600);
-  font-variant-numeric: tabular-nums;
-}
-
-.biome-stage__badge svg {
-  color: var(--gold-400);
-}
-
-.biome-dialogue {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  margin: -12px 0.6rem 0;
-  padding: 0.5rem 0.6rem;
-  background-color: rgba(18, 14, 10, 0.96);
-  border: 2px solid var(--shadow-hard);
-  box-shadow:
-    0 0 0 2px var(--biome-accent, var(--gold-500)),
-    0 4px 0 rgba(0, 0, 0, 0.35);
-}
-
-.biome-dialogue::before {
-  content: '';
-  position: absolute;
-  top: -10px;
-  left: 20px;
-  width: 12px;
-  height: 12px;
-  background-color: #120e0a;
-  border-top: 2px solid var(--shadow-hard);
-  border-left: 2px solid var(--shadow-hard);
-  transform: rotate(45deg);
-}
-
-.biome-dialogue__portrait {
-  flex: none;
-  width: 38px;
-  height: 46px;
-  padding: 2px;
-  background-color: var(--panel-950);
-  border: 2px solid var(--shadow-hard);
-  box-shadow: inset 0 0 0 1px var(--wood-600);
-}
-
-.biome-dialogue__portrait .npc-sprite,
 .biome-resident__portrait .npc-sprite {
   width: 100%;
   height: 100%;
-}
-
-.biome-dialogue__text {
-  min-width: 0;
-}
-
-.biome-dialogue__name {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.4rem;
-  font-family: var(--font-display);
-  font-size: 1.04rem;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--biome-accent, var(--gold-200));
-}
-
-.biome-dialogue__name span {
-  font-family: var(--font-body);
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
-.biome-dialogue__quote {
-  margin-top: 0.2rem;
-  font-size: 0.88rem;
-  line-height: 1.45;
-  color: var(--text-soft);
 }
 
 .biome-residents {
@@ -640,35 +504,9 @@
 .biome-panel__tagline {
   font-family: var(--font-display);
   font-size: 1.12rem;
+  font-weight: 600;
   line-height: 1.2;
   color: var(--gold-200);
-}
-
-.biome-panel__description {
-  font-size: 0.91rem;
-  line-height: 1.55;
-  color: var(--text-soft);
-}
-
-.biome-panel__material {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 0.4rem;
-  align-self: flex-start;
-  padding: 0.38rem 0.55rem;
-  font-size: 0.79rem;
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--leaf-300);
-  background-color: var(--panel-950);
-  border: 2px solid var(--shadow-hard);
-  box-shadow: inset 0 0 0 1px var(--biome-accent-dark, var(--wood-600));
-}
-
-.biome-panel__material svg {
-  flex: none;
-  margin-top: 0.1rem;
-  color: var(--biome-accent, var(--leaf-400));
 }
 
 .biome-panel__goods {
@@ -802,15 +640,6 @@
   text-decoration: underline;
 }
 
-.biome-panel__disclaimer {
-  margin-top: auto;
-  padding-top: 0.65rem;
-  font-size: 0.75rem;
-  line-height: 1.45;
-  color: var(--text-muted);
-  border-top: 2px solid var(--wood-800);
-}
-
 /* ===== Baú de referências decorativas ===== */
 .home-vault {
   background-color: var(--bg-soil);
@@ -919,25 +748,6 @@
   width: 38px;
   height: 34px;
   filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
-}
-
-.vault-chest__glow {
-  animation: world-glow 2.4s steps(3, end) infinite;
-}
-
-.reference-vault__notice {
-  flex: 1 1 320px;
-  max-width: 72ch;
-  padding: 0.5rem 0.65rem;
-  font-size: 0.83rem;
-  line-height: 1.48;
-  color: var(--text-soft);
-  background-color: rgba(10, 10, 8, 0.52);
-  border-left: 4px solid var(--gold-500);
-}
-
-.reference-vault__notice strong {
-  color: var(--gold-200);
 }
 
 .reference-vault__content[hidden] {
@@ -1079,6 +889,7 @@
 .reference-slot__tooltip strong {
   font-family: var(--font-display);
   font-size: 0.95rem;
+  font-weight: 700;
   line-height: 1.1;
   color: var(--slot-color);
 }
@@ -1198,17 +1009,6 @@
   filter: drop-shadow(0 5px 0 rgba(0, 0, 0, 0.38));
 }
 
-.reference-inspector__slot-label {
-  position: absolute;
-  bottom: 0.45rem;
-  left: 0.65rem;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-muted);
-}
-
 .reference-inspector__text .eyebrow {
   margin-bottom: 0.15rem;
   color: var(--slot-color);
@@ -1252,15 +1052,6 @@
   color: var(--text-soft);
 }
 
-.reference-inspector__note {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  font-size: 0.77rem;
-  line-height: 1.45;
-  color: var(--text-muted);
-  border-top: 2px solid var(--wood-800);
-}
-
 /* ===== Animações e detalhes das cenas ===== */
 .biome-scene {
   display: block;
@@ -1269,16 +1060,6 @@
 
 .biome-scene--caverns {
   background-color: #14111d;
-}
-
-@keyframes world-glow {
-  0%,
-  100% {
-    opacity: 0.62;
-  }
-  50% {
-    opacity: 1;
-  }
 }
 
 /* ===== Responsividade ===== */
@@ -1323,16 +1104,6 @@
 @media (max-width: 760px) {
   .biome-stage__scene {
     aspect-ratio: 960 / 420;
-  }
-
-  .biome-dialogue {
-    margin: -8px 0.45rem 0;
-    padding: 0.45rem 0.5rem;
-  }
-
-  .biome-dialogue__portrait {
-    width: 32px;
-    height: 40px;
   }
 
   .biome-residents {
@@ -1440,12 +1211,6 @@
     font-size: 0.92rem;
   }
 
-  .biome-stage__badge {
-    top: 0.35rem;
-    right: 0.35rem;
-    font-size: 0.68rem;
-  }
-
   .biome-panel {
     padding: 0.9rem;
   }
@@ -1456,9 +1221,5 @@
 
   .reference-vault {
     padding: 0.75rem;
-  }
-
-  .reference-vault__notice {
-    flex-basis: 100%;
   }
 }

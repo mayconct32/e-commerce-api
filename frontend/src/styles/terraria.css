@@ -106,7 +106,7 @@ body {
   background-color: #0b1111;
   background-image:
     linear-gradient(180deg, rgba(8, 12, 12, 0.18), rgba(8, 12, 12, 0.72)),
-    url('/terraria/biomes/forest.png');
+    url('/terraria/biomes/forest.webp');
   background-size: cover;
   background-position: center 68%;
   border-bottom: 3px solid #060a11;
@@ -161,15 +161,6 @@ body {
   image-rendering: pixelated;
 }
 
-.panel--stone:not(.panel--parchment) {
-  background-color: #252b29;
-  background-image:
-    linear-gradient(rgba(8, 11, 10, 0.46), rgba(8, 11, 10, 0.56)),
-    url('/terraria/blocks/stone.png');
-  background-size: auto, 48px 48px;
-  image-rendering: pixelated;
-}
-
 .btn--wood {
   background-color: #6b4424;
   background-image:
@@ -180,28 +171,9 @@ body {
   color: #fff7e6;
 }
 
-.btn--stone {
-  background-color: #46505d;
-  background-image:
-    linear-gradient(rgba(8, 12, 18, 0.22), rgba(8, 12, 18, 0.3)),
-    url('/terraria/blocks/stone.png');
-  background-size: auto, 32px 32px;
-  image-rendering: pixelated;
-  color: #fbf7ec;
-}
-
 .btn--gold {
   color: #241608;
   background-image: linear-gradient(180deg, #ffdf7a 0%, #e8b23a 55%, #c18a24 100%);
-}
-
-.section--deep {
-  background-color: #0b1010;
-  background-image:
-    linear-gradient(rgba(9, 13, 12, 0.86), rgba(8, 11, 11, 0.92)),
-    url('/terraria/blocks/stone.png');
-  background-size: auto, 64px 64px;
-  image-rendering: pixelated;
 }
 
 .section--soil {
@@ -694,18 +666,6 @@ body {
   background-color: #0c1110;
 }
 
-.biome-stage__badge {
-  display: none;
-}
-
-.biome-stage__badge img {
-  flex: none;
-  width: 10px;
-  height: auto;
-  image-rendering: pixelated;
-  filter: drop-shadow(0 0 4px rgba(255, 170, 60, 0.9));
-}
-
 .biome-glyph {
   flex: none;
   width: 19px;
@@ -813,16 +773,6 @@ body {
   transform-origin: center bottom;
 }
 
-.auth-aside__sprite .npc-sprite {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 44 / 58;
-}
-
-.auth-aside__sprite .npc-sprite img {
-  transform: scale(1.25);
-}
-
 .reference-art {
   display: grid;
   place-items: center;
@@ -865,17 +815,6 @@ body {
   filter: none;
 }
 
-.relic-feature__frame .product-art img {
-  width: 86%;
-  height: 86%;
-}
-
-.recent-row__thumb .product-art img {
-  width: 92%;
-  height: 92%;
-  filter: none;
-}
-
 .item-slot__card {
   background-color: rgba(14, 21, 19, 0.92);
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 46%);
@@ -895,18 +834,6 @@ body {
 
 .item-slot__art::before {
   border-color: rgba(245, 236, 214, 0.06);
-}
-
-.relic-feature {
-  background-color: rgba(14, 21, 19, 0.92);
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 48%);
-  border: 1px solid rgba(245, 236, 214, 0.1);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.26);
-}
-
-.relic-feature__art {
-  background-color: #0a0f0e;
-  background-image: radial-gradient(circle at 50% 46%, rgba(255, 212, 94, 0.06), transparent 62%);
 }
 
 .product-gallery {
@@ -981,10 +908,6 @@ body {
   background-color: rgba(9, 13, 12, 0.97);
   border-color: rgba(245, 236, 214, 0.12);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-}
-
-.reference-inspector__note {
-  border-top-color: rgba(245, 236, 214, 0.08);
 }
 
 .vault-chest {
@@ -1157,47 +1080,6 @@ body {
 }
 
 /* ===== Superfícies neutras sobre os painéis de pergaminho ===== */
-.recent-board {
-  color: var(--text);
-}
-
-.recent-row__link,
-.recent-row__link:hover {
-  color: var(--text);
-}
-
-.recent-row__link:hover {
-  background-color: rgba(255, 255, 255, 0.045);
-}
-
-.recent-row__name {
-  color: var(--gold-200);
-}
-
-.recent-row__meta,
-.recent-row__arrow {
-  color: var(--text-muted);
-}
-
-.recent-row__price {
-  color: var(--text);
-}
-
-.recent-row__price .coin-price__icon {
-  color: var(--gold-400);
-}
-
-.recent-row__thumb {
-  background-color: var(--panel-950);
-  border-color: rgba(245, 236, 214, 0.12);
-}
-
-.relic-feature__frame {
-  border-color: rgba(245, 236, 214, 0.12);
-  box-shadow:
-    inset 0 0 0 2px rgba(0, 0, 0, 0.22),
-    0 5px 12px rgba(0, 0, 0, 0.24);
-}
 
 .reference-inspector__text h3 {
   margin-top: 0.1rem;
@@ -1780,8 +1662,7 @@ body {
   color: #ecdcc0;
 }
 
-.cart-summary__actions,
-.checkout-summary__actions {
+.cart-summary__actions {
   border-top-color: rgba(0, 0, 0, 0.38);
   box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.045);
 }
@@ -2012,7 +1893,7 @@ body {
   background-color: #0a1110;
   background-image:
     linear-gradient(180deg, rgba(6, 10, 10, 0.06), rgba(6, 10, 10, 0.48)),
-    url('/terraria/biomes/forest.png');
+    url('/terraria/biomes/forest.webp');
   background-position: center 68%;
   background-size: cover;
   border-bottom: 3px solid #070a09;
@@ -2598,8 +2479,7 @@ body {
   backdrop-filter: blur(2px);
 }
 
-.panel--wood:not(.panel--parchment),
-.panel--stone:not(.panel--parchment) {
+.panel--wood:not(.panel--parchment) {
   background-color: rgba(30, 20, 12, 0.72);
   background-image:
     linear-gradient(rgba(13, 8, 5, 0.66), rgba(8, 6, 4, 0.8)),
@@ -2663,7 +2543,7 @@ body {
   background-color: #0b1110;
   background-image:
     linear-gradient(90deg, rgba(6, 10, 9, 0.94) 0%, rgba(6, 10, 9, 0.8) 46%, rgba(6, 10, 9, 0.3) 100%),
-    url('/terraria/biomes/forest.png');
+    url('/terraria/biomes/forest.webp');
   background-size: auto, cover;
   background-position: center, center 68%;
   border: 1px solid rgba(245, 236, 214, 0.12);
@@ -2951,7 +2831,7 @@ body {
   height: clamp(170px, 20vw, 235px);
   background-image:
     linear-gradient(180deg, rgba(6, 10, 10, 0.04), rgba(6, 10, 10, 0.46)),
-    url('/terraria/biomes/forest.png');
+    url('/terraria/biomes/forest.webp');
   background-position: center, center 68%;
 }
 
@@ -3497,6 +3377,7 @@ body {
   position: absolute;
   font-family: var(--font-display);
   font-size: clamp(5.5rem, 18vw, 10rem);
+  font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
   color: rgba(245, 236, 214, 0.14);

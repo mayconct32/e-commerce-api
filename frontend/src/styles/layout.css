@@ -443,20 +443,6 @@
   height: 56px;
 }
 
-.footer-treeline__spark {
-  animation: ember-flicker 1.6s steps(2, end) infinite;
-}
-
-@keyframes ember-flicker {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
-
 .site-footer__grid {
   display: grid;
   grid-template-columns: 1.5fr 0.75fr 0.75fr 1.25fr;
@@ -621,13 +607,6 @@
   }
 }
 
-.route-loading {
-  display: grid;
-  place-items: center;
-  min-height: 50vh;
-  padding-block: 3rem;
-}
-
 .route-error {
   padding-block: clamp(2rem, 5vw, 4rem);
 }
@@ -639,7 +618,7 @@
   gap: 0.85rem;
   /* Reserva a altura da dobra no fallback para o rodapé não aparecer e sumir
      quando o chunk da rota chega, o que gerava um grande layout shift. */
-  min-height: calc(100vh - 5.5rem);
+  min-height: calc(100vh - 4rem);
   padding-block: clamp(1.5rem, 4vw, 2.5rem);
 }
 
