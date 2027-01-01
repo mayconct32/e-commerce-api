@@ -14,7 +14,7 @@
 
 .ambient-sky__flight {
   position: absolute;
-  top: 10vh;
+  top: max(100px, 11vh);
   left: 0;
   width: 144px;
   aspect-ratio: 4 / 3;
@@ -174,32 +174,32 @@
   }
   6% {
     opacity: 1;
-    transform: translate3d(-15vw, 3.4vh, 0) rotate(-9deg) scale(0.72);
+    transform: translate3d(-15vw, 2.6vh, 0) rotate(-9deg) scale(0.72);
   }
   13% {
     opacity: 1;
-    transform: translate3d(3vw, 1.2vh, 0) rotate(-5deg) scale(0.88);
+    transform: translate3d(3vw, 0.9vh, 0) rotate(-5deg) scale(0.88);
   }
   21% {
     opacity: 1;
-    transform: translate3d(30vw, -1.6vh, 0) rotate(-1deg) scale(1.04);
+    transform: translate3d(30vw, -0.3vh, 0) rotate(-1deg) scale(1.04);
   }
   28% {
     opacity: 1;
-    transform: translate3d(56vw, -2.4vh, 0) rotate(1.5deg) scale(1.07);
+    transform: translate3d(56vw, -0.6vh, 0) rotate(1.5deg) scale(1.07);
   }
   34% {
     opacity: 1;
-    transform: translate3d(83vw, -3.8vh, 0) rotate(5deg) scale(0.98);
+    transform: translate3d(83vw, -1vh, 0) rotate(5deg) scale(0.98);
   }
   38% {
     opacity: 0.9;
-    transform: translate3d(101vw, -6vh, 0) rotate(7.5deg) scale(0.85);
+    transform: translate3d(101vw, -2.2vh, 0) rotate(7.5deg) scale(0.85);
   }
   40.5%,
   100% {
     opacity: 0;
-    transform: translate3d(118vw, -8vh, 0) rotate(9.5deg) scale(0.7);
+    transform: translate3d(118vw, -4.5vh, 0) rotate(9.5deg) scale(0.7);
   }
 }
 
@@ -298,7 +298,7 @@
 
 @media (max-width: 760px) {
   .ambient-sky__flight {
-    top: 10.5vh;
+    top: max(86px, 10.5vh);
     width: 108px;
   }
 
