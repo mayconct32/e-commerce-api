@@ -36,6 +36,7 @@ export function isSafePaymentUrl(value: string): boolean {
     const url = new URL(value);
     if (url.protocol !== 'https:') return false;
     if (url.username !== '' || url.password !== '') return false;
+    if (url.port !== '') return false;
     if (!PAYMENT_LINK_HOSTS.has(url.hostname.toLowerCase())) return false;
     return url.pathname.length > 1;
   } catch {

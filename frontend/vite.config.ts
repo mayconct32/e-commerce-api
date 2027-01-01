@@ -1,5 +1,7 @@
 import { defineConfig, type Plugin } from 'vitest/config';
+import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { apiOriginForCsp, resolveApiRoot } from './src/utils/apiUrl';
 
 function seoFilesPlugin(): Plugin {
   return {
@@ -25,37 +27,101 @@ function seoFilesPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), seoFilesPlugin()],
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return undefined;
-          if (id.includes('react-router')) return 'router';
-          if (id.includes('react')) return 'react';
-          return 'vendor';
+function securityHeadersPlugin(csp: string): Plugin {
+  return {
+    name: 'security-headers',
+    apply: 'build',
+    transformIndexHtml() {
+      const metaPolicy = csp
+        .split(';')
+        .map((directive) => directive.trim())
+        .filter((directive) => directive && !directive.startsWith('frame-ancestors'))
+        .join('; ');
+      return [
+        {
+          tag: 'meta',
+          attrs: { 'http-equiv': 'Content-Security-Policy', content: metaPolicy },
+          injectTo: 'head',
+        },
+      ];
+    },
+    generateBundle() {
+      const headers = [
+        '/*',
+        `  Content-Security-Policy: ${csp}`,
+        '  Referrer-Policy: strict-origin-when-cross-origin',
+        '  X-Content-Type-Options: nosniff',
+        '  X-Frame-Options: DENY',
+        '  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+        '  Cross-Origin-Opener-Policy: same-origin',
+        '  Cross-Origin-Resource-Policy: same-origin',
+        '/assets/*',
+        '  Cache-Control: public, max-age=31536000, immutable',
+        '/terraria/*',
+        '  Cache-Control: public, max-age=604800',
+        '',
+      ].join('\n');
+      this.emitFile({ type: 'asset', fileName: '_headers', source: headers });
+    },
+  };
+}
+
+function buildCsp(apiOrigin: string): string {
+  const connectSrc = apiOrigin === "'self'" ? "'self'" : `'self' ${apiOrigin}`;
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "media-src 'self'",
+    `connect-src ${connectSrc}`,
+    "manifest-src 'self'",
+  ].join('; ');
+}
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const apiEnv = process.env.VITE_API_URL ?? env.VITE_API_URL;
+  resolveApiRoot(apiEnv);
+  const csp = buildCsp(apiOriginForCsp(apiEnv));
+
+  return {
+    plugins: [react(), seoFilesPlugin(), securityHeadersPlugin(csp)],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('react-router')) return 'router';
+            if (id.includes('react')) return 'react';
+            return 'vendor';
+          },
         },
       },
     },
-  },
-  server: {
-    port: 5173,
-    strictPort: true,
-    proxy: {
-      '/api': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
+    server: {
+      port: 5173,
+      strictPort: true,
+      proxy: {
+        '/api': {
+          target: 'http://localhost:8000',
+          changeOrigin: true,
+        },
       },
     },
-  },
-  preview: {
-    port: 4173,
-  },
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    css: true,
-    restoreMocks: true,
-  },
+    preview: {
+      port: 4173,
+    },
+    test: {
+      environment: 'jsdom',
+      setupFiles: ['./src/test/setup.ts'],
+      css: true,
+      restoreMocks: true,
+    },
+  };
 });

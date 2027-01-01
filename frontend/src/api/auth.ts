@@ -1,5 +1,6 @@
 import { apiGet, apiPatch, apiPost, apiPostForm } from './client';
 import { ApiError } from './errors';
+import { isUsableAccessToken } from '../utils/jwt';
 import type {
   AuthResponse,
   RegisterPayload,
@@ -13,14 +14,14 @@ export function registerUser(payload: RegisterPayload): Promise<User> {
 
 async function requireAuthResponse(request: Promise<AuthResponse>): Promise<AuthResponse> {
   const response = await request;
+  const accessToken = response?.access_token;
   if (
-    !response ||
-    typeof response.access_token !== 'string' ||
-    response.access_token.trim() === ''
+    typeof accessToken !== 'string' ||
+    !isUsableAccessToken(accessToken.trim())
   ) {
     throw new ApiError(0, 'O servidor devolveu uma sessão inválida. Tente novamente.');
   }
-  return response;
+  return { ...response, access_token: accessToken.trim() };
 }
 
 export function loginUser(email: string, password: string): Promise<AuthResponse> {

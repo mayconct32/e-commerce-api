@@ -308,6 +308,45 @@ describe('AuthContext', () => {
     await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('anonymous'));
     expect(tokenStore.get()).toBeNull();
   });
+
+  it('descarta token expirado guardado antes de consultar a API', async () => {
+    tokenStore.set(makeToken(-60));
+    const fetchSpy = mockFetch(() => jsonResponse(makeUser()));
+
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('anonymous'));
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(tokenStore.get()).toBeNull();
+  });
+
+  it('rejeita token de login expirado ou malformado', async () => {
+    mockFetch(() => jsonResponse({ access_token: makeToken(-10), token_type: 'bearer' }));
+    const first = render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'entrar' }));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('anonymous'));
+    expect(tokenStore.get()).toBeNull();
+    first.unmount();
+
+    mockFetch(() => jsonResponse({ access_token: 'token-solto', token_type: 'bearer' }));
+    render(
+      <AuthProvider>
+        <AuthProbe />
+      </AuthProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'entrar' }));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('anonymous'));
+    expect(tokenStore.get()).toBeNull();
+  });
 });
 
 describe('ProtectedRoute', () => {

@@ -1,15 +1,8 @@
 import { ApiError, buildApiError } from './errors';
 import { tokenStore } from './token';
+import { resolveApiRoot } from '../utils/apiUrl';
 
-function resolveApiRoot(): string {
-  const envValue = import.meta.env.VITE_API_URL;
-  const raw = typeof envValue === 'string' && envValue.trim() !== '' ? envValue.trim() : 'http://localhost:8000';
-  const withoutTrailingSlash = raw.replace(/\/+$/, '');
-  if (withoutTrailingSlash.endsWith('/api/v1')) return withoutTrailingSlash;
-  return `${withoutTrailingSlash}/api/v1`;
-}
-
-export const API_ROOT = resolveApiRoot();
+export const API_ROOT = resolveApiRoot(import.meta.env.VITE_API_URL);
 const DEFAULT_TIMEOUT_MS = 20_000;
 
 type UnauthorizedHandler = (failedToken: string | null) => void;

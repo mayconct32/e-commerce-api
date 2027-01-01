@@ -86,6 +86,9 @@ describe('persistência local da sessão de pagamento', () => {
       savePaymentSession(makeLink({ payment_link: 'https://checkout.stripe.com@evil.example/c/pay/cs_1' })),
     ).toThrow(/inválido/i);
     expect(() =>
+      savePaymentSession(makeLink({ payment_link: 'https://checkout.stripe.com:8443/c/pay/cs_1' })),
+    ).toThrow(/inválido/i);
+    expect(() =>
       savePaymentSession(makeLink({ payment_link: 'https://evil.example/checkout.stripe.com/c/pay/cs_1' })),
     ).toThrow(/inválido/i);
     expect(getStoredPaymentSession(10)).toBeNull();

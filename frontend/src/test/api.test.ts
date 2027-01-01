@@ -21,6 +21,7 @@ import { loginUser, registerUser } from '../api/auth';
 import { createOrder } from '../api/orders';
 import { createPaymentLink, verifyPayment } from '../api/payments';
 import { tokenStore } from '../api/token';
+import { apiOriginForCsp, resolveApiRoot } from '../utils/apiUrl';
 import type { Order, PaymentLink, User } from '../api/types';
 import {
   errorResponse,
@@ -87,6 +88,37 @@ describe('erros da API e traduções', () => {
   });
 });
 
+
+describe('configuração segura da URL da API', () => {
+  it('normaliza origens HTTP(S) e caminhos relativos', () => {
+    expect(resolveApiRoot('http://localhost:8000')).toBe('http://localhost:8000/api/v1');
+    expect(resolveApiRoot('https://api.exemplo.com/')).toBe('https://api.exemplo.com/api/v1');
+    expect(resolveApiRoot('https://api.exemplo.com/api/v1/')).toBe(
+      'https://api.exemplo.com/api/v1',
+    );
+    expect(resolveApiRoot('/api', 'http://localhost:5173')).toBe(
+      'http://localhost:5173/api/api/v1',
+    );
+    expect(resolveApiRoot(undefined)).toBe('http://localhost:8000/api/v1');
+    expect(apiOriginForCsp('/', 'http://localhost:5173')).toBe("'self'");
+    expect(apiOriginForCsp('https://api.exemplo.com/api')).toBe('https://api.exemplo.com');
+  });
+
+  it('rejeita esquemas, credenciais e partes inesperadas na URL', () => {
+    for (const value of [
+      'javascript:alert(1)',
+      'ftp://api.exemplo.com',
+      'https://usuario:senha@api.exemplo.com',
+      'https://api.exemplo.com?token=1',
+      'https://api.exemplo.com#trecho',
+      '//api.exemplo.com',
+      'não é url',
+    ]) {
+      expect(() => resolveApiRoot(value)).toThrow(/VITE_API_URL inválida/);
+    }
+  });
+});
+
 describe('cliente HTTP', () => {
   it('envia requisições autenticadas com token e corpo JSON', async () => {
     const token = makeToken();
@@ -104,11 +136,12 @@ describe('cliente HTTP', () => {
 
   it('codifica login como formulário e não envia token', async () => {
     tokenStore.set(makeToken());
+    const token = makeToken(600);
     const fetchSpy = mockFetch(() =>
-      jsonResponse({ access_token: 'novo-token', token_type: 'bearer' }),
+      jsonResponse({ access_token: token, token_type: 'bearer' }),
     );
     const response = await loginUser('ana@example.com', 'segredo123');
-    expect(response.access_token).toBe('novo-token');
+    expect(response.access_token).toBe(token);
     const [, init] = fetchSpy.mock.calls[0]!;
     expect(init?.method).toBe('POST');
     expect(headerValue(init, 'Authorization')).toBeNull();

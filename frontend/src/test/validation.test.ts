@@ -52,6 +52,13 @@ describe('redirecionamentos seguros', () => {
     expect(getSafeRedirect('/ok\nquebrado')).toBe('/');
     expect(getSafeRedirect('relativo')).toBe('/');
     expect(getSafeRedirect('   ', '/catalogo')).toBe('/catalogo');
+    expect(getSafeRedirect('/%2f%2fevil.example')).toBe('/');
+    expect(getSafeRedirect('/%5cevil.example')).toBe('/');
+    expect(getSafeRedirect('/%252f%252fevil.example')).toBe('/');
+    expect(getSafeRedirect('/..//evil.example')).toBe('/');
+    expect(getSafeRedirect('/checkout/../conta')).toBe('/');
+    expect(getSafeRedirect('/ok\u007fquebrado')).toBe('/');
+    expect(getSafeRedirect('/%0d%0aLocation:https://evil.example')).toBe('/');
   });
 
   it('monta URLs de login e cadastro preservando o destino', () => {

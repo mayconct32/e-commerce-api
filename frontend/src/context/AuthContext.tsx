@@ -12,7 +12,7 @@ import { setUnauthorizedHandler } from '../api/client';
 import { ApiError } from '../api/errors';
 import { TOKEN_STORAGE_KEY, tokenStore } from '../api/token';
 import type { User, UserUpdatePayload } from '../api/types';
-import { getTokenExpiry } from '../utils/jwt';
+import { getTokenExpiry, isUsableAccessToken } from '../utils/jwt';
 import { clearStoredPaymentSessions } from '../utils/paymentSession';
 
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous' | 'error';
@@ -36,12 +36,20 @@ function isAuthFailure(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403);
 }
 
+function readStoredToken(): string | null {
+  const stored = tokenStore.get();
+  if (!stored) return null;
+  if (isUsableAccessToken(stored)) return stored;
+  tokenStore.clear();
+  return null;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [token, setToken] = useState<string | null>(readStoredToken);
   const [status, setStatus] = useState<AuthStatus>(() =>
-    tokenStore.get() ? 'loading' : 'anonymous',
+    token ? 'loading' : 'anonymous',
   );
   const [user, setUser] = useState<User | null>(null);
-  const [token, setToken] = useState<string | null>(() => tokenStore.get());
   const [bootstrapError, setBootstrapError] = useState<string | null>(null);
 
   const clearSession = useCallback(() => {
@@ -53,7 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const runBootstrap = useCallback(async () => {
-    const existing = tokenStore.get();
+    const existing = readStoredToken();
     if (!existing) {
       clearSession();
       return;
@@ -82,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    const existing = tokenStore.get();
+    const existing = readStoredToken();
     if (!existing) return;
 
     getMe()
@@ -125,6 +133,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (event.key !== TOKEN_STORAGE_KEY) return;
       const nextToken = event.newValue && event.newValue.length > 0 ? event.newValue : null;
       if (!nextToken) {
+        setToken(null);
+        setUser(null);
+        setBootstrapError(null);
+        setStatus('anonymous');
+        return;
+      }
+      if (!isUsableAccessToken(nextToken)) {
+        tokenStore.clear();
         setToken(null);
         setUser(null);
         setBootstrapError(null);

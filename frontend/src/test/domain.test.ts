@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeOrder, makeProduct, makeToken } from './fixtures';
 import { parseCatalogSort, sortProducts } from '../utils/catalogSort';
-import { getTokenExpiry } from '../utils/jwt';
+import { getTokenExpiry, isUsableAccessToken } from '../utils/jwt';
 import {
   isOrderAwaitingPayment,
   isPaymentConfirmed,
@@ -98,6 +98,15 @@ describe('leitura do exp do JWT', () => {
     expect(getTokenExpiry('sem-pontos')).toBeNull();
     expect(getTokenExpiry('a.b.c')).toBeNull();
     expect(getTokenExpiry('a.!!!.c')).toBeNull();
+  });
+
+  it('só aceita JWT bem formado e ainda dentro da validade', () => {
+    expect(isUsableAccessToken(makeToken(120))).toBe(true);
+    expect(isUsableAccessToken(makeToken(-1))).toBe(false);
+    expect(isUsableAccessToken('novo-token')).toBe(false);
+    expect(isUsableAccessToken('a.b.c')).toBe(false);
+    expect(isUsableAccessToken(`${makeToken(120)} `)).toBe(false);
+    expect(isUsableAccessToken('')).toBe(false);
   });
 });
 
