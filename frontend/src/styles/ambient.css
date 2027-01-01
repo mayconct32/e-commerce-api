@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Camada ambiente global — Olho de Cthulhu, escoltas e estrela cadente.
-   Só transform/opacity: fica na composição e não bloqueia a interface.
+   Camada ambiente global — Olho de Cthulhu pixelado, aura e rastro de pixels.
+   Só transform/opacity: fica na composição e não captura cliques.
    ========================================================================== */
 .ambient-sky {
   position: fixed;
@@ -13,69 +13,109 @@
 
 .ambient-sky__flight {
   position: absolute;
-  top: 12vh;
+  top: 11vh;
   left: 0;
-  width: clamp(66px, 7vw, 102px);
-  aspect-ratio: 110 / 152;
+  width: clamp(132px, 13vw, 196px);
+  aspect-ratio: 3 / 2;
   opacity: 0;
-  transform: translate3d(-24vw, 6vh, 0);
-  animation: ambient-eye-flight 34s linear infinite;
-  animation-delay: 4s;
+  transform: translate3d(-34vw, 7vh, 0) rotate(-8deg);
+  animation: ambient-eye-flight 30s linear infinite;
+  animation-delay: 2.5s;
   will-change: transform, opacity;
 }
 
-.ambient-sky__boss {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  image-rendering: pixelated;
-  filter:
-    drop-shadow(0 0 12px rgba(226, 48, 48, 0.55))
-    drop-shadow(0 4px 0 rgba(0, 0, 0, 0.55));
-  animation: ambient-eye-bob 1.2s steps(2, end) infinite alternate;
-}
-
-.ambient-sky__trail {
+.ambient-sky__aura {
   position: absolute;
-  top: 50%;
-  right: 76%;
-  width: clamp(90px, 15vw, 230px);
-  height: 3px;
-  background: linear-gradient(90deg, transparent, rgba(255, 86, 72, 0.45));
-  box-shadow:
-    0 -9px 0 rgba(255, 86, 72, 0.12),
-    0 10px 0 rgba(255, 86, 72, 0.16),
-    0 -18px 0 rgba(255, 86, 72, 0.06);
-  transform: translateY(-50%);
+  top: -34%;
+  left: -20%;
+  width: 134%;
+  height: 168%;
+  background: radial-gradient(
+    ellipse at 57% 50%,
+    rgba(226, 58, 50, 0.38) 0 18%,
+    rgba(66, 116, 226, 0.18) 28%,
+    transparent 60%
+  );
+  opacity: 0.72;
+  animation: ambient-aura 1.8s steps(3, end) infinite alternate;
 }
 
-.ambient-sky__escort {
+.ambient-sky__float {
+  position: relative;
+  width: 100%;
+  animation: ambient-eye-float 1.7s steps(2, end) infinite alternate;
+}
+
+.ambient-sky__eye {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.cthulhu-eye__tendrils {
+  animation: cthulhu-tendrils 1.55s steps(2, end) infinite alternate;
+}
+
+.cthulhu-eye__iris {
+  animation: cthulhu-gaze 2.6s steps(2, end) infinite alternate;
+}
+
+.ambient-sky__spark {
   position: absolute;
   display: block;
-  width: clamp(26px, 3vw, 44px);
-  aspect-ratio: 36 / 22;
+  opacity: 0;
+  animation: ambient-spark var(--spark-duration, 1.4s) steps(6, end) infinite;
+  animation-delay: var(--spark-delay, 0s);
 }
 
-.ambient-sky__escort img {
+.ambient-sky__bossbar {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  width: min(360px, 44vw);
+  padding: 7px 10px 9px;
+  background: #1c0b0a;
+  border: 2px solid #5a2a19;
+  box-shadow:
+    inset 0 0 0 2px #0f0606,
+    0 4px 0 rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translate3d(-50%, 12px, 0);
+  animation: ambient-bossbar 30s linear infinite;
+  animation-delay: 2.5s;
+  will-change: transform, opacity;
+}
+
+.ambient-sky__bossbar-name {
+  display: block;
+  margin-bottom: 5px;
+  color: #f4e5c3;
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  text-shadow: 2px 2px 0 #0f0606;
+}
+
+.ambient-sky__bossbar-track {
+  height: 10px;
+  overflow: hidden;
+  background: #351213;
+  border: 2px solid #0f0606;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.ambient-sky__bossbar-fill {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  image-rendering: pixelated;
-  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.5));
-}
-
-.ambient-sky__escort--a {
-  top: 14%;
-  right: 68%;
-  animation: ambient-escort-wobble 1.1s steps(2, end) infinite alternate;
-}
-
-.ambient-sky__escort--b {
-  bottom: 8%;
-  right: 54%;
-  width: clamp(20px, 2.2vw, 32px);
-  opacity: 0.86;
-  animation: ambient-escort-wobble 1.35s steps(2, end) infinite alternate-reverse;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 15px, rgba(0, 0, 0, 0.2) 15px 17px),
+    linear-gradient(#f06551, #c22b2f 45%, #8c1b20);
+  transform-origin: left center;
+  animation: ambient-boss-hp 30s linear infinite;
+  animation-delay: 2.5s;
 }
 
 .ambient-sky__falling-star {
@@ -86,7 +126,7 @@
   height: 2px;
   opacity: 0;
   background: linear-gradient(90deg, transparent, #fff3c4 70%, #ffd45e);
-  box-shadow: 0 0 8px rgba(255, 240, 180, 0.55);
+  box-shadow: 0 0 6px rgba(255, 240, 180, 0.45);
   transform: translate3d(-10vw, 4vh, 0) rotate(-22deg);
   animation: ambient-star-fall 23s linear infinite;
   animation-delay: 10s;
@@ -95,44 +135,112 @@
 @keyframes ambient-eye-flight {
   0% {
     opacity: 0;
-    transform: translate3d(-24vw, 6vh, 0) rotate(-6deg);
+    transform: translate3d(-34vw, 7vh, 0) rotate(-8deg);
   }
-  2% {
+  1.5% {
     opacity: 1;
   }
   10% {
     opacity: 1;
-    transform: translate3d(14vw, 2vh, 0) rotate(2deg);
+    transform: translate3d(10.7vw, 4vh, 0) rotate(-4deg);
   }
-  23% {
+  22% {
     opacity: 1;
-    transform: translate3d(72vw, -2vh, 0) rotate(6deg);
+    transform: translate3d(64.3vw, 0, 0) rotate(2deg);
   }
-  32% {
+  30% {
+    opacity: 1;
+    transform: translate3d(103vw, -3vh, 0) rotate(6deg);
+  }
+  34% {
     opacity: 0;
-    transform: translate3d(122vw, -5vh, 0) rotate(8deg);
+    transform: translate3d(118vw, -4vh, 0) rotate(8deg);
   }
   100% {
     opacity: 0;
-    transform: translate3d(122vw, -5vh, 0) rotate(8deg);
+    transform: translate3d(118vw, -4vh, 0) rotate(8deg);
   }
 }
 
-@keyframes ambient-eye-bob {
+@keyframes ambient-eye-float {
   from {
-    transform: translateY(-3px) rotate(-2deg);
+    transform: translateY(-3px);
   }
   to {
-    transform: translateY(3px) rotate(2deg);
+    transform: translateY(3px);
   }
 }
 
-@keyframes ambient-escort-wobble {
+@keyframes cthulhu-tendrils {
   from {
-    transform: translateY(-4px) rotate(-5deg);
+    transform: translateX(0);
   }
   to {
-    transform: translateY(4px) rotate(4deg);
+    transform: translateX(-1px);
+  }
+}
+
+@keyframes cthulhu-gaze {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(1px);
+  }
+}
+
+@keyframes ambient-aura {
+  from {
+    opacity: 0.64;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ambient-spark {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  16% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--spark-x, -60px), var(--spark-y, 0), 0);
+  }
+}
+
+@keyframes ambient-bossbar {
+  0%,
+  1.2% {
+    opacity: 0;
+    transform: translate3d(-50%, 12px, 0);
+  }
+  2% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+  30% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0);
+  }
+  34%,
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, 12px, 0);
+  }
+}
+
+@keyframes ambient-boss-hp {
+  0%,
+  2% {
+    transform: scaleX(1);
+  }
+  34%,
+  100% {
+    transform: scaleX(0.62);
   }
 }
 
@@ -155,18 +263,17 @@
   }
 }
 
-@media (max-width: 760px) {
-  .ambient-sky__flight {
-    top: 8vh;
-    width: clamp(56px, 16vw, 76px);
-  }
-
-  .ambient-sky__escort--a {
+/* Evita cruzar com o player de música em telas médias/claras. */
+@media (max-width: 1160px) {
+  .ambient-sky__bossbar {
     display: none;
   }
+}
 
-  .ambient-sky__escort--b {
-    width: 24px;
+@media (max-width: 760px) {
+  .ambient-sky__flight {
+    top: 7vh;
+    width: clamp(92px, 25vw, 112px);
   }
 }
 
