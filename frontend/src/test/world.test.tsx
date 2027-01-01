@@ -354,16 +354,19 @@ describe('baú de relíquias do catálogo', () => {
 });
 
 describe('camada ambiente do céu', () => {
-  it('monta o Olho de Cthulhu pixelado com aura e rastro sem bloquear leitores de tela', () => {
+  it('usa sprite sheet animado do Olho de Cthulhu com aura e rastro sem bloquear leitores de tela', () => {
     const { container } = render(<AmbientSky />);
     const layer = container.querySelector('.ambient-sky');
     expect(layer).toHaveAttribute('aria-hidden', 'true');
-    expect(container.querySelector('svg.cthulhu-eye.ambient-sky__eye')).toBeInTheDocument();
+    const sprite = container.querySelector('img.ambient-sky__sprite');
+    expect(sprite).toBeInTheDocument();
+    expect(sprite).toHaveAttribute('src', '/terraria/creatures/eye-of-cthulhu-flight.png');
+    expect(sprite).toHaveAttribute('alt', '');
+    expect(container.querySelector('.ambient-sky__sprite-window')).toBeInTheDocument();
     expect(container.querySelector('.ambient-sky__aura')).toBeInTheDocument();
-    expect(container.querySelectorAll('.ambient-sky__spark')).toHaveLength(16);
-    expect(container.querySelector('.ambient-sky__bossbar')).toHaveTextContent('Olho de Cthulhu');
+    expect(container.querySelectorAll('.ambient-sky__spark')).toHaveLength(10);
     expect(container.querySelector('.ambient-sky__falling-star')).toBeInTheDocument();
-    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('.ambient-sky__bossbar')).toBeNull();
   });
 });
 

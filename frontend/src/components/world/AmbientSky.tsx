@@ -1,5 +1,4 @@
 import type { CSSProperties } from 'react';
-import { CthulhuEye } from './CthulhuEye';
 
 interface Spark {
   left: string;
@@ -10,26 +9,21 @@ interface Spark {
   y: string;
   duration: string;
   delay: string;
+  opacity?: number;
 }
 
-// Rastro de pixels em posições fixas: sem Math.random e sem repintar a página.
+// Poeira pixelada em posições fixas: sem Math.random e sem repintar a página.
 const SPARKS: Spark[] = [
-  { left: '9%', top: '34%', size: 5, color: '#e84a42', x: '-64px', y: '-24px', duration: '1.35s', delay: '-0.15s' },
-  { left: '6%', top: '46%', size: 8, color: '#c22b2f', x: '-88px', y: '-8px', duration: '1.6s', delay: '-0.55s' },
-  { left: '11%', top: '58%', size: 4, color: '#ffc46b', x: '-52px', y: '18px', duration: '1.15s', delay: '-0.35s' },
-  { left: '5%', top: '66%', size: 7, color: '#a8242a', x: '-74px', y: '26px', duration: '1.75s', delay: '-0.95s' },
-  { left: '13%', top: '40%', size: 3, color: '#8fe4ff', x: '-46px', y: '-30px', duration: '1.05s', delay: '-0.05s' },
-  { left: '8%', top: '52%', size: 6, color: '#f1e8d8', x: '-70px', y: '4px', duration: '1.45s', delay: '-0.75s' },
-  { left: '3%', top: '28%', size: 4, color: '#79d8ff', x: '-58px', y: '-34px', duration: '1.25s', delay: '-0.45s' },
-  { left: '10%', top: '72%', size: 4, color: '#ff8a5c', x: '-48px', y: '32px', duration: '1.55s', delay: '-1.1s' },
-  { left: '2%', top: '60%', size: 6, color: '#7c171f', x: '-82px', y: '14px', duration: '1.9s', delay: '-1.25s' },
-  { left: '12%', top: '24%', size: 4, color: '#ff5b4d', x: '-64px', y: '-38px', duration: '1.7s', delay: '-0.65s' },
-  { left: '7%', top: '44%', size: 3, color: '#fff3d6', x: '-42px', y: '-12px', duration: '1.1s', delay: '-0.85s' },
-  { left: '4%', top: '78%', size: 5, color: '#b8262e', x: '-60px', y: '36px', duration: '1.8s', delay: '-0.25s' },
-  { left: '0%', top: '50%', size: 7, color: '#8f1b24', x: '-96px', y: '2px', duration: '2.05s', delay: '-1.5s' },
-  { left: '14%', top: '64%', size: 4, color: '#d83a32', x: '-58px', y: '24px', duration: '1.3s', delay: '-0.2s' },
-  { left: '1%', top: '36%', size: 4, color: '#ffb0a0', x: '-52px', y: '-28px', duration: '1.2s', delay: '-1.0s' },
-  { left: '6%', top: '80%', size: 3, color: '#ffdc8a', x: '-40px', y: '30px', duration: '1.5s', delay: '-1.35s' },
+  { left: '8%', top: '36%', size: 3, color: '#e2574b', x: '-34px', y: '-10px', duration: '1.5s', delay: '-0.2s' },
+  { left: '6%', top: '48%', size: 4, color: '#b23a34', x: '-48px', y: '-4px', duration: '1.85s', delay: '-0.6s', opacity: 0.85 },
+  { left: '11%', top: '58%', size: 2, color: '#ffbe72', x: '-28px', y: '9px', duration: '1.35s', delay: '-0.4s' },
+  { left: '5%', top: '66%', size: 3, color: '#8f1b24', x: '-40px', y: '12px', duration: '1.95s', delay: '-1s' },
+  { left: '12%', top: '40%', size: 2, color: '#8fe4ff', x: '-26px', y: '-14px', duration: '1.25s', delay: '-0.1s', opacity: 0.85 },
+  { left: '9%', top: '52%', size: 3, color: '#f6e7c8', x: '-36px', y: '2px', duration: '1.65s', delay: '-0.8s' },
+  { left: '3%', top: '30%', size: 2, color: '#79d8ff', x: '-30px', y: '-18px', duration: '1.45s', delay: '-0.5s', opacity: 0.8 },
+  { left: '10%', top: '72%', size: 2, color: '#d95a45', x: '-24px', y: '15px', duration: '1.7s', delay: '-1.15s' },
+  { left: '2%', top: '60%', size: 4, color: '#7c171f', x: '-44px', y: '7px', duration: '2.1s', delay: '-1.3s', opacity: 0.8 },
+  { left: '4%', top: '76%', size: 2, color: '#ffd58a', x: '-22px', y: '16px', duration: '1.55s', delay: '-0.9s', opacity: 0.85 },
 ];
 
 export function AmbientSky() {
@@ -38,7 +32,18 @@ export function AmbientSky() {
       <div className="ambient-sky__flight">
         <span className="ambient-sky__aura" />
         <div className="ambient-sky__float">
-          <CthulhuEye className="ambient-sky__eye" />
+          <div className="ambient-sky__sprite-window">
+            <img
+              className="ambient-sky__sprite"
+              src="/terraria/creatures/eye-of-cthulhu-flight.png"
+              alt=""
+              width={768}
+              height={48}
+              decoding="async"
+              fetchPriority="low"
+              draggable={false}
+            />
+          </div>
         </div>
         {SPARKS.map((spark, index) => (
           <span
@@ -55,16 +60,11 @@ export function AmbientSky() {
                 '--spark-y': spark.y,
                 '--spark-duration': spark.duration,
                 '--spark-delay': spark.delay,
+                '--spark-opacity': spark.opacity ?? 1,
               } as CSSProperties
             }
           />
         ))}
-      </div>
-      <div className="ambient-sky__bossbar">
-        <span className="ambient-sky__bossbar-name">Olho de Cthulhu</span>
-        <div className="ambient-sky__bossbar-track">
-          <span className="ambient-sky__bossbar-fill" />
-        </div>
       </div>
       <span className="ambient-sky__falling-star" />
     </div>
